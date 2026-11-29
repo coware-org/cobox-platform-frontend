@@ -90,6 +90,12 @@ export type CreateOrderPayload = {
   weightKg: number;
 };
 
+export type OrderClient = {
+  id: number;
+  name: string;
+  email: string;
+};
+
 export type MarkAsCompletedPayload = {
   routeId: number;
   photoUrl: string;

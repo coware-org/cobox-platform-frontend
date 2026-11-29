@@ -1,6 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useCoboxRoles } from '@/app/auth';
-import { Topbar } from './Topbar';
 
 export function DriverLayout() {
   const { roles, isLoading, isAuthenticated } = useCoboxRoles();
@@ -19,8 +18,7 @@ export function DriverLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Topbar />
-      <main className="mx-auto max-w-5xl p-4">
+      <main className="mx-auto flex min-h-screen max-w-3xl items-center justify-center p-4">
         <Outlet />
       </main>
     </div>

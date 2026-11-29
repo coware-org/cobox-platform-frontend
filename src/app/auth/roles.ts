@@ -1,5 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
+import {
+  CLIENT_REGISTRATION_PATH,
+  DRIVER_REGISTRATION_PATH,
+  getAuthRedirectPath,
+} from './authRedirect.ts';
 
 export const ROLES_CLAIM = 'https://cobox/roles' as const;
 
@@ -49,6 +54,22 @@ export function readRolesFromIdToken(user: unknown): CoboxRole[] {
 
 export function hasRole(roles: readonly CoboxRole[], required: CoboxRole): boolean {
   return roles.includes(required);
+}
+
+export function postLoginPath(roles: readonly CoboxRole[]): '/dashboard' | '/driver' {
+  return roles.includes('ROLE_MANAGER') ? '/dashboard' : roles.includes('ROLE_DRIVER') ? '/driver' : '/dashboard';
+}
+
+export function getRootRedirectPath(
+  roles: readonly CoboxRole[],
+  driverSignupStartedAt: string | null,
+  now = Date.now(),
+  clientSignupStartedAt: string | null = null,
+) {
+  const signupReturn = getAuthRedirectPath(undefined, driverSignupStartedAt, now, clientSignupStartedAt);
+  return signupReturn === DRIVER_REGISTRATION_PATH || signupReturn === CLIENT_REGISTRATION_PATH
+    ? signupReturn
+    : postLoginPath(roles);
 }
 
 export function useCoboxRoles(): {

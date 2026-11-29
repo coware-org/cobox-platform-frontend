@@ -47,11 +47,13 @@ Auth0 y quedan fuera de la revisión de código.
 2. **API `https://api.coboxsv.dev`**: activar **RBAC** y fijar **Token
    Dialect** en *Add Permissions in the Access Token*. Sin RBAC el access token
    no transporta los roles y `CoboxJwtAuthenticationConverter` no encuentra nada.
-3. **Acción *Post User Registration*** que asigne `ROLE_MANAGER` mediante
-   `api.user.addRoles`. El registro por su cuenta no asigna nada: la Acción
-   *Add Custom Claim* que ya existe **solo replica** los roles que el usuario ya
-   tiene, nunca los asigna. Sin este paso el usuario se registra sin roles y
-   entra en 403.
+3. **Registro público:** como cada registro público de esta aplicación es un
+   conductor, configura Auth0 para conceder únicamente `ROLE_DRIVER` a esas
+   cuentas. El backend exige ese rol para `POST /api/v1/drivers`; el cliente no
+   envía ni puede elegirlo. No asignes `ROLE_MANAGER` en el flujo público: un
+   operador autorizado lo asigna al administrador inicial desde Auth0. No se
+   implementa una pantalla de promoción; requiere primero un endpoint protegido
+   en el backend.
 4. **Acción *Post Login*** que escriba el claim en los dos tokens, con
    `api.idToken.setCustomClaim` **y** `api.accessToken.setCustomClaim`. El
    espacio de nombres y la clave deben coincidir con `ROLES_CLAIM`
@@ -60,19 +62,18 @@ Auth0 y quedan fuera de la revisión de código.
    Una Action sin desplegar no hace nada en silencio y no devuelve ningún error,
    así que el síntoma es siempre «los roles no llegan» sin causa aparente.
 
-## Backfill
+## Usuarios existentes
 
-Las Actions no se aplican retroactivamente. Un usuario registrado antes de
-existir el paso 3 conserva la sesión y los tokens sin rol: seguirá recibiendo 403
-hasta que se le asigne el rol a mano o se vuelva aemitir su token. Al dar de
-alta la configuración hay que reasignar el rol a los usuarios existentes.
+Los cambios de roles no se aplican a tokens ya emitidos. Después de asignar un
+rol en Auth0, el usuario debe iniciar sesión para recibir tokens actualizados.
+La configuración debe incluir `https://cobox/roles` tanto en el ID token
+(visibilidad y rutas del frontend) como en el access token (autorización backend).
 
 ## Divergencia conocida
 
-`iam-service` persiste `ROLE_CLIENT` en su propia base de datos, mientras que el
-token puede no llevarlo. En ese caso la insignia de rol del perfil muestra
-*Cliente* y el `RoleGuard` denies el acceso al mismo tiempo. La insignia es
-informativa y no participa en la autorización: cuando discrepan, manda el token.
+`iam-service` puede devolver roles internos en el perfil, pero el frontend
+muestra y autoriza roles únicamente desde el claim de Auth0. El backend conserva
+la autorización definitiva usando el access token.
 
 ## Verificación
 

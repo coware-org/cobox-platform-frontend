@@ -1,5 +1,11 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { Navigate } from 'react-router-dom';
+import {
+  CLIENT_REGISTRATION_PATH,
+  DRIVER_REGISTRATION_PATH,
+  PENDING_CLIENT_SIGNUP_KEY,
+  PENDING_DRIVER_SIGNUP_KEY,
+} from '@/app/auth/authRedirect';
 import { Button } from '@/components/ui';
 
 export function LoginForm() {
@@ -10,15 +16,22 @@ export function LoginForm() {
     loginWithRedirect,
   } = useAuth0();
 
-  const returnTo = '/dashboard';
-
-  const login = () =>
-    loginWithRedirect({ appState: { returnTo } });
-  const signup = () =>
+  const login = () => {
+    localStorage.removeItem(PENDING_DRIVER_SIGNUP_KEY);
+    localStorage.removeItem(PENDING_CLIENT_SIGNUP_KEY);
+    loginWithRedirect({ appState: { returnTo: '/' } });
+  };
+  const signup = (type: 'driver' | 'client') => {
+    const isDriverSignup = type === 'driver';
+    const pendingKey = isDriverSignup ? PENDING_DRIVER_SIGNUP_KEY : PENDING_CLIENT_SIGNUP_KEY;
+    const otherPendingKey = isDriverSignup ? PENDING_CLIENT_SIGNUP_KEY : PENDING_DRIVER_SIGNUP_KEY;
+    localStorage.setItem(pendingKey, String(Date.now()));
+    localStorage.removeItem(otherPendingKey);
     loginWithRedirect({
-      appState: { returnTo },
-      authorizationParams: { screen_hint: 'signup' },
+      appState: { returnTo: isDriverSignup ? DRIVER_REGISTRATION_PATH : CLIENT_REGISTRATION_PATH },
+      authorizationParams: { screen_hint: 'signup', cobox_signup_type: type },
     });
+  };
 
   if (isLoading) {
     return (
@@ -32,7 +45,7 @@ export function LoginForm() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return (
@@ -45,11 +58,19 @@ export function LoginForm() {
       </Button>
       <Button
         type="button"
-        onClick={signup}
+        onClick={() => signup('driver')}
         variant="secondary"
         className="w-full"
       >
-        Registrarse
+        Registrarse como conductor
+      </Button>
+      <Button
+        type="button"
+        onClick={() => signup('client')}
+        variant="secondary"
+        className="w-full"
+      >
+        Registrarse como cliente
       </Button>
     </div>
   );

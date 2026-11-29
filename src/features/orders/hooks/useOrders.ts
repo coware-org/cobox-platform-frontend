@@ -121,6 +121,14 @@ export function useOrders() {
   };
 }
 
+export function useClients(enabled: boolean) {
+  return useQuery({
+    queryKey: ['users', 'clients'],
+    queryFn: ordersService.getClients,
+    enabled,
+  });
+}
+
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 

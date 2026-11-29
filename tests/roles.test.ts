@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COBOX_ROLES, ROLES_CLAIM, hasRole, normalizeRole, readRolesFromIdToken } from '../src/app/auth/roles.ts';
+import {
+  COBOX_ROLES,
+  ROLES_CLAIM,
+  getRootRedirectPath,
+  hasRole,
+  normalizeRole,
+  readRolesFromIdToken,
+  postLoginPath,
+} from '../src/app/auth/roles.ts';
 
 /** Usuario de Auth0 con el claim de roles; `undefined` lo deja ausente. */
 function idToken(claim: unknown): unknown {
@@ -87,4 +95,19 @@ test('hasRole concede ROLE_CLIENT solo cuando el token lo trae', () => {
   assert.equal(hasRole(['ROLE_MANAGER'], 'ROLE_CLIENT'), false);
   assert.equal(hasRole(['ROLE_CLIENT'], 'ROLE_CLIENT'), true);
   assert.equal(hasRole(['ROLE_MANAGER', 'ROLE_CLIENT'], 'ROLE_CLIENT'), true);
+});
+
+test('el destino post-login prioriza gestor y separa conductor del panel web', () => {
+  assert.equal(postLoginPath(['ROLE_MANAGER']), '/dashboard');
+  assert.equal(postLoginPath(['ROLE_DRIVER']), '/driver');
+  assert.equal(postLoginPath(['ROLE_DRIVER', 'ROLE_MANAGER']), '/dashboard');
+  assert.equal(postLoginPath(['ROLE_CLIENT']), '/dashboard');
+  assert.equal(postLoginPath([]), '/dashboard');
+});
+
+test('el regreso de un signup pendiente prevalece sobre la ruta por roles', () => {
+  const now = 1_800_000_000_000;
+  assert.equal(getRootRedirectPath(['ROLE_DRIVER', 'ROLE_MANAGER'], String(now - 1000), now), '/auth/driver-registration');
+  assert.equal(getRootRedirectPath(['ROLE_DRIVER'], null, now), '/driver');
+  assert.equal(getRootRedirectPath(['ROLE_DRIVER'], null, now, String(now - 1000)), '/auth/client-registration');
 });

@@ -1,8 +1,15 @@
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
-import { useAuth0 } from '@auth0/auth0-react';
-import { RoleGuard } from '@/app/auth';
+import {
+  PENDING_CLIENT_SIGNUP_KEY,
+  PENDING_DRIVER_SIGNUP_KEY,
+  RoleGuard,
+  getRootRedirectPath,
+  useCoboxRoles,
+} from '@/app/auth';
 import { AuthLayout, DashboardLayout, DriverLayout } from '@/components/layouts';
 import { LoginPage } from '@/features/auth';
+import { DriverMobileNoticePage, DriverRegistrationPage } from '@/features/drivers/pages';
+import { ClientRegistrationPage } from '@/features/profile/pages';
 import { DashboardPage } from '@/features/dashboard';
 import { SmartVisionPage } from '@/features/smartvision';
 import { EvidenceAnalysesPage } from '@/features/evidence-analyses';
@@ -18,7 +25,7 @@ import { SettingsPage } from '@/features/settings';
 import { SupportPage, TicketDetailPage } from '@/modules/support';
 
 function RootRedirect() {
-  const { isLoading, isAuthenticated } = useAuth0();
+  const { isLoading, isAuthenticated, roles } = useCoboxRoles();
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
@@ -26,10 +33,18 @@ function RootRedirect() {
       </div>
     );
   }
-  return isAuthenticated ? (
-    <Navigate to="/dashboard" replace />
-  ) : (
-    <Navigate to="/auth/login" replace />
+  if (!isAuthenticated) return <Navigate to="/auth/login" replace />;
+
+  return (
+    <Navigate
+      to={getRootRedirectPath(
+        roles,
+        localStorage.getItem(PENDING_DRIVER_SIGNUP_KEY),
+        undefined,
+        localStorage.getItem(PENDING_CLIENT_SIGNUP_KEY),
+      )}
+      replace
+    />
   );
 }
 
@@ -51,6 +66,8 @@ export function AppRoutes() {
       <Route path="/" element={<RootRedirect />} />
       <Route path="/auth" element={<AuthLayout />}>
         <Route path="login" element={<LoginPage />} />
+        <Route path="driver-registration" element={<DriverRegistrationPage />} />
+        <Route path="client-registration" element={<ClientRegistrationPage />} />
       </Route>
       <Route element={<RoleGuard require="ROLE_MANAGER"><DashboardLayout /></RoleGuard>}>
         <Route path="/dashboard" element={<DashboardPage />} />
@@ -70,7 +87,7 @@ export function AppRoutes() {
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="/driver" element={<DriverLayout />}>
-        <Route index element={<OrdersPage />} />
+        <Route index element={<DriverMobileNoticePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
