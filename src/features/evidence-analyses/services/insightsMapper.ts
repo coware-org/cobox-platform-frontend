@@ -22,12 +22,29 @@ const isoOrNull = (value: string | null | undefined): string | null => {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 };
 
+const timeOf = (value: string | null | undefined): number => {
+  const time = value ? Date.parse(value) : Number.NaN;
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+};
+
+/**
+ * Las `limit` filas más recientes, sin mutar la lista. El orden es estable en empates y las fechas
+ * ausentes o inválidas van al final (criterio tomado de la implementación que había en `main`).
+ */
+export function mostRecent<T extends { createdAt?: string | null }>(rows: T[], limit: number): T[] {
+  return rows
+    .map((row, index) => ({ row, index, time: timeOf(row.createdAt) }))
+    .sort((a, b) => (b.time === a.time ? a.index - b.index : b.time > a.time ? 1 : -1))
+    .slice(0, limit)
+    .map(({ row }) => row);
+}
+
 /**
  * Convierte las filas visibles del historial en la peticion de conclusiones. Solo envia lo que sirve
  * para concluir: ni la clave del objeto, ni la URL de la foto, ni el texto OCR.
  */
 export function toInsightsRequest(analyses: EvidenceAnalysis[], filters: EvidenceAnalysisFilters = {}): InsightsRequest {
-  const rows = analyses.slice(0, MAX_INSIGHT_ROWS).map((analysis) => {
+  const rows = mostRecent(analyses, MAX_INSIGHT_ROWS).map((analysis) => {
     const reasonCodes = analysis.dimensional
       ? [...analysis.dimensional.reasonCodes.known, ...analysis.dimensional.reasonCodes.unknown]
       : [];

@@ -6,7 +6,16 @@ import {
   type MarkAsCompletedPayload,
   type Order,
   type OrderAssignment,
+  type OrderClient,
 } from '../types';
+
+type BackendUserResource = {
+  id: number;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  roles: string[];
+};
 
 function firstText(...candidates: (string | null | undefined)[]): string | null {
   for (const candidate of candidates) {
@@ -69,6 +78,17 @@ function toOrder(backend: BackendOrderResource): Order {
 }
 
 export const ordersService = {
+  async getClients(): Promise<OrderClient[]> {
+    const { data } = await fleetApi.get<BackendUserResource[]>('/api/v1/users');
+    return data
+      .filter((user) => user.roles.includes('ROLE_CLIENT'))
+      .map((user) => ({
+        id: user.id,
+        name: [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || `Cliente ${user.id}`,
+        email: user.email,
+      }));
+  },
+
   async getOrders(): Promise<Order[]> {
     const { data } = await fleetApi.get<BackendOrderResource[]>('/api/v1/orders');
     return (data || []).map(toOrder);

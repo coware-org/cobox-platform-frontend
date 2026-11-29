@@ -1,4 +1,5 @@
-export const DEFAULT_RETURN_TO = '/dashboard';
+/** `/` redirige según el rol y los registros pendientes (RootRedirect). */
+export const DEFAULT_RETURN_TO = '/';
 
 type LocationLike = { pathname?: unknown; search?: unknown; hash?: unknown };
 
