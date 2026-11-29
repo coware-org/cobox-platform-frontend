@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { attachAuth } from '@/lib';
+import { resolveApiBaseUrl } from '@/config/apiConfig';
 import type {
   CreateTicketPayload,
   Ticket,
@@ -7,7 +8,7 @@ import type {
 } from '@/modules/support/types';
 
 export const supportApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost',
+  baseURL: resolveApiBaseUrl(import.meta.env),
   headers: { 'Content-Type': 'application/json' },
   validateStatus: (status) => status < 400,
 });
