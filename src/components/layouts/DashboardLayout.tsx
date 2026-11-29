@@ -1,10 +1,11 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth0 } from '@auth0/auth0-react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
 export function DashboardLayout() {
   const { isAuthenticated, isLoading } = useAuth0();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -14,7 +15,7 @@ export function DashboardLayout() {
     );
   }
 
-  if (!isAuthenticated) return <Navigate to="/auth/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/auth/login" replace state={{ from: location }} />;
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8FAFC]">

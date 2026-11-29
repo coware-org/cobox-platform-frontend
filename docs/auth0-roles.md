@@ -47,11 +47,17 @@ Auth0 y quedan fuera de la revisión de código.
 2. **API `https://api.coboxsv.dev`**: activar **RBAC** y fijar **Token
    Dialect** en *Add Permissions in the Access Token*. Sin RBAC el access token
    no transporta los roles y `CoboxJwtAuthenticationConverter` no encuentra nada.
-3. **Acción *Post User Registration*** que asigne `ROLE_MANAGER` mediante
-   `api.user.addRoles`. El registro por su cuenta no asigna nada: la Acción
-   *Add Custom Claim* que ya existe **solo replica** los roles que el usuario ya
-   tiene, nunca los asigna. Sin este paso el usuario se registra sin roles y
-   entra en 403.
+3. **No asignar `ROLE_MANAGER` automáticamente al registrarse.** El botón
+   «Registrarse» de la web es público, y la conexión de base de datos es la
+   misma que usa la app móvil de conductores. Una Acción *Post User
+   Registration* que haga `api.user.addRoles(ROLE_MANAGER)` convertiría en
+   gestor a cualquiera que se registre desde internet, y también a los
+   conductores que se registran en el móvil. Si ya existe esa Acción, hay que
+   desactivarla. Los gestores se dan de alta asignando el rol a mano en el
+   dashboard (o por Management API desde un proceso administrado). Un usuario
+   que se registra en la web sin rol ve la pantalla 403 de `RoleGuard`, que es
+   lo esperado mientras nadie le asigne el rol. La Acción *Add Custom Claim*
+   **solo replica** los roles que el usuario ya tiene; nunca los asigna.
 4. **Acción *Post Login*** que escriba el claim en los dos tokens, con
    `api.idToken.setCustomClaim` **y** `api.accessToken.setCustomClaim`. El
    espacio de nombres y la clave deben coincidir con `ROLES_CLAIM`
@@ -104,3 +110,20 @@ npx eslint src/app/auth tests/roles.test.ts
 | `src/app/auth/roles.ts` | Claim, catálogo cerrado, normalización y `useCoboxRoles()` |
 | `src/app/auth/RoleGuard.tsx` | Guardia de autorización y panel 403 |
 | `docs/auth0-user-profile.md` | Identidad del usuario en la barra superior y `/profile` |
+## Checklist de la aplicación SPA (web)
+
+Se verifica en el dashboard; el repositorio no puede comprobarlo.
+
+- **Allowed Callback URLs**: cada origen desplegado, exacto y sin ruta, porque
+  `redirect_uri = window.location.origin`. Incluye `http://localhost:5173` y las
+  previsualizaciones de Vercel que se usen.
+- **Allowed Logout URLs**: `<origen>/auth/login` para cada origen.
+- **Allowed Web Origins** y **Allowed Origins (CORS)**: cada origen.
+- **Refresh Token Rotation** activada, con intervalo de reutilización y
+  caducidades absoluta e inactiva definidas. La web usa `useRefreshTokens` y
+  ante `invalid_grant` o `missing_refresh_token` vuelve a Universal Login.
+- **Grant types**: Authorization Code y Refresh Token.
+- **API `https://api.coboxsv.dev`**: *Allow Offline Access* activado. Sin él no
+  se emiten refresh tokens y la sesión se corta al caducar el access token.
+- **Variables** `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` y
+  `VITE_AUTH0_AUDIENCE` (ver `.env.example`): la app no arranca sin ellas.

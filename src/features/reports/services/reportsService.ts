@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAccessToken } from '@/lib';
+import { attachAuth } from '@/lib';
 import type { IncidentReportMetric, ReportMetric } from '../types';
 
 export const reportApiClient = axios.create({
@@ -8,11 +8,7 @@ export const reportApiClient = axios.create({
   validateStatus: (status) => status < 400,
 });
 
-reportApiClient.interceptors.request.use(async (config) => {
-  const token = await getAccessToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+attachAuth(reportApiClient);
 
 export const reportsService = {
   getIncidentMetrics: () => reportApiClient.get<IncidentReportMetric[]>('/reports/incidents'),

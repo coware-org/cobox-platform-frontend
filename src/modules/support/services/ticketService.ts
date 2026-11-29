@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAccessToken } from '@/lib';
+import { attachAuth } from '@/lib';
 import type {
   CreateTicketPayload,
   Ticket,
@@ -12,11 +12,7 @@ export const supportApi = axios.create({
   validateStatus: (status) => status < 400,
 });
 
-supportApi.interceptors.request.use(async (config) => {
-  const token = await getAccessToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+attachAuth(supportApi);
 
 function ensureArray<T>(value: unknown, resourceName: string): T[] {
   if (Array.isArray(value)) return value as T[];
