@@ -2,7 +2,7 @@ import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useAuth0 } from '@auth0/auth0-react';
 import { RoleGuard } from '@/app/auth';
 import { AuthLayout, DashboardLayout, DriverLayout } from '@/components/layouts';
-import { LoginPage } from '@/features/auth';
+import { DriverAppNoticePage, LoginPage } from '@/features/auth';
 import { DashboardPage } from '@/features/dashboard';
 import { SmartVisionPage } from '@/features/smartvision';
 import { EvidenceAnalysesPage } from '@/features/evidence-analyses';
@@ -70,7 +70,7 @@ export function AppRoutes() {
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="/driver" element={<DriverLayout />}>
-        <Route index element={<OrdersPage />} />
+        <Route index element={<DriverAppNoticePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

@@ -58,7 +58,7 @@ export function RoleGuard({ require: required, fallback = 'forbidden', children 
               sin barra lateral. Un conductor vuelve a su panel; el resto cierra sesion. */}
           {roles.includes('ROLE_DRIVER') ? (
             <Link to="/driver" className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0b5f59]">
-              Ir a mi panel de conductor
+              Ver cómo acceder como conductor
             </Link>
           ) : (
             <Button type="button" onClick={handleLogout} className="mt-6">
