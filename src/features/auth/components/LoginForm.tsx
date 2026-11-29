@@ -1,5 +1,6 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
+import { returnToFromState } from '@/app/auth/returnTo';
 import { Button } from '@/components/ui';
 
 export function LoginForm() {
@@ -10,7 +11,9 @@ export function LoginForm() {
     loginWithRedirect,
   } = useAuth0();
 
-  const returnTo = '/dashboard';
+  const location = useLocation();
+  // Vuelve a la ruta que el guarda interceptó (deep link), no siempre a /dashboard.
+  const returnTo = returnToFromState(location.state);
 
   const login = () =>
     loginWithRedirect({ appState: { returnTo } });
@@ -32,7 +35,7 @@ export function LoginForm() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={returnTo} replace />;
   }
 
   return (

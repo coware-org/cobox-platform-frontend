@@ -1,9 +1,10 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useCoboxRoles } from '@/app/auth';
 import { Topbar } from './Topbar';
 
 export function DriverLayout() {
   const { roles, isLoading, isAuthenticated } = useCoboxRoles();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -14,7 +15,7 @@ export function DriverLayout() {
   }
 
   if (!isAuthenticated || !roles.includes('ROLE_DRIVER')) {
-    return <Navigate to="/auth/login" replace />;
+    return <Navigate to="/auth/login" replace state={isAuthenticated ? undefined : { from: location }} />;
   }
 
   return (
