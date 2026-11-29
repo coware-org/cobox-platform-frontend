@@ -23,6 +23,7 @@ import type {
   EvidenceAnalysisStatus,
 } from '../types';
 import {
+  AnalysisInsightsPanel,
   EvidenceAnalysisDetail,
   EvidenceAnalysisStatusBadge,
 } from '../components';
@@ -282,6 +283,10 @@ export function EvidenceAnalysesPage() {
             </Button>
           </div>
         </Card>
+
+        {!query.isLoading && analyses.length > 0 ? (
+          <AnalysisInsightsPanel analyses={analyses} filters={filters} disabled={query.isFetching} />
+        ) : null}
 
         {query.isLoading ? (
           <Card className="overflow-hidden">
