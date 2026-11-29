@@ -1,10 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { Provider } from 'react-redux'
 import './index.css'
 import App from './App.tsx'
-import { store } from './store'
 import { AppProviders, Auth0ProviderWithNavigate, Auth0TokenBridge } from './app/providers'
 import { ErrorBoundary } from '@/components/shared'
 import { Auth0ConfigError, readAuth0Config } from './config/auth0Config'
@@ -29,21 +27,19 @@ try {
 if (auth0Config) root.render(
   <StrictMode>
     <ErrorBoundary>
-      <Provider store={store}>
-        <AppProviders>
-          <BrowserRouter>
-            <Auth0ProviderWithNavigate
-              domain={auth0Config.domain}
-              clientId={auth0Config.clientId}
-              audience={auth0Config.audience}
-            >
-              <Auth0TokenBridge>
-                <App />
-              </Auth0TokenBridge>
-            </Auth0ProviderWithNavigate>
-          </BrowserRouter>
-        </AppProviders>
-      </Provider>
+      <AppProviders>
+        <BrowserRouter>
+          <Auth0ProviderWithNavigate
+            domain={auth0Config.domain}
+            clientId={auth0Config.clientId}
+            audience={auth0Config.audience}
+          >
+            <Auth0TokenBridge>
+              <App />
+            </Auth0TokenBridge>
+          </Auth0ProviderWithNavigate>
+        </BrowserRouter>
+      </AppProviders>
     </ErrorBoundary>
   </StrictMode>,
 )

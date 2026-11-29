@@ -44,6 +44,13 @@ export function Auth0TokenBridge({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, isLoading, subject, queryClient, getAccessTokenSilently]);
 
+  // Restos del login por contraseña anterior a Auth0: el token viejo ya no se usa y no debe quedar.
+  useEffect(() => {
+    try {
+      localStorage.removeItem('cobox_token');
+    } catch { /* almacenamiento no disponible */ }
+  }, []);
+
   // Sesión que ya no se renueva en silencio, o 401 de la API: volver a Universal Login conservando
   // la ruta actual, como mucho una vez por minuto para no entrar en bucle.
   useEffect(() => {
