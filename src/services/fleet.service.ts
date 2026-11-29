@@ -10,7 +10,7 @@ import type {
   VehicleStatus,
 } from '@/modules/fleet.types';
 
-function ensureArray<T>(value: any, resourceName: string): T[] {
+function ensureArray<T>(value: unknown, resourceName: string): T[] {
   if (!Array.isArray(value)) {
     if (value && typeof value === 'object' && 'value' in value && Array.isArray(value.value)) {
       return value.value;
@@ -239,7 +239,7 @@ export const fleetService = {
 
   // ── Drivers ───────────────────────────────────────────────────
   async getDrivers(): Promise<Driver[]> {
-    const response = await fleetApi.get<any>('/api/v1/drivers');
+    const response = await fleetApi.get<unknown>('/api/v1/drivers');
     const rawList = ensureArray<BackendDriverResource>(response.data, 'conductores');
     return rawList.map(toDriver);
   },
@@ -256,7 +256,7 @@ export const fleetService = {
 
   // ── Routes ────────────────────────────────────────────────────
   async getRoutes(): Promise<Route[]> {
-    const response = await fleetApi.get<any>('/api/v1/routes');
+    const response = await fleetApi.get<unknown>('/api/v1/routes');
     const rawList = ensureArray<BackendRouteResource>(response.data, 'rutas');
     return rawList.map(toRoute);
   },

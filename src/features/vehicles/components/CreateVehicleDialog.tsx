@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useResetWhen } from '@/hooks';
 import { Button, Dialog, Input } from '@/components/ui';
 import type { CreateVehiclePayload } from '../types';
 import { validateCreateVehicle } from '../validations';
@@ -19,12 +20,10 @@ export function CreateVehicleDialog({ open, isSubmitting, onClose, onSubmit }: C
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setForm(emptyForm);
-      setError(null);
-    }
-  }, [open]);
+  useResetWhen(open, [], () => {
+    setForm(emptyForm);
+    setError(null);
+  });
 
   const handleSubmit = () => {
     const payload = {

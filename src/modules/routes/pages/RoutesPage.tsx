@@ -200,7 +200,7 @@ export function RoutesPage() {
           <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider">Estado</label>
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | RouteStatus)}
             className="mt-1 block w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
           >
             <option value="all">Todos los estados</option>
