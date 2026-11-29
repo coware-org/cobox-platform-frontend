@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   createColumnHelper,
@@ -14,9 +14,11 @@ import {
   EmptyState,
   PageHeader,
 } from '@/components/common';
-import { mergeEvidenceDetail, toEvidenceAnalysisView } from '../services';
+import { buildInsightsRequest, mergeEvidenceDetail, toEvidenceAnalysisView } from '../services';
 import { evidenceAnalysisStatuses } from '../types';
 import { useEvidenceAnalyses, useEvidenceAnalysisDetail } from '../hooks';
+import { reportsService } from '@/features/reports/services/reportsService';
+import type { InsightsResponse } from '@/features/reports/types';
 import type {
   EvidenceAnalysis,
   EvidenceAnalysisFilters,
@@ -25,11 +27,22 @@ import type {
 import {
   EvidenceAnalysisDetail,
   EvidenceAnalysisStatusBadge,
+  InsightsPanel,
 } from '../components';
 
 const columnHelper = createColumnHelper<EvidenceAnalysis>();
 
 const statusOptions = evidenceAnalysisStatuses;
+type InsightsState =
+  | { filterKey: string; status: 'loading' }
+  | { filterKey: string; status: 'error' }
+  | {
+      filterKey: string;
+      status: 'success';
+      result: InsightsResponse;
+      submittedCount: number;
+      availableCount: number;
+    };
 
 const toFilterNumber = (value: string): number | undefined => {
   const parsed = Number(value?.trim());
@@ -57,6 +70,34 @@ export function EvidenceAnalysesPage() {
 
   const query = useEvidenceAnalyses(filters);
   const analyses = useMemo(() => query.data?.analyses ?? [], [query.data]);
+  const filterKey = JSON.stringify(filters);
+  const [insightsState, setInsightsState] = useState<InsightsState | null>(null);
+  const requestSequence = useRef(0);
+  const currentInsightsState = insightsState?.filterKey === filterKey ? insightsState : null;
+  const isGeneratingInsights = currentInsightsState?.status === 'loading';
+  const generateInsights = async () => {
+    if (analyses.length === 0 || isGeneratingInsights) return;
+
+    const sequence = ++requestSequence.current;
+    const request = buildInsightsRequest(analyses, filters);
+    setInsightsState({ filterKey, status: 'loading' });
+    try {
+      const { data } = await reportsService.generateInsights(request);
+      if (requestSequence.current === sequence) {
+        setInsightsState({
+          filterKey,
+          status: 'success',
+          result: data,
+          submittedCount: request.analyses.length,
+          availableCount: analyses.length,
+        });
+      }
+    } catch {
+      if (requestSequence.current === sequence) {
+        setInsightsState({ filterKey, status: 'error' });
+      }
+    }
+  };
 
   const activeEvidenceId = evidenceIdParam;
   const contextRecord = analyses.find((analysis) => analysis.clientEvidenceId === activeEvidenceId) ?? null;
@@ -188,9 +229,18 @@ export function EvidenceAnalysesPage() {
 
       <div className="space-y-6 px-4 py-6 md:px-8">
         <div className="flex justify-end">
-          <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
-            {query.isFetching ? 'Actualizando…' : 'Actualizar historial'}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="secondary"
+              disabled={analyses.length === 0 || query.isLoading || isGeneratingInsights}
+              onClick={() => void generateInsights()}
+            >
+              {isGeneratingInsights ? 'Generando conclusiones…' : currentInsightsState?.status === 'error' ? 'Reintentar Insights' : 'Generar Insights'}
+            </Button>
+            <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
+              {query.isFetching ? 'Actualizando…' : 'Actualizar historial'}
+            </Button>
+          </div>
         </div>
         {query.isError ? <p role="alert" className="text-sm text-red-800">No se pudo actualizar el historial. Se muestran los últimos datos disponibles.</p> : null}
 
@@ -282,6 +332,18 @@ export function EvidenceAnalysesPage() {
             </Button>
           </div>
         </Card>
+
+        <InsightsPanel
+          result={currentInsightsState?.status === 'success' ? currentInsightsState.result : undefined}
+          isLoading={isGeneratingInsights}
+          error={currentInsightsState?.status === 'error' ? 'No se pudieron generar las conclusiones. Inténtalo de nuevo.' : null}
+          truncatedFrom={
+            currentInsightsState?.status === 'success' &&
+            currentInsightsState.availableCount > currentInsightsState.submittedCount
+              ? currentInsightsState.availableCount
+              : undefined
+          }
+        />
 
         {query.isLoading ? (
           <Card className="overflow-hidden">

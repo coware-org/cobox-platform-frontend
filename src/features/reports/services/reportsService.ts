@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { getAccessToken } from '@/lib';
-import type { IncidentReportMetric, ReportMetric } from '../types';
+import type { IncidentReportMetric, InsightsRequest, InsightsResponse, ReportMetric } from '../types';
 
 export const reportApiClient = axios.create({
   baseURL: import.meta.env.VITE_REPORTS_API_URL ?? 'http://localhost:8080/api/v1',
@@ -21,4 +21,6 @@ export const reportsService = {
   getMaintenanceMetrics: () => reportApiClient.get<ReportMetric[]>('/reports/maintenance'),
   getFleetMetrics: () => reportApiClient.get<ReportMetric[]>('/reports/fleet'),
   getDeliveriesMetrics: () => reportApiClient.get<ReportMetric[]>('/reports/deliveries'),
+  generateInsights: (request: InsightsRequest) =>
+    reportApiClient.post<InsightsResponse>('/reports/insights', request),
 };
