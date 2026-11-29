@@ -33,7 +33,7 @@ import {
   useMarkOrderInTransit,
   useMarkOrderCompleted,
 } from '../hooks';
-import type { Order, OrderAssignment, OrderStatus } from '../types';
+import type { CreateOrderPayload, MarkAsCompletedPayload, Order, OrderAssignment, OrderStatus } from '../types';
 import {
   OrderTraceability,
   OrderFormDialog,
@@ -117,7 +117,7 @@ export function OrdersPage() {
     };
   }, [orders]);
 
-  const handleCreateOrder = (payload: any) => {
+  const handleCreateOrder = (payload: CreateOrderPayload) => {
     createOrderMutation.mutate(payload, {
       onSuccess: () => {
         setIsCreateOpen(false);
@@ -139,7 +139,7 @@ export function OrdersPage() {
       },
       onError: (err) => {
         const msg = isAxiosError(err)
-          ? (err.response?.data as any)?.message ?? 'Error al actualizar estado'
+          ? (err.response?.data as { message?: string } | undefined)?.message ?? 'Error al actualizar estado'
           : 'Error en la petición';
         toast({ title: msg, type: 'error' });
       },
@@ -153,14 +153,14 @@ export function OrdersPage() {
       },
       onError: (err) => {
         const msg = isAxiosError(err)
-          ? (err.response?.data as any)?.message ?? 'Error al iniciar tránsito'
+          ? (err.response?.data as { message?: string } | undefined)?.message ?? 'Error al iniciar tránsito'
           : 'Error en la petición';
         toast({ title: msg, type: 'error' });
       },
     });
   };
 
-  const handleCompleteSubmit = (evidencePayload: any) => {
+  const handleCompleteSubmit = (evidencePayload: MarkAsCompletedPayload) => {
     if (!selectedOrder) return;
     markCompletedMutation.mutate(
       { orderId: selectedOrder.id, payload: evidencePayload },
@@ -171,7 +171,7 @@ export function OrdersPage() {
         },
         onError: (err) => {
           const msg = isAxiosError(err)
-            ? (err.response?.data as any)?.message ?? 'Error al finalizar entrega'
+            ? (err.response?.data as { message?: string } | undefined)?.message ?? 'Error al finalizar entrega'
             : 'Error en la petición';
           toast({ title: msg, type: 'error' });
         },
@@ -294,7 +294,7 @@ export function OrdersPage() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <select
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value as any)}
+            onChange={(event) => setStatusFilter(event.target.value as 'all' | OrderStatus)}
             className="h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm focus:border-[#2563EB] focus:outline-none"
           >
             <option value="all">Todos los estados</option>
