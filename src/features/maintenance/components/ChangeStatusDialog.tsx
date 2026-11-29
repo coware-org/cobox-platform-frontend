@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useResetWhen } from '@/hooks';
 import { Button, Dialog } from '@/components/ui';
 import type { VehicleStatus } from '@/modules/fleet.types';
 
@@ -23,13 +24,11 @@ export function ChangeStatusDialog({
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setStatus(currentStatus);
-      setReason('');
-      setError(null);
-    }
-  }, [currentStatus, open]);
+  useResetWhen(open, [currentStatus], () => {
+    setStatus(currentStatus);
+    setReason('');
+    setError(null);
+  });
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();

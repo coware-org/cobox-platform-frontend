@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardList, Eye, Plus, Search, Settings2, Wrench, X } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState, TablePagination } from '@/components/shared';
 import { Badge, Button, Card, Dialog, Input, Select, Skeleton, useToast } from '@/components/ui';
-import { usePagination } from '@/hooks';
+import { usePagination, useResetWhen } from '@/hooks';
 import {
   useActivateMaintenanceSchedule,
   useCancelMaintenanceOrder,
@@ -660,9 +660,7 @@ function MaintenanceOrderDialog({
 }) {
   const [form, setForm] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (type) setForm({});
-  }, [type]);
+  useResetWhen(Boolean(type), [type], () => setForm({}));
 
   if (!type) return null;
   const set = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -848,11 +846,11 @@ function MaintenanceScheduleDialog({
   onRules: (payload: UpdateMaintenanceRulesPayload) => void;
 }) {
   const [vehicleId, setVehicleId] = useState('');
-  const [rules, setRules] = useState<RuleDraft[]>(
-    schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRule()],
+  const [rules, setRules] = useState<RuleDraft[]>(() =>
+    type !== 'create-schedule' && schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRule()],
   );
 
-  useEffect(() => {
+  useResetWhen(Boolean(type), [schedule, type], () => {
     if (type === 'create-schedule') {
       setVehicleId('');
       setRules([emptyRule()]);
@@ -860,7 +858,7 @@ function MaintenanceScheduleDialog({
     if (type === 'rules') {
       setRules(schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRule()]);
     }
-  }, [schedule, type]);
+  });
 
   if (!type) return null;
   const updateRule = (index: number, field: keyof RuleDraft, value: string) => {

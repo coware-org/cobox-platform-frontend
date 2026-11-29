@@ -38,8 +38,11 @@ const statusIcons: Record<FleetMarker['status'], string> = {
 export function FleetMap() {
   const [mounted, setMounted] = useState(false);
 
+  // Leaflet se monta un frame después, con el contenedor ya medido. El setState va dentro del
+  // callback de requestAnimationFrame y no en el cuerpo del efecto.
   useEffect(() => {
-    setMounted(true);
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   return (

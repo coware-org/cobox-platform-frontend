@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetWhen } from '@/hooks';
 import { Dialog, Button, Input, Select } from "@/components/ui";
 import { vehicleSchema } from "../schemas/vehicle.schema";
 import type { CreateVehiclePayload, Vehicle } from "@/modules/fleet.types";
@@ -45,12 +46,10 @@ export function VehicleFormDialog({
   const [form, setForm] = useState<VehicleFormValues>(vehicleToForm(initialVehicle));
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setForm(vehicleToForm(initialVehicle));
-      setError(null);
-    }
-  }, [open, initialVehicle]);
+  useResetWhen(open, [initialVehicle], () => {
+    setForm(vehicleToForm(initialVehicle));
+    setError(null);
+  });
 
   const updateField = <K extends keyof VehicleFormValues>(field: K, value: VehicleFormValues[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
