@@ -12,7 +12,7 @@ import {
 type Auth0ProviderWithNavigateProps = {
   domain: string;
   clientId: string;
-  audience?: string;
+  audience: string;
   children: ReactNode;
 };
 
@@ -31,7 +31,7 @@ export function Auth0ProviderWithNavigate({
       authorizationParams={{
         redirect_uri: window.location.origin,
         scope: 'openid profile email',
-        ...(audience ? { audience } : {}),
+        audience,
       }}
       useRefreshTokens
       cacheLocation="localstorage"

@@ -1,5 +1,6 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
+import { returnToFromState } from '@/app/auth/returnTo';
 import {
   CLIENT_REGISTRATION_PATH,
   DRIVER_REGISTRATION_PATH,
@@ -16,10 +17,15 @@ export function LoginForm() {
     loginWithRedirect,
   } = useAuth0();
 
+  const location = useLocation();
+  // Vuelve a la ruta que el guarda interceptó (deep link). Sin ella va a `/`, que redirige según
+  // el rol y los registros pendientes.
+  const returnTo = returnToFromState(location.state);
+
   const login = () => {
     localStorage.removeItem(PENDING_DRIVER_SIGNUP_KEY);
     localStorage.removeItem(PENDING_CLIENT_SIGNUP_KEY);
-    loginWithRedirect({ appState: { returnTo: '/' } });
+    loginWithRedirect({ appState: { returnTo } });
   };
   const signup = (type: 'driver' | 'client') => {
     const isDriverSignup = type === 'driver';
@@ -45,7 +51,7 @@ export function LoginForm() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={returnTo} replace />;
   }
 
   return (

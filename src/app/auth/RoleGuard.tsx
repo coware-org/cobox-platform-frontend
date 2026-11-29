@@ -1,10 +1,8 @@
 import type { JSX, ReactNode } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth0 } from '@auth0/auth0-react';
-import { useDispatch } from 'react-redux';
 import { LogOut, ShieldAlert } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
-import { logout } from '@/features/auth/store/authSlice';
 import type { CoboxRole } from './roles';
 import { useCoboxRoles } from './roles';
 
@@ -20,13 +18,11 @@ function requiredRoles(require: CoboxRole | readonly CoboxRole[]): readonly Cobo
 
 export function RoleGuard({ require: required, fallback = 'forbidden', children }: RoleGuardProps): JSX.Element {
   const { roles, hasRole: hasRequiredRole, isLoading, isAuthenticated } = useCoboxRoles();
-  const dispatch = useDispatch();
   const { logout: auth0Logout } = useAuth0();
+  const location = useLocation();
 
-  // Mismo cierre de sesion que el Sidebar: limpiar la copia local antes de
-  // terminar la sesion de Auth0.
+  // Mismo cierre de sesion que el Sidebar.
   const handleLogout = () => {
-    dispatch(logout());
     auth0Logout({ logoutParams: { returnTo: window.location.origin + '/auth/login' } });
   };
 
@@ -38,7 +34,7 @@ export function RoleGuard({ require: required, fallback = 'forbidden', children 
     );
   }
 
-  if (!isAuthenticated) return <Navigate to="/auth/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/auth/login" replace state={{ from: location }} />;
 
   const granted = requiredRoles(required).some(hasRequiredRole);
 
@@ -58,7 +54,7 @@ export function RoleGuard({ require: required, fallback = 'forbidden', children 
               sin barra lateral. Un conductor vuelve a su panel; el resto cierra sesion. */}
           {roles.includes('ROLE_DRIVER') ? (
             <Link to="/driver" className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0b5f59]">
-              Ir a mi panel de conductor
+              Ver cómo acceder como conductor
             </Link>
           ) : (
             <Button type="button" onClick={handleLogout} className="mt-6">

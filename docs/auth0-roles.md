@@ -47,13 +47,17 @@ Auth0 y quedan fuera de la revisión de código.
 2. **API `https://api.coboxsv.dev`**: activar **RBAC** y fijar **Token
    Dialect** en *Add Permissions in the Access Token*. Sin RBAC el access token
    no transporta los roles y `CoboxJwtAuthenticationConverter` no encuentra nada.
-3. **Registro público:** como cada registro público de esta aplicación es un
-   conductor, configura Auth0 para conceder únicamente `ROLE_DRIVER` a esas
-   cuentas. El backend exige ese rol para `POST /api/v1/drivers`; el cliente no
-   envía ni puede elegirlo. No asignes `ROLE_MANAGER` en el flujo público: un
-   operador autorizado lo asigna al administrador inicial desde Auth0. No se
-   implementa una pantalla de promoción; requiere primero un endpoint protegido
-   en el backend.
+3. **Registro público sin rol de gestor.** Los registros públicos (conductor o
+   cliente) solo reciben el rol de su flujo; el cliente no envía ni puede elegir
+   el rol, y el backend exige `ROLE_DRIVER` para `POST /api/v1/drivers`. **Nunca**
+   asignes `ROLE_MANAGER` en el flujo público: el botón «Registrarse» es público y
+   la conexión de base de datos es la misma que usa la app móvil, así que una
+   Acción *Post User Registration* con `api.user.addRoles(ROLE_MANAGER)`
+   convertiría en gestor a cualquiera. Si ya existe esa Acción, hay que
+   desactivarla. Un operador autorizado asigna `ROLE_MANAGER` desde Auth0 (no
+   hay pantalla de promoción: requiere primero un endpoint protegido en el
+   backend). La Acción *Add Custom Claim* **solo replica** los roles que el
+   usuario ya tiene; nunca los asigna.
 4. **Acción *Post Login*** que escriba el claim en los dos tokens, con
    `api.idToken.setCustomClaim` **y** `api.accessToken.setCustomClaim`. El
    espacio de nombres y la clave deben coincidir con `ROLES_CLAIM`
@@ -105,3 +109,20 @@ npx eslint src/app/auth tests/roles.test.ts
 | `src/app/auth/roles.ts` | Claim, catálogo cerrado, normalización y `useCoboxRoles()` |
 | `src/app/auth/RoleGuard.tsx` | Guardia de autorización y panel 403 |
 | `docs/auth0-user-profile.md` | Identidad del usuario en la barra superior y `/profile` |
+## Checklist de la aplicación SPA (web)
+
+Se verifica en el dashboard; el repositorio no puede comprobarlo.
+
+- **Allowed Callback URLs**: cada origen desplegado, exacto y sin ruta, porque
+  `redirect_uri = window.location.origin`. Incluye `http://localhost:5173` y las
+  previsualizaciones de Vercel que se usen.
+- **Allowed Logout URLs**: `<origen>/auth/login` para cada origen.
+- **Allowed Web Origins** y **Allowed Origins (CORS)**: cada origen.
+- **Refresh Token Rotation** activada, con intervalo de reutilización y
+  caducidades absoluta e inactiva definidas. La web usa `useRefreshTokens` y
+  ante `invalid_grant` o `missing_refresh_token` vuelve a Universal Login.
+- **Grant types**: Authorization Code y Refresh Token.
+- **API `https://api.coboxsv.dev`**: *Allow Offline Access* activado. Sin él no
+  se emiten refresh tokens y la sesión se corta al caducar el access token.
+- **Variables** `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` y
+  `VITE_AUTH0_AUDIENCE` (ver `.env.example`): la app no arranca sin ellas.

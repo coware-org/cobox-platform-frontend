@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useResetWhen } from '@/hooks';
 import { Button, Dialog, Input } from '@/components/ui';
 import type { Route } from '@/features/routes/types';
 
@@ -19,20 +20,16 @@ export function CompleteOrderDialog({
   onClose,
   onSubmit,
 }: CompleteOrderDialogProps) {
-  const [routeId, setRouteId] = useState('');
+  const [routeId, setRouteId] = useState(assignedRouteId ?? '');
   const [receiverName, setReceiverName] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [signatureData, setSignatureData] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // Sync with assignedRouteId if provided
-  useEffect(() => {
-    if (assignedRouteId) {
-      setRouteId(assignedRouteId);
-    } else {
-      setRouteId('');
-    }
-  }, [assignedRouteId, open]);
+  // Sincroniza con la ruta asignada al abrir o cuando cambia.
+  useResetWhen(true, [assignedRouteId, open], () => {
+    setRouteId(assignedRouteId ?? '');
+  });
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();

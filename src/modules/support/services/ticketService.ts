@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { getAccessToken } from '@/lib';
+import { attachAuth } from '@/lib';
+import { resolveApiBaseUrl } from '@/config/apiConfig';
 import type {
   CreateTicketPayload,
   Ticket,
@@ -7,16 +8,12 @@ import type {
 } from '@/modules/support/types';
 
 export const supportApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost',
+  baseURL: resolveApiBaseUrl(import.meta.env),
   headers: { 'Content-Type': 'application/json' },
   validateStatus: (status) => status < 400,
 });
 
-supportApi.interceptors.request.use(async (config) => {
-  const token = await getAccessToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+attachAuth(supportApi);
 
 function ensureArray<T>(value: unknown, resourceName: string): T[] {
   if (Array.isArray(value)) return value as T[];

@@ -1,17 +1,13 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth0 } from '@auth0/auth0-react';
-import { useDispatch } from 'react-redux';
 import { LogOut, Truck } from 'lucide-react';
 import { sidebarItems } from '@/config/navigation';
-import { logout } from '@/features/auth/store/authSlice';
 import { cn } from '@/utils';
 
 export function Sidebar() {
-  const dispatch = useDispatch();
   const { logout: auth0Logout } = useAuth0();
 
   const handleLogout = () => {
-    dispatch(logout());
     auth0Logout({ logoutParams: { returnTo: window.location.origin + '/auth/login' } });
   };
 

@@ -1,6 +1,6 @@
 import { Button, Dialog, Select } from '@/components/ui';
 import type { UpdateVehicleStatusPayload, Vehicle } from '../types';
-import { vehicleStatusLabels } from './VehicleStatusBadge';
+import { vehicleStatusLabels } from './vehicleStatus';
 
 type UpdateVehicleStatusDialogProps = {
   open: boolean;

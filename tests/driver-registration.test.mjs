@@ -49,7 +49,7 @@ test('sin ROLE_DRIVER no aparece el formulario ni se habilita el alta', () => {
 test('el login separa ingreso, signup de conductor y signup de cliente', () => {
   const html = renderToStaticMarkup(
     createElement(Auth0Context.Provider, { value: { isAuthenticated: false, isLoading: false, loginWithRedirect: () => {} } },
-      createElement(LoginForm),
+      createElement(MemoryRouter, null, createElement(LoginForm)),
     ),
   );
   assert.match(html, /Ingresar/);

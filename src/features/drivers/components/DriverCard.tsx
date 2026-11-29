@@ -2,34 +2,13 @@ import { ClipboardList, UserRound } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui';
 import { cn } from '@/utils';
 import type { Driver, DriverStatus } from '../types';
-
-const driverStatusLabels: Record<DriverStatus, string> = {
-  AVAILABLE: 'Disponible',
-  ASSIGNED: 'Asignado',
-  OFFLINE: 'Desconectado',
-  ON_ROUTE: 'En ruta',
-  ON_BREAK: 'En descanso',
-  UNAVAILABLE: 'No disponible',
-};
-
-const driverStatusClasses: Record<DriverStatus, string> = {
-  AVAILABLE: 'bg-[#DFF6F1] text-[#0F766E]',
-  ASSIGNED: 'bg-blue-50 text-[#2563EB]',
-  OFFLINE: 'bg-slate-100 text-[#64748B]',
-  ON_ROUTE: 'bg-blue-50 text-[#2563EB]',
-  ON_BREAK: 'bg-amber-50 text-[#D97706]',
-  UNAVAILABLE: 'bg-red-50 text-[#EF4444]',
-};
+import { driverStatusClasses, getDriverStatusLabel } from './driverStatus';
 
 type DriverCardProps = {
   driver: Driver;
   assignedRoutes?: number;
   onSelect: (driverId: string) => void;
 };
-
-export function getDriverStatusLabel(status: DriverStatus) {
-  return driverStatusLabels[status] ?? status;
-}
 
 export function DriverStatusBadge({ status }: { status: DriverStatus }) {
   return (
