@@ -1,5 +1,6 @@
 import type { DimensionalValidation, ReasonCode } from '../types';
 import { formatConfidence01 } from '../services/dimensional';
+import { explainDimensional } from '../services/dimensionalExplanations';
 
 const veredictoLabels: Record<string, string> = {
   COMPATIBLE: 'Aprobación sugerida',
@@ -82,6 +83,8 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 export function EvidenceDimensionalSection({ dimensional }: { dimensional: DimensionalValidation }) {
+  const guidance = explainDimensional(dimensional);
+  const explanations = new Map(guidance.reasons.map((reason) => [reason.code, reason.explanation]));
   const reasons = [
     ...dimensional.reasonCodes.known.map((code) => ({ key: code, label: motivoLabels[code], unknown: false })),
     ...dimensional.reasonCodes.unknown.map((code) => ({ key: `unknown:${code}`, label: code, unknown: true })),
@@ -127,6 +130,25 @@ export function EvidenceDimensionalSection({ dimensional }: { dimensional: Dimen
           value={dimensional.recommendation ? `Acción: ${accionLabels[dimensional.recommendation] ?? dimensional.recommendation}` : '—'}
         />
       </dl>
+
+      {guidance.notice ? (
+        <p role="note" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          {guidance.notice}
+        </p>
+      ) : null}
+
+      {guidance.reasons.length > 0 ? (
+        <div className="mt-3">
+          <p className="text-xs font-medium text-gray-500">Qué significa cada motivo</p>
+          <ul className="mt-2 space-y-1.5">
+            {dimensional.reasonCodes.known.map((code) => (
+              <li key={`exp-${code}`} className="text-xs text-slate-700">
+                <span className="font-medium text-slate-900">{motivoLabels[code]}:</span> {explanations.get(code)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {reasons.length > 0 ? (
         <div className="mt-3">
