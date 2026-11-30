@@ -33,6 +33,9 @@ test('los badges de ticket salen del mapa único de estados', () => {
   assert.match(html, /data-status="CAMERA" data-tone="neutral"[^>]*>.*?Cámara/);
   for (const code of ['ARCHIVED', 'URGENT', 'PRINTER']) assert.match(html, new RegExp(`Desconocido \\(${code}\\)`));
   assert.doesNotMatch(html, /En Proceso/);
+  // La tabla mide ~56 rem: con el menú, solo cabe desde 1280 px; antes, las tarjetas.
+  assert.match(html, /hidden overflow-x-auto[^"]* xl:block/);
+  assert.match(html, /grid gap-3 xl:hidden/);
 });
 
 test('las opciones de los formularios usan las mismas etiquetas', () => {
