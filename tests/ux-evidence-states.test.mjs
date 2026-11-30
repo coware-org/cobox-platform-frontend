@@ -94,7 +94,7 @@ const ZERO_OR_NONE = />0<|No hay /;
 const JARGON = /VITE_API_URL|gateway|backend|\/api\/v1|token|ai-validation/i;
 const E1 = 'e0000000-0000-4000-8000-000000000001';
 
-test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', { todo: 'hoy pinta "No hay análisis de evidencia para mostrar" (U02)' }, async () => {
+test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', async () => {
   const html = await renderPage('/evidence-analyses', 'offline');
   assert.doesNotMatch(html, ZERO_OR_NONE);
   assert.match(html, /Sin conexión/);
@@ -115,14 +115,14 @@ test('con datos: las conclusiones con IA siguen a mano sobre las filas visibles'
   assert.match(html, /registros visibles \(5\)/);
 });
 
-test('con datos: la más reciente primero, en una tabla con filas abribles', { todo: 'hoy sin orden ni data-row-id' }, async () => {
+test('con datos: la más reciente primero, en una tabla con filas abribles', async () => {
   const html = await renderPage('/evidence-analyses', 200);
   assert.deepEqual(rowIds(html), ['3', '2', '1', '4', '5']);
   assert.match(html, /<th[^>]*data-column="createdAt"[^>]*aria-sort="descending"/);
   assert.doesNotMatch(html, ZERO_OR_NONE);
 });
 
-test('el estado y el orden vienen de la URL', { todo: 'hoy el estado vive en useState' }, async () => {
+test('el estado y el orden vienen de la URL', async () => {
   const html = await renderPage('/evidence-analyses?status=FRAUD_SUSPECTED', 200);
   assert.deepEqual(rowIds(html), ['1']);
   assert.match(html, /<option value="FRAUD_SUSPECTED" selected="">Fraude sospechado<\/option>/);
@@ -131,7 +131,7 @@ test('el estado y el orden vienen de la URL', { todo: 'hoy el estado vive en use
   assert.match(sorted, /<th[^>]*data-column="status"[^>]*aria-sort="descending"/);
 });
 
-test('conductor, ruta y orden se eligen por su nombre y viven en la URL (U13)', { todo: 'hoy son campos "Conductor ID / Ruta ID / Orden ID"' }, async () => {
+test('conductor, ruta y orden se eligen por su nombre y viven en la URL (U13)', { todo: 'hoy son campos de ID numérico' }, async () => {
   const html = await renderPage('/evidence-analyses?driverId=7', 200);
   assert.deepEqual(rowIds(html), ['3', '1']);
   assert.match(html, /role="combobox"[^>]*value="Ana Rojas"|value="Ana Rojas"[^>]*role="combobox"/);
@@ -139,15 +139,15 @@ test('conductor, ruta y orden se eligen por su nombre y viven en la URL (U13)', 
   for (const label of ['Conductor', 'Ruta', 'Orden']) assert.match(html, new RegExp(`<label[^>]*>${label}</label>`), label);
 });
 
-test('las personas y los objetos salen con su nombre, nunca con "#n", un correo ni un "-" (U14)', { todo: 'hoy "Conductor #9", correos y "-"' }, async () => {
+test('las personas y los objetos salen con su nombre, nunca con "#n", un correo ni un "-" (U14)', async () => {
   const html = await renderPage('/evidence-analyses', 200);
-  assert.doesNotMatch(html, /#\d|>-<|Vehiculo\b/);
+  assert.doesNotMatch(html, />[^<]*#\d[^<]*<|>-<|Vehiculo\b/);
   assert.match(html, />Ana Rojas</);
   assert.match(html, /Conductor 9 \(sin nombre\)/);
   assert.doesNotMatch(html.slice(html.indexOf('<tbody')), /ana\.rojas@example\.test</, 'el correo solo como dato de apoyo');
 });
 
-test('?evidenceId= marca la fila y titula el panel con el tipo y la fecha, nunca con el UUID (R8.2)', { todo: 'hoy "Detalle de evidencia" con el UUID de subtítulo' }, async () => {
+test('?evidenceId= marca la fila y titula el panel con el tipo y la fecha, nunca con el UUID (R8.2)', async () => {
   const html = await renderPage(`/evidence-analyses?evidenceId=${E1}`, 200);
   assert.match(html, new RegExp(`<tr[^>]*data-row-id="${E1}"[^>]*aria-selected="true"`));
   const title = html.match(/<h2 id="[^"]+" class="text-lg[^"]*">([^<]+)<\/h2>/)?.[1];
@@ -172,7 +172,7 @@ test('una evidencia sin alertas lo dice, sin inventar relaciones', { todo: 'hoy 
   assert.doesNotMatch(drawer, /href="\/smartvision\?alertId=/);
 });
 
-test('un refetch conserva las filas con aria-busy', { todo: 'hoy la tabla no marca el refetch' }, async () => {
+test('un refetch conserva las filas con aria-busy', async () => {
   const html = await renderPage('/evidence-analyses', 200, { refetching: true });
   assert.equal(rowIds(html).length, 5);
   assert.match(html, /<div data-view="ok" aria-busy="true"/);

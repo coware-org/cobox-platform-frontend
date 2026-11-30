@@ -10,7 +10,7 @@ import { vite } from './helpers/vite.mjs';
 const { AlertDetailDrawer } = await vite.ssrLoadModule('/src/features/alerts/components/AlertDetailDrawer.tsx');
 const { mapAlerts, toAlertDetail } = await vite.ssrLoadModule('/src/features/alerts/services/alertMappers.ts');
 const { EvidenceAnalysisDetail } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx');
-const { EvidenceAnalysisStatusBadge } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisStatusBadge.tsx');
+const { StatusBadge } = await vite.ssrLoadModule('/src/components/ui/status-badge.tsx');
 const { toAiEvidenceAnalysisView } = await vite.ssrLoadModule('/src/features/evidence-analyses/services/evidenceMappers.ts');
 const { IncidentDetailDrawer } = await vite.ssrLoadModule('/src/features/incidents/components/IncidentDetailDrawer.tsx');
 const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
@@ -91,7 +91,7 @@ test('las metricas nulas se muestran no medidas con su motivo, nunca 0', () => {
 });
 
 test('el estado degradado se explica en lugar de mostrarse como codigo', () => {
-  const html = renderToStaticMarkup(createElement(EvidenceAnalysisStatusBadge, { status: 'DEGRADED' }));
+  const html = renderToStaticMarkup(createElement(StatusBadge, { domain: 'analysis.status', value: 'DEGRADED' }));
   assert.match(html, /Validación incompleta/);
 });
 

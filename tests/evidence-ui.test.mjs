@@ -7,7 +7,7 @@ import { vite } from './helpers/vite.mjs';
 import { AxiosError } from 'axios';
 
 const { EvidenceAnalysisDetail } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx');
-const { EvidenceAnalysisStatusBadge } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisStatusBadge.tsx');
+const { StatusBadge } = await vite.ssrLoadModule('/src/components/ui/status-badge.tsx');
 const { toAiEvidenceAnalysisView } = await vite.ssrLoadModule('/src/features/evidence-analyses/services/evidenceMappers.ts');
 const evidenceId = '123e4567-e89b-42d3-a456-426614174000';
 
@@ -45,8 +45,8 @@ test('un fallo de actualización conserva el último resultado de IA', () => {
 });
 
 test('los estados desconocidos tienen una representación segura', () => {
-  const html = renderToStaticMarkup(createElement(EvidenceAnalysisStatusBadge, { status: 'WAITING_CONTEXT' }));
-  assert.match(html, /Waiting Context/);
+  const html = renderToStaticMarkup(createElement(StatusBadge, { domain: 'analysis.status', value: 'WAITING_CONTEXT' }));
+  assert.match(html, /Desconocido \(WAITING_CONTEXT\)/);
 });
 
 

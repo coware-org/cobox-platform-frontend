@@ -1,370 +1,288 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { createColumnHelper } from '@tanstack/react-table';
+import { RefreshCw } from 'lucide-react';
 import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from '@tanstack/react-table';
-import { Eye } from 'lucide-react';
-import { Button, Card, Input, Select, Skeleton } from '@/components/ui';
-import { ApiErrorState } from '@/components/shared';
-import {
-  DetailDrawer,
+  Button,
+  DataTable,
+  Drawer,
   EmptyState,
+  EntityName,
+  Input,
   PageHeader,
-} from '@/components/common';
-import { analysisStatusLabel } from '@/utils/smartvisionLabels';
-import { formatApiDateTime } from '@/utils/dates';
-import { mergeEvidenceDetail, toEvidenceAnalysisView } from '../services';
-import { evidenceAnalysisStatuses } from '../types';
+  Select,
+  StatusBadge,
+  type EmptyStateProps,
+} from '@/components/ui';
+import { statusSpec } from '@/lib/domain/statuses';
+import { formatRelative } from '@/lib/format';
+import { mapView, queryView, type QueryView } from '@/lib/queryView';
+import { enumValue, int, sort, useUrlDetail, useUrlState } from '@/lib/urlState';
+import { cn } from '@/utils';
+import { evidenceTypeLabel } from '@/utils/smartvisionLabels';
+import { alertContextLabels } from '@/features/alerts/services/alertDetailState';
+import { AnalysisInsightsPanel, EvidenceAnalysisDetail } from '../components';
 import { useEvidenceAnalyses, useEvidenceAnalysisDetail } from '../hooks';
-import type {
-  EvidenceAnalysis,
-  EvidenceAnalysisFilters,
-  EvidenceAnalysisStatus,
-} from '../types';
 import {
-  AnalysisInsightsPanel,
-  EvidenceAnalysisDetail,
-  EvidenceAnalysisStatusBadge,
-} from '../components';
+  compareAnalysisStatus,
+  compareCreatedAt,
+  evidenceTitle,
+  personLabel,
+  seenLabels,
+  toApiFilters,
+  type StatusFilter,
+} from '../model/history';
+import { mergeEvidenceDetail, toEvidenceAnalysisView } from '../services';
+import { evidenceAnalysisStatuses, type EvidenceAnalysesSummary, type EvidenceAnalysis } from '../types';
+
+const STATUS_FILTERS = ['all', ...evidenceAnalysisStatuses] as const satisfies readonly StatusFilter[];
+const PAGE_SIZES = [10, 20, 50] as const;
+
+/**
+ * La vista en la URL (R10): estado, conductor, ruta, orden, orden de la tabla y página. Por defecto,
+ * todas, la más reciente primero: es el historial de todo lo que analizó la IA.
+ */
+const HISTORY_URL = {
+  status: enumValue(STATUS_FILTERS, { default: 'all' }),
+  driverId: int({ default: 0, min: 1 }),
+  routeId: int({ default: 0, min: 1 }),
+  orderId: int({ default: 0, min: 1 }),
+  sort: sort(['status', 'createdAt'], { default: 'createdAt:desc' }),
+  page: int({ default: 1, min: 1 }),
+  size: int({ default: 20, min: 5, max: 100 }),
+};
+
+/** Secciones que el BFF puede no componer; sus datos salen "—" con el motivo. */
+const SECTION_LABELS: Record<string, string> = {
+  driver: 'Conductores',
+  route: 'Rutas',
+  vehicle: 'Vehículos',
+  order: 'Órdenes',
+  'smartvision.alerts': 'Alertas de cada evidencia',
+};
+
+const summaryOptions = {
+  isEmpty: (data: EvidenceAnalysesSummary) => data.analyses.length === 0,
+  degraded: (data: EvidenceAnalysesSummary) => data.degradedSections,
+};
 
 const columnHelper = createColumnHelper<EvidenceAnalysis>();
 
-const statusOptions = evidenceAnalysisStatuses;
+/** "Foto de entrega · Caja, Paquete": el tipo y lo que vio la IA, para reconocer la foto. */
+function evidenceLabel(analysis: EvidenceAnalysis): string {
+  const type = analysis.evidenceType ? evidenceTypeLabel(analysis.evidenceType) : 'Evidencia';
+  const seen = seenLabels(analysis.detectedLabels);
+  return seen ? `${type} · ${seen}` : type;
+}
 
-const toFilterNumber = (value: string): number | undefined => {
-  const parsed = Number(value?.trim());
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
-};
-
-export function EvidenceAnalysesPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const evidenceIdParam = searchParams.get('evidenceId');
-
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [driverIdInput, setDriverIdInput] = useState('');
-  const [routeIdInput, setRouteIdInput] = useState('');
-  const [orderIdInput, setOrderIdInput] = useState('');
-
-  const filters = useMemo<EvidenceAnalysisFilters>(
-    () => ({
-      status: (statusFilter || undefined) as EvidenceAnalysisStatus | undefined,
-      driverId: toFilterNumber(driverIdInput),
-      routeId: toFilterNumber(routeIdInput),
-      orderId: toFilterNumber(orderIdInput),
-    }),
-    [statusFilter, driverIdInput, routeIdInput, orderIdInput],
+function Truncated({ text, className }: { text: string; className?: string }) {
+  return (
+    <span className={cn('block truncate', className)} title={text}>
+      {text}
+    </span>
   );
+}
 
-  const query = useEvidenceAnalyses(filters);
-  const analyses = useMemo(() => query.data?.analyses ?? [], [query.data]);
-
-  const activeEvidenceId = evidenceIdParam;
-  const contextRecord = analyses.find((analysis) => analysis.clientEvidenceId === activeEvidenceId) ?? null;
-  const openDetail = (evidenceId: string) => setSearchParams((previous) => {
-    const next = new URLSearchParams(previous);
-    next.set('evidenceId', evidenceId);
-    return next;
-  });
-  const detailQuery = useEvidenceAnalysisDetail(activeEvidenceId);
-  const detailView = mergeEvidenceDetail(contextRecord ? toEvidenceAnalysisView(contextRecord) : null, detailQuery.data);
-  const closeDetail = () => {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.delete('evidenceId');
-      return next;
-    });
-  };
-
-  const columns = [
-    columnHelper.accessor('clientEvidenceId', {
-      header: 'Evidencia',
-      cell: (info) => (
-        <span className="font-mono text-xs">
-          {info.getValue().slice(0, 8)}...
+/**
+ * Columnas de la lista. Las de texto se recortan a su ancho mínimo (con el texto completo en
+ * `title`), así la tabla cabe a 1024, 1280 y 1440 px sin scroll (`tests/ux-evidence-closing`).
+ */
+const columns = [
+  columnHelper.accessor('status', {
+    header: 'Estado',
+    cell: (info) => <StatusBadge domain="analysis.status" value={info.getValue()} size="sm" />,
+    sortingFn: (left, right) => compareAnalysisStatus(left.original.status, right.original.status),
+    sortDescFirst: true,
+    meta: { priority: 1, minWidth: '11rem' },
+  }),
+  columnHelper.accessor((analysis) => evidenceLabel(analysis), {
+    id: 'evidence',
+    header: 'Evidencia',
+    cell: (info) => <Truncated text={info.getValue()} className="font-medium" />,
+    enableSorting: false,
+    meta: { priority: 1, minWidth: '10rem', grow: true },
+  }),
+  columnHelper.accessor('createdAt', {
+    header: 'Recibida',
+    cell: (info) => {
+      const relative = formatRelative(info.getValue());
+      return (
+        <time dateTime={info.getValue() ?? undefined} title={relative.title} className="whitespace-nowrap text-text-muted">
+          {relative.text}
+        </time>
+      );
+    },
+    sortingFn: (left, right) => compareCreatedAt(left.original.createdAt, right.original.createdAt),
+    meta: { priority: 1, minWidth: '6rem' },
+  }),
+  columnHelper.display({
+    id: 'driver',
+    header: 'Conductor',
+    cell: (info) => {
+      const row = info.row.original;
+      return (
+        <span className="block max-w-[9rem] truncate">
+          {row.driverId ? (
+            <EntityName kind="driver" id={row.driverId} label={personLabel(row.driverName)} />
+          ) : (
+            alertContextLabels(row).driver
+          )}
         </span>
-      ),
-    }),
-    columnHelper.accessor('status', {
-      header: 'Estado',
-      cell: (info) => <EvidenceAnalysisStatusBadge status={info.getValue()} />,
-    }),
-    columnHelper.accessor('driverName', {
-      header: 'Conductor',
-      cell: (info) => {
-        const row = info.row.original;
-        const value = row.driverName ?? (row.driverId ? `Conductor #${row.driverId}` : '-');
-        return <span className="text-sm text-gray-600">{value}</span>;
-      },
-    }),
-    columnHelper.accessor('routeTitle', {
-      header: 'Ruta',
-      cell: (info) => {
-        const row = info.row.original;
-        const value = row.routeTitle ?? (row.routeId ? `Ruta #${row.routeId}` : '-');
-        return <span className="text-sm text-gray-600">{value}</span>;
-      },
-    }),
-    columnHelper.accessor('vehiclePlate', {
-      header: 'Vehiculo',
-      cell: (info) => {
-        const row = info.row.original;
-        const value = row.vehiclePlate ?? (row.vehicleId ? `Vehiculo #${row.vehicleId}` : '-');
-        return <span className="text-sm text-gray-600">{value}</span>;
-      },
-    }),
-    columnHelper.accessor('orderLabel', {
-      header: 'Orden',
-      cell: (info) => {
-        const row = info.row.original;
-        const value = row.orderLabel ?? (row.orderId ? `Orden #${row.orderId}` : '-');
-        return <span className="text-sm text-gray-600">{value}</span>;
-      },
-    }),
-    columnHelper.accessor('detectedLabels', {
-      header: 'Etiquetas',
-      cell: (info) => {
-        const labels = info.getValue() ?? [];
-        return (
-          <span className="block max-w-xs truncate text-sm text-gray-600">
-            {labels.length > 0 ? labels.join(', ') : '-'}
-          </span>
-        );
-      },
-    }),
-    columnHelper.accessor('createdAt', {
-      header: 'Creado',
-      cell: (info) => (
-        <span className="text-sm text-gray-600">
-          {formatApiDateTime(info.getValue() as string | null)}
-        </span>
-      ),
-    }),
-    columnHelper.display({
-      id: 'actions',
-      header: '',
-      cell: (info) => (
-        <button
-          type="button"
-          onClick={() => openDetail(info.row.original.clientEvidenceId)}
-          className="rounded-md p-1 text-blue-600 hover:bg-blue-900"
-          title="Ver detalles"
-          aria-label={`Ver detalle del analisis ${info.row.original.clientEvidenceId}`}
-        >
-          <Eye className="h-4 w-4" />
-        </button>
-      ),
-    }),
-  ];
+      );
+    },
+    meta: { priority: 2, minWidth: '9rem', label: 'Conductor' },
+  }),
+  columnHelper.accessor((analysis) => alertContextLabels(analysis).vehicle, {
+    id: 'vehicle',
+    header: 'Vehículo',
+    cell: (info) => <Truncated text={info.getValue()} className="max-w-[5.5rem]" />,
+    enableSorting: false,
+    meta: { priority: 2, minWidth: '5.5rem' },
+  }),
+  columnHelper.accessor((analysis) => alertContextLabels(analysis).route, {
+    id: 'route',
+    header: 'Ruta',
+    cell: (info) => <Truncated text={info.getValue()} className="max-w-[9rem]" />,
+    enableSorting: false,
+    meta: { priority: 3, minWidth: '9rem' },
+  }),
+  columnHelper.accessor((analysis) => alertContextLabels(analysis).order, {
+    id: 'order',
+    header: 'Orden',
+    cell: (info) => <Truncated text={info.getValue()} className="max-w-[10rem]" />,
+    enableSorting: false,
+    meta: { priority: 3, minWidth: '10rem' },
+  }),
+];
 
-  const table = useReactTable({
-    data: analyses,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getRowId: (row) => row.clientEvidenceId,
-  });
-
-  const hasFilters =
-    statusFilter !== '' ||
-    driverIdInput !== '' ||
-    routeIdInput !== '' ||
-    orderIdInput !== '';
-
-  if (query.isError && !query.data && !activeEvidenceId) {
-    return (
-      <ApiErrorState
-        title="Error al cargar análisis"
-        message="No pudimos cargar la lista de análisis de evidencia."
-        onRetry={() => query.refetch()}
+function IdFilter({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (next: number) => void }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-sm font-medium text-text-muted">
+        {label}
+      </label>
+      <Input
+        id={id}
+        type="number"
+        min={1}
+        placeholder="ID"
+        value={value || ''}
+        onChange={(event) => onChange(Number(event.target.value) || 0)}
+        className="w-32"
       />
-    );
-  }
+    </div>
+  );
+}
+
+/**
+ * Evidencias (ux-foundations PR 7): todos los análisis de IA de las fotos de los conductores,
+ * incluidos los que no levantan alerta. Los filtros, el orden, la página y la evidencia abierta
+ * viven en la URL. Sin red o con el BFF caído, "No disponible", nunca "No hay…" (U02).
+ */
+export function EvidenceAnalysesPage() {
+  const [filters, setFilters] = useUrlState(HISTORY_URL);
+  const detail = useUrlDetail('evidenceId');
+  const apiFilters = toApiFilters(filters);
+
+  const query = useEvidenceAnalyses(apiFilters);
+  const listView = queryView(query, summaryOptions);
+  const rowsView: QueryView<EvidenceAnalysis[]> = mapView(listView, (data) => data.analyses);
+  const analyses = query.data?.analyses ?? [];
+
+  // El detalle se lee de ai-validation y se fusiona con la fila, que trae el contexto del BFF.
+  const contextRecord = detail.id ? (analyses.find((analysis) => analysis.clientEvidenceId === detail.id) ?? null) : null;
+  const detailQuery = useEvidenceAnalysisDetail(detail.id);
+  const detailView = mergeEvidenceDetail(contextRecord ? toEvidenceAnalysisView(contextRecord) : null, detailQuery.data);
+
+  const filtered = filters.status !== 'all' || filters.driverId > 0 || filters.routeId > 0 || filters.orderId > 0;
+  const clearFilters = () => setFilters({ status: 'all', driverId: 0, routeId: 0, orderId: 0 });
+  const emptyProps: EmptyStateProps = filtered
+    ? { variant: 'filtered', action: { onClick: clearFilters } }
+    : { variant: 'no-data', title: 'Sin evidencias aún', description: 'Aparecerán aquí cuando la IA analice las fotos de los conductores.' };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <section className="flex min-w-0 flex-col gap-6">
       <PageHeader
         title="Evidencias"
-        description="Todos los análisis de evidencia de IA, incluidos los que no generan alerta"
+        description="Todos los análisis de IA de las fotos de los conductores, también los que no levantan alerta"
+        actions={
+          <Button variant="secondary" onClick={() => void query.refetch()} disabled={query.isFetching}>
+            <RefreshCw className={cn('h-4 w-4', query.isFetching && 'animate-spin')} aria-hidden="true" />
+            Refrescar
+          </Button>
+        }
       />
 
-      <div className="space-y-6 px-4 py-6 md:px-8">
-        <div className="flex justify-end">
-          <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
-            {query.isFetching ? 'Actualizando…' : 'Actualizar historial'}
+      <section aria-labelledby="evidence-filters-title" className="flex min-w-0 flex-col gap-3">
+        <h2 id="evidence-filters-title" className="sr-only">
+          Filtros
+        </h2>
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="evidence-status" className="text-sm font-medium text-text-muted">
+              Estado
+            </label>
+            <Select
+              id="evidence-status"
+              value={filters.status}
+              onChange={(event) => setFilters({ status: event.target.value as StatusFilter })}
+              className="w-52"
+            >
+              {STATUS_FILTERS.map((status) => (
+                <option key={status} value={status}>
+                  {status === 'all' ? 'Todos' : statusSpec('analysis.status', status).label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <IdFilter id="evidence-driver" label="Conductor" value={filters.driverId} onChange={(driverId) => setFilters({ driverId })} />
+          <IdFilter id="evidence-route" label="Ruta" value={filters.routeId} onChange={(routeId) => setFilters({ routeId })} />
+          <IdFilter id="evidence-order" label="Orden" value={filters.orderId} onChange={(orderId) => setFilters({ orderId })} />
+          <Button variant="ghost" onClick={clearFilters} disabled={!filtered}>
+            Limpiar filtros
           </Button>
         </div>
-        {query.isError ? <p role="alert" className="text-sm text-red-800">No se pudo actualizar el historial. Se muestran los últimos datos disponibles.</p> : null}
+      </section>
 
-        <Card className="p-4">
-          <div className="flex flex-col items-end gap-4 md:flex-row">
-            <div className="w-full md:w-48">
-              <label
-                htmlFor="analysis-status-filter"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Estado
-              </label>
-              <Select
-                id="analysis-status-filter"
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
-              >
-                <option value="">Todos</option>
-                {statusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {analysisStatusLabel(option)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="w-full md:w-40">
-              <label
-                htmlFor="driver-id-filter"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Conductor ID
-              </label>
-              <Input
-                id="driver-id-filter"
-                type="number"
-                min={1}
-                placeholder="ID"
-                value={driverIdInput}
-                onChange={(event) => setDriverIdInput(event.target.value)}
-              />
-            </div>
-
-            <div className="w-full md:w-40">
-              <label
-                htmlFor="route-id-filter"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Ruta ID
-              </label>
-              <Input
-                id="route-id-filter"
-                type="number"
-                min={1}
-                placeholder="ID"
-                value={routeIdInput}
-                onChange={(event) => setRouteIdInput(event.target.value)}
-              />
-            </div>
-
-            <div className="w-full md:w-40">
-              <label
-                htmlFor="order-id-filter"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Orden ID
-              </label>
-              <Input
-                id="order-id-filter"
-                type="number"
-                min={1}
-                placeholder="ID"
-                value={orderIdInput}
-                onChange={(event) => setOrderIdInput(event.target.value)}
-              />
-            </div>
-
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setStatusFilter('');
-                setDriverIdInput('');
-                setRouteIdInput('');
-                setOrderIdInput('');
-              }}
-              disabled={!hasFilters}
-            >
-              Limpiar
-            </Button>
-          </div>
-        </Card>
-
-        {!query.isLoading && analyses.length > 0 ? (
-          <AnalysisInsightsPanel analyses={analyses} filters={filters} disabled={query.isFetching} />
-        ) : null}
-
-        {query.isLoading ? (
-          <Card className="overflow-hidden">
-            <div className="space-y-2 p-4">
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-            </div>
-          </Card>
-        ) : analyses.length === 0 ? (
-          <EmptyState
-            title="No hay análisis de evidencia para mostrar"
-            description={
-              hasFilters
-                ? 'Ninguno de los análisis coincide con los filtros aplicados.'
-                : 'Aún no se han registrado análisis de evidencia.'
-            }
-          />
-        ) : (
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 border-b border-gray-200">
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <tr key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <th
-                          key={header.id}
-                          className="px-6 py-3 text-left font-semibold text-gray-700"
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              )}
-                        </th>
-                      ))}
-                    </tr>
-                  ))}
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {table.getRowModel().rows.map((row) => (
-                    <tr
-                      key={row.id}
-                      onClick={() =>
-                        openDetail(row.original.clientEvidenceId)
-                      }
-                      className="cursor-pointer hover:bg-slate-50"
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="px-6 py-4">
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        )}
-      </div>
-
-      {activeEvidenceId ? (
-        <DetailDrawer title="Detalle de evidencia" subtitle={<span className="font-mono break-all">{activeEvidenceId}</span>}
-          onClose={closeDetail} width="md:w-[36rem]">
-          <EvidenceAnalysisDetail evidenceId={activeEvidenceId} analysis={detailView}
-            isLoading={detailQuery.isLoading && !detailView} error={detailQuery.error}
-            onRetry={() => void detailQuery.refetch()}
-            emptyMessage="Esta evidencia aún no tiene un análisis registrado." />
-        </DetailDrawer>
+      {analyses.length > 0 ? (
+        <AnalysisInsightsPanel analyses={analyses} filters={apiFilters} disabled={query.isFetching} />
       ) : null}
-    </div>
+
+      <DataTable
+        caption="Evidencias analizadas por la IA"
+        what="las evidencias"
+        view={rowsView}
+        columns={columns}
+        getRowId={(analysis) => analysis.clientEvidenceId}
+        sort={{ value: filters.sort, onChange: (next) => setFilters({ sort: next }) }}
+        pagination={{
+          pageIndex: filters.page - 1,
+          pageSize: filters.size,
+          pageSizeOptions: PAGE_SIZES,
+          mode: 'client',
+          onChange: ({ pageIndex, pageSize }) => setFilters({ page: pageIndex + 1, size: pageSize }),
+        }}
+        onRowOpen={(analysis) => detail.open(analysis.clientEvidenceId)}
+        rowLabel={(analysis) =>
+          `Abrir evidencia: ${evidenceTitle(analysis)}, ${statusSpec('analysis.status', analysis.status).label.toLowerCase()}`
+        }
+        selectedRowId={detail.id}
+        empty={<EmptyState {...emptyProps} />}
+        onRetry={() => void query.refetch()}
+        sectionLabels={SECTION_LABELS}
+        density="compact"
+      />
+
+      {detail.id ? (
+        <Drawer open title={evidenceTitle(detailView)} onClose={detail.close} width="lg">
+          <EvidenceAnalysisDetail
+            evidenceId={detail.id}
+            analysis={detailView}
+            isLoading={detailQuery.isLoading && !detailView}
+            error={detailQuery.error}
+            onRetry={() => void detailQuery.refetch()}
+            emptyMessage="Esta evidencia aún no tiene un análisis registrado."
+          />
+        </Drawer>
+      ) : null}
+    </section>
   );
 }
