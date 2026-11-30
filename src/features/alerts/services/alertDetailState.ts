@@ -1,4 +1,4 @@
-import type { Alert, AlertDetail } from '../types';
+import type { Alert, AlertDetail, AlertStatus } from '../types';
 
 function isMissing(value: unknown): boolean {
   return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
@@ -26,4 +26,29 @@ export function mergeAlertDetail(
     if (isMissing(merged[key]) && !isMissing(value)) merged[key] = value;
   }
   return merged as AlertDetail;
+}
+
+export type CreateIncidentAction = {
+  label: 'Crear incidente' | 'Ir al incidente';
+  disabled: boolean;
+  reason: string | null;
+};
+
+/**
+ * ai-validation rechaza (400) crear un incidente desde una alerta resuelta;
+ * navegar a un incidente ya vinculado sigue permitido.
+ */
+export function createIncidentAction(
+  status: AlertStatus | null | undefined,
+  hasIncident: boolean,
+): CreateIncidentAction {
+  if (hasIncident) return { label: 'Ir al incidente', disabled: false, reason: null };
+  if (status === 'RESOLVED') {
+    return {
+      label: 'Crear incidente',
+      disabled: true,
+      reason: 'La alerta ya está resuelta: no se pueden crear incidentes desde una alerta resuelta.',
+    };
+  }
+  return { label: 'Crear incidente', disabled: false, reason: null };
 }

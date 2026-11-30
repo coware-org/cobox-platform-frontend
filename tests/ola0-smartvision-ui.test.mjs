@@ -55,6 +55,13 @@ test('el detalle de alerta conserva conductor, vehiculo, ruta y orden de la fila
   assert.doesNotMatch(html, />EVIDENCE_REVIEW_REQUIRED</, 'el tipo de alerta no se pinta crudo');
 });
 
+test('crear incidente queda deshabilitado con el motivo visible en una alerta resuelta', () => {
+  const html = renderResolvedDrawer();
+  const button = html.match(/<button[^>]*>(?:(?!<\/button>).)*Crear incidente(?:(?!<\/button>).)*<\/button>/)?.[0] ?? '';
+  assert.match(button, /disabled=""/);
+  assert.match(html, /La alerta ya está resuelta/);
+});
+
 test('el estado degradado se explica en lugar de mostrarse como codigo', () => {
   const html = renderToStaticMarkup(createElement(EvidenceAnalysisStatusBadge, { status: 'DEGRADED' }));
   assert.match(html, /Validación incompleta/);

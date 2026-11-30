@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { AxiosError } from 'axios';
 import fixtures from './fixtures/smartvision.json' with { type: 'json' };
 import { mapAlerts, toAlertDetail } from '../src/features/alerts/services/alertMappers.ts';
-import { mergeAlertDetail } from '../src/features/alerts/services/alertDetailState.ts';
+import { createIncidentAction, mergeAlertDetail } from '../src/features/alerts/services/alertDetailState.ts';
 import { incidentSourceLabel } from '../src/features/incidents/labels.ts';
 import {
   alertTypeLabel,
@@ -62,6 +62,18 @@ test('la fusion tolera la ausencia de fila o de detalle', () => {
 });
 
 // F0.3 — crear incidente desde una alerta resuelta
+
+test('crear incidente se deshabilita con motivo visible si la alerta esta resuelta', () => {
+  const resolved = createIncidentAction('RESOLVED', false);
+  assert.equal(resolved.disabled, true);
+  assert.equal(resolved.label, 'Crear incidente');
+  assert.match(resolved.reason ?? '', /resuelta/);
+
+  assert.deepEqual(createIncidentAction('OPEN', false), { label: 'Crear incidente', disabled: false, reason: null });
+  assert.deepEqual(createIncidentAction('RESOLVED', true), { label: 'Ir al incidente', disabled: false, reason: null });
+});
+
+// F0.2a — diccionario de codigos
 
 test('los tipos de alerta del backend se traducen y los desconocidos se leen sin romper', () => {
   assert.match(alertTypeLabel('EVIDENCE_CONTEXT_MISMATCH'), /no coinciden con los registrados en el dispositivo/);

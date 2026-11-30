@@ -25,7 +25,7 @@ import { useIncidentBySourceAlert } from '@/features/incidents/hooks';
 import { apiErrorMessage } from '@/utils/apiError';
 import { alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
-import { mergeAlertDetail } from '../services/alertDetailState';
+import { createIncidentAction, mergeAlertDetail } from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
   useAlertDetail,
@@ -191,6 +191,7 @@ export function AlertDetailDrawer({
   const hasIncident = Boolean(incident || alert?.linkedIncidentId);
   const canAcknowledge = alert?.status === 'OPEN';
   const canResolve = alert?.status !== 'RESOLVED';
+  const incidentAction = createIncidentAction(alert?.status, hasIncident);
 
   return (
     <>
@@ -227,7 +228,9 @@ export function AlertDetailDrawer({
                 </Button>
                 <Button
                   className="w-full"
-                  disabled={isMutating}
+                  disabled={incidentAction.disabled || isMutating}
+                  aria-describedby={incidentAction.reason ? 'create-incident-reason' : undefined}
+                  title={incidentAction.reason ?? undefined}
                   onClick={() => setIsCreateIncidentOpen(true)}
                 >
                   {hasIncident ? (
@@ -235,9 +238,14 @@ export function AlertDetailDrawer({
                   ) : (
                     <Plus className="h-4 w-4" />
                   )}
-                  {hasIncident ? 'Ir al incidente' : 'Crear incidente'}
+                  {incidentAction.label}
                 </Button>
               </div>
+              {incidentAction.reason ? (
+                <p id="create-incident-reason" className="text-xs text-amber-800">
+                  {incidentAction.reason}
+                </p>
+              ) : null}
             </div>
           ) : null
         }
