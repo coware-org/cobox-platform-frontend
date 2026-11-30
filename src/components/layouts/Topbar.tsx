@@ -22,9 +22,9 @@ export function Topbar() {
           <Bell className="h-5 w-5" />
           <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#EF4444] ring-2 ring-white" />
         </button>
-        <button type="button" className="text-slate-950 hover:text-[#0F766E]" aria-label="Configuracion">
+        <Link to="/settings" className="text-slate-950 hover:text-[#0F766E]" aria-label="Configuración" title="Configuración">
           <Settings className="h-5 w-5" />
-        </button>
+        </Link>
         <div className="h-8 w-px bg-[#E2E8F0]" />
         {isLoading ? (
           <div role="status" aria-label="Cargando cuenta"><Skeleton className="h-9 w-32" /></div>
