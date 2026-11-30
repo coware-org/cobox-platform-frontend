@@ -1,12 +1,16 @@
+import { statusSpec } from '../../lib/domain/statuses.ts';
 import type { IncidentSourceType, IncidentStatus } from './types';
 
-/** Etiquetas del estado del INCIDENTE (no confundir con alerta ni analisis). */
+/**
+ * Etiquetas del estado del INCIDENTE (no confundir con alerta ni análisis). Salen del mapa único de
+ * estados (ux-foundations R2): "En curso", no "En Progreso".
+ */
 export const incidentStatusLabels: Record<IncidentStatus, string> = {
-  OPEN: 'Abierto',
-  IN_PROGRESS: 'En Progreso',
-  ESCALATED: 'Escalado',
-  RESOLVED: 'Resuelto',
-  CLOSED: 'Cerrado',
+  OPEN: statusSpec('incident.status', 'OPEN').label,
+  IN_PROGRESS: statusSpec('incident.status', 'IN_PROGRESS').label,
+  ESCALATED: statusSpec('incident.status', 'ESCALATED').label,
+  RESOLVED: statusSpec('incident.status', 'RESOLVED').label,
+  CLOSED: statusSpec('incident.status', 'CLOSED').label,
 };
 
 /** Transiciones de estado validas segun el backend. */
@@ -17,14 +21,8 @@ export const incidentStatusTransitions: Record<IncidentStatus, IncidentStatus[]>
   RESOLVED: ['CLOSED'],
   CLOSED: [], // Estado final
 };
-/** Origen del incidente (`incidents.source_type`). */
-export const incidentSourceLabels: Record<IncidentSourceType, string> = {
-  AI_ALERT: 'Alerta IA',
-  DRIVER: 'Conductor',
-  MANUAL: 'Manual',
-};
 
-export function incidentSourceLabel(source: string | null | undefined): string {
-  if (!source) return incidentSourceLabels.MANUAL;
-  return incidentSourceLabels[source as IncidentSourceType] ?? source;
+/** Origen del incidente (`incidents.source_type`): "Alerta IA", "Conductor" o "Gestor". */
+export function incidentSourceLabel(source: IncidentSourceType | string | null | undefined): string {
+  return statusSpec('incident.source', source || 'MANUAL').label;
 }

@@ -1,485 +1,385 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { createColumnHelper } from '@tanstack/react-table';
+import { Plus, RefreshCw, Search } from 'lucide-react';
 import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from '@tanstack/react-table';
-import { Eye, Plus, Search } from 'lucide-react';
-import {
-  Badge,
   Button,
-  Card,
+  DataTable,
+  EmptyState,
+  EntityLink,
+  EntityName,
   Input,
+  KpiCard,
+  KpiGrid,
+  PageHeader,
   Select,
-  Skeleton,
+  StatusBadge,
   useToast,
+  type EmptyStateProps,
 } from '@/components/ui';
-import { ApiErrorState, TablePagination } from '@/components/shared';
-import { EmptyState, PageHeader } from '@/components/common';
-import { usePagination } from '@/hooks';
-import {
-  useAssignResponsible,
-  useCreateIncident,
-  useIncidentBySourceAlert,
-  useIncidents,
-  useUpdateIncidentStatus,
-} from '../hooks';
-import type {
-  AssignResponsiblePayload,
-  CreateIncidentPayload,
-  Incident,
-  IncidentSeverity,
-  IncidentStatus,
-  UpdateIncidentStatusPayload,
-} from '../types';
-import {
-  AssignResponsibleDialog,
-  CreateIncidentDialog,
-  IncidentDetailPanel,
-  IncidentSeverityBadge,
-  IncidentStatusBadge,
-  UpdateIncidentStatusDialog,
-} from '../components';
+import { incidentTypeLabel, TERMS } from '@/lib/domain/glossary';
+import { statusSpec } from '@/lib/domain/statuses';
+import { formatDateTime, formatRelative } from '@/lib/format';
+import { mapView, measuredFrom, queryView, type QueryView } from '@/lib/queryView';
+import { enumList, enumValue, int, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
+import { cn } from '@/utils';
 import { apiErrorMessage } from '@/utils/apiError';
-import { incidentTypeLabel } from '@/utils/smartvisionLabels';
-import { incidentSourceLabel, incidentStatusLabels } from '../labels';
-import { incidentToOpen } from '../navigation';
+import { CreateIncidentDialog, IncidentDetailDrawer } from '../components';
+import { useCreateIncident, useIncidentBySourceAlert, useIncidents } from '../hooks';
+import {
+  compareByReportedAt,
+  compareByStatusOrder,
+  filterIncidents,
+  hasExtraFilters,
+  incidentCounts,
+  INCIDENT_SEVERITIES,
+  STATUS_FILTERS,
+  type IncidentStatusFilter,
+} from '../model/incidentList';
+import type { CreateIncidentPayload, Incident, IncidentSeverity } from '../types';
+
+const PAGE_SIZES = [10, 20, 50] as const;
+
+/**
+ * La vista de la lista en la URL (R10): por defecto, los activos por severidad y antigüedad. El
+ * incidente abierto va aparte, en `?incidentId=` (`useUrlDetail`).
+ */
+const INCIDENTS_URL = {
+  status: enumValue(STATUS_FILTERS, { default: 'active' }),
+  severity: enumList(INCIDENT_SEVERITIES),
+  q: text(),
+  sort: sort(['severity', 'status', 'reportedAt'], { default: 'severity:desc,reportedAt:asc' }),
+  page: int({ default: 1, min: 1 }),
+  size: int({ default: 20, min: 5, max: 100 }),
+};
+
+const STATUS_LABELS: Record<IncidentStatusFilter, string> = {
+  active: 'Activos',
+  all: 'Todos',
+  OPEN: 'Abiertos',
+  ESCALATED: 'Escalados',
+  IN_PROGRESS: 'En curso',
+  RESOLVED: 'Resueltos',
+  CLOSED: 'Cerrados',
+};
+
+const listOptions = { isEmpty: (data: Incident[]) => data.length === 0 };
 
 const columnHelper = createColumnHelper<Incident>();
 
-const severityOptions: IncidentSeverity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
-const statusOptions: IncidentStatus[] = [
-  'OPEN',
-  'IN_PROGRESS',
-  'ESCALATED',
-  'RESOLVED',
-  'CLOSED',
+function Truncated({ text: value, className }: { text: string; className?: string }) {
+  return (
+    <span className={cn('block truncate', className)} title={value}>
+      {value}
+    </span>
+  );
+}
+
+/**
+ * Columnas de la lista (U31). Las de texto se recortan a su ancho mínimo, con el texto completo en
+ * `title`: el ancho de la tabla es la suma de los mínimos y cabe de 1024 a 1920 px sin scroll
+ * (`tests/ux-incidents-closing.test.mjs`). El tipo se queda el resto.
+ */
+const columns = [
+  columnHelper.accessor('severity', {
+    header: 'Severidad',
+    cell: (info) => <StatusBadge domain="incident.severity" value={info.getValue()} size="sm" />,
+    sortingFn: (left, right) => compareByStatusOrder('incident.severity', left.original.severity, right.original.severity),
+    sortDescFirst: true,
+    meta: { priority: 1, minWidth: '6rem' },
+  }),
+  columnHelper.accessor('status', {
+    header: 'Estado',
+    cell: (info) => <StatusBadge domain="incident.status" value={info.getValue()} size="sm" />,
+    sortingFn: (left, right) => compareByStatusOrder('incident.status', left.original.status, right.original.status),
+    sortDescFirst: true,
+    meta: { priority: 1, minWidth: '7.5rem' },
+  }),
+  columnHelper.accessor((incident) => incidentTypeLabel(incident.type), {
+    id: 'type',
+    header: 'Tipo',
+    cell: (info) => <Truncated text={info.getValue()} className="font-medium" />,
+    enableSorting: false,
+    meta: { priority: 1, minWidth: '10rem', grow: true },
+  }),
+  columnHelper.accessor('reportedAt', {
+    header: 'Antigüedad',
+    cell: (info) => {
+      const relative = formatRelative(info.getValue());
+      return (
+        <time dateTime={info.getValue()} title={relative.title} className="whitespace-nowrap text-text-muted">
+          {relative.text}
+        </time>
+      );
+    },
+    sortingFn: (left, right) => compareByReportedAt(left.original.reportedAt, right.original.reportedAt),
+    meta: { priority: 1, minWidth: '6rem' },
+  }),
+  columnHelper.accessor('driverId', {
+    id: 'driver',
+    header: TERMS.driver.one,
+    cell: (info) => <EntityLink kind="driver" id={info.getValue()} className="block max-w-[9rem] truncate" />,
+    enableSorting: false,
+    meta: { priority: 2, minWidth: '9rem' },
+  }),
+  columnHelper.accessor('responsibleUserId', {
+    id: 'responsible',
+    header: TERMS.responsible.one,
+    cell: (info) =>
+      info.getValue() ? (
+        <EntityName kind="user" id={info.getValue()} className="block max-w-[9rem] truncate" />
+      ) : (
+        <span className="text-text-muted">{TERMS.responsible.none}</span>
+      ),
+    enableSorting: false,
+    meta: { priority: 2, minWidth: '9rem' },
+  }),
+  columnHelper.accessor((incident) => formatDateTime(incident.reportedAt), {
+    id: 'date',
+    header: 'Fecha',
+    cell: (info) => <span className="whitespace-nowrap">{info.getValue()}</span>,
+    enableSorting: false,
+    meta: { priority: 3, minWidth: '8.5rem' },
+  }),
+  columnHelper.accessor('routeId', {
+    id: 'route',
+    header: TERMS.route.one,
+    cell: (info) => <EntityLink kind="route" id={info.getValue()} className="block max-w-[9rem] truncate" />,
+    enableSorting: false,
+    meta: { priority: 3, minWidth: '9rem' },
+  }),
+  columnHelper.accessor('sourceType', {
+    id: 'source',
+    header: 'Origen',
+    cell: (info) => <StatusBadge domain="incident.source" value={info.getValue()} size="sm" withIcon={false} />,
+    enableSorting: false,
+    meta: { priority: 3, minWidth: '6rem' },
+  }),
 ];
 
+/** Lo que dice la lista vacía: "nada pendiente" solo si de verdad se miró lo pendiente. */
+function emptyFor(status: IncidentStatusFilter, filtered: boolean, clearFilters: () => void): EmptyStateProps {
+  if (filtered) return { variant: 'filtered', action: { onClick: clearFilters } };
+  if (status === 'active') {
+    return { variant: 'clear', title: 'Ningún incidente activo', description: 'No hay nada pendiente de atender.' };
+  }
+  if (status === 'all') {
+    return { variant: 'no-data', title: 'Sin incidentes aún', description: 'Aparecerán aquí cuando los reporte un conductor, la IA o el equipo.' };
+  }
+  return { variant: 'no-data', title: `Ningún incidente ${statusSpec('incident.status', status).label.toLowerCase()}` };
+}
+
+function SeverityFilter({ value, onChange }: { value: IncidentSeverity[]; onChange: (next: IncidentSeverity[]) => void }) {
+  return (
+    <fieldset className="flex flex-wrap items-center gap-2">
+      <legend className="sr-only">Filtrar por severidad</legend>
+      <span aria-hidden="true" className="text-sm font-medium text-text-muted">
+        Severidad
+      </span>
+      {INCIDENT_SEVERITIES.map((severity) => {
+        const pressed = value.includes(severity);
+        return (
+          <button
+            key={severity}
+            type="button"
+            aria-pressed={pressed}
+            onClick={() => onChange(pressed ? value.filter((item) => item !== severity) : [...value, severity])}
+            className={cn(
+              'inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium',
+              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+              pressed ? 'border-brand bg-brand-subtle text-brand' : 'border-border-control bg-surface text-text hover:bg-surface-muted',
+            )}
+          >
+            {statusSpec('incident.severity', severity).label}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+/**
+ * Búsqueda escrita en la URL. El borrador es local para poder teclear espacios (la URL los recorta)
+ * y se reinicia si la URL cambia desde fuera (un KPI, "Limpiar filtros").
+ */
+function SearchBox({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const [synced, setSynced] = useState(value);
+  if (value !== synced) {
+    setSynced(value);
+    if (value !== draft.trim()) setDraft(value);
+  }
+  return (
+    <div className="relative w-full sm:w-72">
+      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+      <Input
+        type="search"
+        aria-label="Buscar incidentes por tipo, descripción o identificador"
+        placeholder="Buscar por tipo o descripción"
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          onChange(event.target.value);
+        }}
+        className="pl-9"
+      />
+    </div>
+  );
+}
+
+/**
+ * Incidentes (ux-foundations PR 6): los reportados por los conductores, la IA y el equipo. Por
+ * defecto, los activos por severidad y antigüedad; los filtros, el orden, la página y el incidente
+ * abierto viven en la URL. Sin red o con el servicio caído, "No disponible", nunca 0 (U02).
+ */
 export function IncidentsPage() {
-  const [searchParams] = useSearchParams();
-  const sourceAlertId = searchParams.get('sourceAlertId');
-  const incidentIdParam = searchParams.get('incidentId');
-
-  const [search, setSearch] = useState('');
-  const [severityFilter, setSeverityFilter] = useState<'all' | IncidentSeverity>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | IncidentStatus>('all');
-
+  const [filters, setFilters] = useUrlState(INCIDENTS_URL);
+  const detail = useUrlDetail('incidentId');
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
-
   const { toast } = useToast();
+
   const incidentsQuery = useIncidents();
-  const sourceIncidentQuery = useIncidentBySourceAlert(sourceAlertId);
-
   const createIncidentMutation = useCreateIncident();
-  const updateStatusMutation = useUpdateIncidentStatus();
-  const assignMutation = useAssignResponsible();
+  const view = queryView(incidentsQuery, listOptions);
+  const rowsView: QueryView<Incident[]> = mapView(view, (data) => filterIncidents(data, filters));
+  const countsView = mapView(view, (data) => incidentCounts(data), () => false);
 
-  const incidents = useMemo(() => incidentsQuery.data ?? [], [incidentsQuery.data]);
-
-  const filteredIncidents = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return incidents.filter((incident) => {
-      const matchesSearch =
-        incident.incidentId.toLowerCase().includes(term) ||
-        incident.type.toLowerCase().includes(term) ||
-        incident.description.toLowerCase().includes(term);
-      const matchesSeverity =
-        severityFilter === 'all' || incident.severity === severityFilter;
-      const matchesStatus = statusFilter === 'all' || incident.status === statusFilter;
-      return matchesSearch && matchesSeverity && matchesStatus;
-    });
-  }, [incidents, search, severityFilter, statusFilter]);
-
-  const pagination = usePagination({ items: filteredIncidents });
-
-  const activeIncident = useMemo(() => {
-    if (!selectedIncident) return null;
-    return (
-      incidents.find((incident) => incident.incidentId === selectedIncident.incidentId) ??
-      selectedIncident
-    );
-  }, [incidents, selectedIncident]);
-
-  // Navegacion contextual: /incidents?incidentId=... abre ese incidente y
-  // /incidents?sourceAlertId=... (enlaces anteriores) el originado por esa
-  // alerta. Se dispara una sola vez por destino para que cerrar el detalle no
-  // lo vuelva a abrir.
-  const autoOpenedRef = useRef<string | null>(null);
-
+  // Enlaces anteriores: `?sourceAlertId=` se resuelve al incidente originado por esa alerta y pasa a
+  // ser `?incidentId=`, con `replace`, para que cerrar el detalle no lo vuelva a abrir.
+  const sourceAlertId = detail.id ? null : searchParams.get('sourceAlertId');
+  const bySourceAlert = useIncidentBySourceAlert(sourceAlertId);
+  const sourceIncidentId = bySourceAlert.data?.incidentId ?? null;
   useEffect(() => {
-    if (selectedIncident) return;
-    const target = incidentToOpen(incidents, {
-      incidentId: incidentIdParam,
-      sourceAlertId,
-      sourceIncidentId: sourceAlertId ? sourceIncidentQuery.data?.incidentId ?? null : null,
-    });
-    if (!target || autoOpenedRef.current === target.key) return;
-
-    autoOpenedRef.current = target.key;
-    setSelectedIncident(target.incident);
-  }, [incidentIdParam, sourceAlertId, sourceIncidentQuery.data, incidents, selectedIncident]);
-
-  const severityMetrics = useMemo(() => {
-    const active = incidents.filter(
-      (incident) => incident.status !== 'CLOSED' && incident.status !== 'RESOLVED',
+    if (!sourceAlertId || !sourceIncidentId) return;
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('sourceAlertId');
+        next.set('incidentId', sourceIncidentId);
+        return next;
+      },
+      { replace: true },
     );
-    return {
-      critical: active.filter((incident) => incident.severity === 'CRITICAL').length,
-      high: active.filter((incident) => incident.severity === 'HIGH').length,
-      medium: active.filter((incident) => incident.severity === 'MEDIUM').length,
-      low: active.filter((incident) => incident.severity === 'LOW').length,
-      totalActive: active.length,
-    };
-  }, [incidents]);
+  }, [sourceAlertId, sourceIncidentId, setSearchParams]);
 
-  const hasFilters =
-    search.trim() !== '' || severityFilter !== 'all' || statusFilter !== 'all';
+  const selected = detail.id ? ((incidentsQuery.data ?? []).find((incident) => incident.incidentId === detail.id) ?? null) : null;
+  const counts = countsView.status === 'ok' ? countsView.data : null;
+  const filtered = hasExtraFilters(filters);
+  const emptyProps = emptyFor(filters.status, filtered, () => setFilters({ severity: [], q: '' }));
 
   const handleCreateSubmit = (payload: CreateIncidentPayload) => {
     createIncidentMutation.mutate(payload, {
       onSuccess: () => {
         setIsCreateOpen(false);
-        toast({ title: 'Incidencia reportada correctamente', type: 'success' });
+        toast({ title: 'Incidente reportado', type: 'success' });
       },
       onError: (error: unknown) => {
-        toast({
-          title: apiErrorMessage(error, 'Error al reportar incidencia'),
-          type: 'error',
-        });
+        toast({ title: apiErrorMessage(error, 'No se pudo reportar el incidente'), type: 'error' });
       },
     });
   };
 
-  const handleStatusSubmit = (payload: UpdateIncidentStatusPayload) => {
-    if (!activeIncident) return;
-    updateStatusMutation.mutate(
-      { incidentId: activeIncident.incidentId, payload },
-      {
-        onSuccess: (updated) => {
-          setSelectedIncident(updated);
-          setIsStatusOpen(false);
-          toast({ title: 'Estado actualizado correctamente', type: 'success' });
-        },
-        onError: (error: unknown) => {
-          toast({
-            title: apiErrorMessage(error, 'Error al cambiar estado'),
-            type: 'error',
-          });
-        },
-      },
-    );
-  };
-
-  const handleAssignSubmit = (payload: AssignResponsiblePayload) => {
-    if (!activeIncident) return;
-    assignMutation.mutate(
-      { incidentId: activeIncident.incidentId, payload },
-      {
-        onSuccess: (updated) => {
-          setSelectedIncident(updated);
-          setIsAssignOpen(false);
-          toast({ title: 'Responsable asignado correctamente', type: 'success' });
-        },
-        onError: (error: unknown) => {
-          toast({
-            title: apiErrorMessage(error, 'Error al asignar responsable'),
-            type: 'error',
-          });
-        },
-      },
-    );
-  };
-
-  const columns = [
-    columnHelper.accessor('incidentId', {
-      header: 'ID',
-      cell: (info) => (
-        <span className="font-mono text-xs">{info.getValue().slice(0, 8)}...</span>
-      ),
-    }),
-    columnHelper.accessor('type', {
-      header: 'Tipo',
-      cell: (info) => (
-        <span className="block max-w-xs truncate text-sm" title={info.getValue()}>
-          {incidentTypeLabel(info.getValue())}
-        </span>
-      ),
-    }),
-    columnHelper.accessor('severity', {
-      header: 'Severidad',
-      cell: (info) => <IncidentSeverityBadge severity={info.getValue()} />,
-    }),
-    columnHelper.accessor('status', {
-      header: 'Estado',
-      cell: (info) => <IncidentStatusBadge status={info.getValue()} />,
-    }),
-    columnHelper.accessor('sourceType', {
-      header: 'Origen',
-      cell: (info) => {
-        const source = info.getValue();
-        if (source === 'AI_ALERT') {
-          return (
-            <Badge className="border border-purple-200 bg-purple-50 text-purple-700">
-              IA
-            </Badge>
-          );
-        }
-        return <span className="text-sm text-gray-500">{incidentSourceLabel(source)}</span>;
-      },
-    }),
-    columnHelper.accessor('responsibleUserId', {
-      header: 'Responsable',
-      cell: (info) => (
-        <span className="text-sm text-gray-600">
-          {info.getValue() ? `Usuario #${info.getValue()}` : '-'}
-        </span>
-      ),
-    }),
-    columnHelper.display({
-      id: 'actions',
-      header: '',
-      cell: (info) => (
-        <button
-          type="button"
-          onClick={() => setSelectedIncident(info.row.original)}
-          className="rounded-md p-1 text-blue-600 hover:bg-blue-900"
-          title="Ver detalles"
-          aria-label={`Ver detalle del incidente ${info.row.original.incidentId}`}
-        >
-          <Eye className="h-4 w-4" />
-        </button>
-      ),
-    }),
-  ];
-
-  const table = useReactTable({
-    data: pagination.pageItems,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    // La página la controla usePagination: con `data` inestable TanStack entra
-    // en un bucle infinito de auto-reset de paginación.
-    manualPagination: true,
-  });
-
-  if (incidentsQuery.isError) {
+  const severityKpi = (severity: IncidentSeverity) => {
+    const label = statusSpec('incident.severity', severity).label.toLowerCase();
     return (
-      <ApiErrorState
-        title="Error al cargar incidencias"
-        message="No pudimos cargar la lista de incidencias"
-        onRetry={() => incidentsQuery.refetch()}
+      <KpiCard
+        key={severity}
+        id={severity.toLowerCase()}
+        title={`Severidad ${label}`}
+        value={measuredFrom(countsView, (data) => data.bySeverity[severity])}
+        tone={(n) => (n > 0 ? statusSpec('incident.severity', severity).tone : 'ok')}
+        detail="Activos"
+        href={`/incidents?severity=${severity}`}
       />
     );
-  }
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <section className="flex min-w-0 flex-col gap-6">
       <PageHeader
-        title="Gestión de Incidencias"
-        description="Monitorea y gestiona las incidencias operativas, incluidas las originadas por IA"
+        title={TERMS.incident.many}
+        description="Lo que reportan los conductores, la IA y el equipo, hasta que quede resuelto"
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => void incidentsQuery.refetch()} disabled={incidentsQuery.isFetching}>
+              <RefreshCw className={cn('h-4 w-4', incidentsQuery.isFetching && 'animate-spin')} aria-hidden="true" />
+              Refrescar
+            </Button>
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Reportar incidente
+            </Button>
+          </>
+        }
       />
 
-      <div className="space-y-6 px-4 py-6 md:px-8">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-          <Card className="p-4">
-            <p className="text-xs font-medium text-gray-600">Total Activo</p>
-            <p className="text-2xl font-bold text-gray-900">
-              {severityMetrics.totalActive}
-            </p>
-          </Card>
-          <Card className="border-l-4 border-l-purple-500 p-4">
-            <p className="text-xs font-medium text-gray-600">Crítico</p>
-            <p className="text-2xl font-bold text-purple-700">
-              {severityMetrics.critical}
-            </p>
-          </Card>
-          <Card className="border-l-4 border-l-red-500 p-4">
-            <p className="text-xs font-medium text-gray-600">Alto</p>
-            <p className="text-2xl font-bold text-red-700">
-              {severityMetrics.high}
-            </p>
-          </Card>
-          <Card className="border-l-4 border-l-amber-500 p-4">
-            <p className="text-xs font-medium text-gray-600">Medio</p>
-            <p className="text-2xl font-bold text-amber-700">
-              {severityMetrics.medium}
-            </p>
-          </Card>
-          <Card className="border-l-4 border-l-slate-500 p-4">
-            <p className="text-xs font-medium text-gray-600">Bajo</p>
-            <p className="text-2xl font-bold text-slate-700">
-              {severityMetrics.low}
-            </p>
-          </Card>
-        </div>
+      <KpiGrid>
+        <KpiCard
+          id="active"
+          title="Activos"
+          value={measuredFrom(countsView, (data) => data.active)}
+          tone={(n) => (n > 0 ? 'warning' : 'ok')}
+          detail={counts?.oldestActiveReportedAt ? `El más antiguo, ${formatRelative(counts.oldestActiveReportedAt).text}` : 'Abiertos, escalados o en curso'}
+          href="/incidents"
+        />
+        {INCIDENT_SEVERITIES.map(severityKpi)}
+      </KpiGrid>
 
-        <Card className="p-4">
-          <div className="flex flex-col items-end gap-4 md:flex-row">
-            <div className="flex-1">
-              <label
-                htmlFor="incident-search"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Buscar
-              </label>
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  id="incident-search"
-                  type="text"
-                  placeholder="Buscar por tipo, descripción o ID..."
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-
-            <div className="w-full md:w-48">
-              <label
-                htmlFor="incident-severity-filter"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Severidad
-              </label>
-              <Select
-                id="incident-severity-filter"
-                value={severityFilter}
-                onChange={(event) =>
-                  setSeverityFilter(event.target.value as 'all' | IncidentSeverity)
-                }
-              >
-                <option value="all">Todas</option>
-                {severityOptions.map((severity) => (
-                  <option key={severity} value={severity}>
-                    {severity === 'LOW'
-                      ? 'Baja'
-                      : severity === 'MEDIUM'
-                        ? 'Media'
-                        : severity === 'HIGH'
-                          ? 'Alta'
-                          : 'Crítica'}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="w-full md:w-48">
-              <label
-                htmlFor="incident-status-filter"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
+      <section aria-labelledby="incidents-list-title" className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <h2 id="incidents-list-title" className="text-base font-semibold text-text">
+            Lista
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <SearchBox value={filters.q} onChange={(q) => setFilters({ q })} />
+            <div className="flex items-center gap-2">
+              <label htmlFor="incidents-status" className="text-sm font-medium text-text-muted">
                 Estado
               </label>
               <Select
-                id="incident-status-filter"
-                value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value as 'all' | IncidentStatus)
-                }
+                id="incidents-status"
+                value={filters.status}
+                onChange={(event) => setFilters({ status: event.target.value as IncidentStatusFilter })}
+                className="w-36"
               >
-                <option value="all">Todos</option>
-                {statusOptions.map((status) => (
+                {STATUS_FILTERS.map((status) => (
                   <option key={status} value={status}>
-                    {incidentStatusLabels[status]}
+                    {STATUS_LABELS[status]}
                   </option>
                 ))}
               </Select>
             </div>
-
-            <Button onClick={() => setIsCreateOpen(true)} className="w-full md:w-auto">
-              <Plus className="h-4 w-4" />
-              Reportar Incidencia
-            </Button>
+            <SeverityFilter value={filters.severity} onChange={(severity) => setFilters({ severity })} />
           </div>
-        </Card>
+        </div>
 
-        {incidentsQuery.isLoading ? (
-          <Card className="overflow-hidden">
-            <div className="space-y-2 p-4">
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-            </div>
-          </Card>
-        ) : filteredIncidents.length === 0 ? (
-          <EmptyState
-            title="No hay incidencias para mostrar"
-            description={
-              hasFilters
-                ? 'Ninguna incidencia coincide con los filtros aplicados.'
-                : 'Todavía no se han reportado incidencias.'
-            }
-          />
-        ) : (
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 border-b border-gray-200">
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <tr key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <th
-                          key={header.id}
-                          className="px-6 py-3 text-left font-semibold text-gray-700"
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              )}
-                        </th>
-                      ))}
-                    </tr>
-                  ))}
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {table.getRowModel().rows.map((row) => (
-                    <tr
-                      key={row.id}
-                      onClick={() => setSelectedIncident(row.original)}
-                      className="cursor-pointer hover:bg-slate-50"
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="px-6 py-4">
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <TablePagination
-              pageIndex={pagination.pageIndex}
-              pageSize={pagination.pageSize}
-              pageCount={pagination.pageCount}
-              totalItems={pagination.totalItems}
-              pageSizeOptions={pagination.pageSizeOptions}
-              onPageChange={pagination.setPageIndex}
-              onPageSizeChange={pagination.setPageSize}
-            />
-          </Card>
-        )}
-      </div>
-
-      {activeIncident ? (
-        <IncidentDetailPanel
-          incident={activeIncident}
-          isUpdating={
-            updateStatusMutation.isPending || assignMutation.isPending
+        <DataTable
+          caption={`Incidentes: ${STATUS_LABELS[filters.status].toLowerCase()}`}
+          what="los incidentes"
+          view={rowsView}
+          columns={columns}
+          getRowId={(incident) => incident.incidentId}
+          sort={{ value: filters.sort, onChange: (next) => setFilters({ sort: next }) }}
+          pagination={{
+            pageIndex: filters.page - 1,
+            pageSize: filters.size,
+            pageSizeOptions: PAGE_SIZES,
+            mode: 'client',
+            onChange: ({ pageIndex, pageSize }) => setFilters({ page: pageIndex + 1, size: pageSize }),
+          }}
+          onRowOpen={(incident) => detail.open(incident.incidentId)}
+          rowLabel={(incident) =>
+            `Abrir incidente: ${incidentTypeLabel(incident.type)}, severidad ${statusSpec('incident.severity', incident.severity).label.toLowerCase()}`
           }
-          onClose={() => setSelectedIncident(null)}
-          onChangeStatus={() => setIsStatusOpen(true)}
-          onAssignResponsible={() => setIsAssignOpen(true)}
+          selectedRowId={detail.id}
+          empty={<EmptyState {...emptyProps} />}
+          onRetry={() => void incidentsQuery.refetch()}
+          density="compact"
         />
-      ) : null}
+      </section>
+
+      {detail.id ? <IncidentDetailDrawer incidentId={detail.id} fallbackIncident={selected} onClose={detail.close} /> : null}
 
       <CreateIncidentDialog
         open={isCreateOpen}
@@ -487,26 +387,6 @@ export function IncidentsPage() {
         onClose={() => setIsCreateOpen(false)}
         onSubmit={handleCreateSubmit}
       />
-
-      {activeIncident ? (
-        <>
-          <UpdateIncidentStatusDialog
-            open={isStatusOpen}
-            isSubmitting={updateStatusMutation.isPending}
-            currentStatus={activeIncident.status}
-            onClose={() => setIsStatusOpen(false)}
-            onSubmit={handleStatusSubmit}
-          />
-
-          <AssignResponsibleDialog
-            open={isAssignOpen}
-            isSubmitting={assignMutation.isPending}
-            currentResponsibleId={activeIncident.responsibleUserId}
-            onClose={() => setIsAssignOpen(false)}
-            onSubmit={handleAssignSubmit}
-          />
-        </>
-      ) : null}
-    </div>
+    </section>
   );
 }

@@ -12,7 +12,7 @@ const { mapAlerts, toAlertDetail } = await vite.ssrLoadModule('/src/features/ale
 const { EvidenceAnalysisDetail } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx');
 const { EvidenceAnalysisStatusBadge } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisStatusBadge.tsx');
 const { toAiEvidenceAnalysisView } = await vite.ssrLoadModule('/src/features/evidence-analyses/services/evidenceMappers.ts');
-const { IncidentDetailPanel } = await vite.ssrLoadModule('/src/features/incidents/components/IncidentDetailPanel.tsx');
+const { IncidentDetailDrawer } = await vite.ssrLoadModule('/src/features/incidents/components/IncidentDetailDrawer.tsx');
 const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 
 const alertResource = fixtures.alerts[0].alert;
@@ -96,12 +96,13 @@ test('el estado degradado se explica en lugar de mostrarse como codigo', () => {
 });
 
 test('un incidente del conductor muestra origen Conductor', () => {
-  const html = render(createElement(IncidentDetailPanel, {
-    incident: {
+  const html = render(createElement(IncidentDetailDrawer, {
+    incidentId: '123e4567-e89b-42d3-a456-426614174099',
+    fallbackIncident: {
       id: 1, incidentId: '123e4567-e89b-42d3-a456-426614174099', type: 'Choque leve', description: 'Golpe en el parachoques',
       reportedAt: '2026-10-05T15:00:00', severity: 'MEDIUM', status: 'OPEN', sourceType: 'DRIVER', sourceAlertId: null, sourceClientEvidenceId: null,
     },
-    onClose: () => {}, onChangeStatus: () => {}, onAssignResponsible: () => {},
+    onClose: () => {},
   }));
   assert.match(html, />Conductor</);
   assert.doesNotMatch(html, />Manual</);
