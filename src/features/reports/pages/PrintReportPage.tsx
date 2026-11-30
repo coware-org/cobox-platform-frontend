@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { MonthlyServiceView, ReportHeader, SystemAiView, WeeklyOperationsView } from '../components';
+import { MonthlyServiceView, NarrativePanel, ReportHeader, SystemAiView, WeeklyOperationsView } from '../components';
 import { PrintModeContext } from '../components/printMode';
 import { PRINT_DATA_GLOBAL, PRINT_READY_GLOBAL, readPrintDocument } from '../model/printDocument';
 
@@ -46,6 +46,7 @@ export function PrintReportPage() {
     <PrintModeContext.Provider value={true}>
       <main className="report-print w-full space-y-6 bg-white py-2 text-slate-950">
         <ReportHeader run={detail.run} version={{ isCurrent: true, newerRunId: null }} />
+        <NarrativePanel narrative={detail.narrative} pending={false} />
         {detail.run.template === 'WEEKLY_OPERATIONS' ? (
           <WeeklyOperationsView values={detail.values} driverNames={driverNames} />
         ) : detail.run.template === 'MONTHLY_SERVICE' ? (

@@ -4,7 +4,7 @@ import { resolveReportsBaseUrl } from '@/config/apiConfig';
 import { fleetApi } from '@/services';
 import type { ReportRun, ReportRunDetail, ReportTemplate, ReportTemplateCode } from '../types';
 import type { UserIdentity } from '../model/driverNames';
-import { toRun, toValue, type BackendRun, type BackendValue } from '../model/mappers';
+import { toNarrative, toRun, toValue, type BackendRun, type BackendValue } from '../model/mappers';
 import { fileNameFromDisposition, type ReportDocument } from '../model/pdfPanel';
 
 export const reportApiClient = axios.create({
@@ -40,8 +40,8 @@ export const reportRunsService = {
     return toRun(data);
   },
   async getRun(id: string): Promise<ReportRunDetail> {
-    const { data } = await reportApiClient.get<{ run: BackendRun; values: BackendValue[] }>(`/reports/runs/${id}`);
-    return { run: toRun(data.run), values: data.values.map(toValue) };
+    const { data } = await reportApiClient.get<{ run: BackendRun; values: BackendValue[]; narrative?: unknown }>(`/reports/runs/${id}`);
+    return { run: toRun(data.run), values: data.values.map(toValue), narrative: toNarrative(data.narrative) };
   },
   async getDocument(id: string): Promise<ReportDocument> {
     const { data } = await reportApiClient.get<ReportDocument>(`/reports/runs/${id}/document`);

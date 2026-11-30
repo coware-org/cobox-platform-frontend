@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { driversService } from '@/features/drivers/services';
 import { buildDriverNameIndex } from '../model/driverNames';
 import { reportRunsService, reportUsersService } from '../services/reportsService';
+import { shouldPollNarrative } from '../model/narrative';
 import type { ReportDocument } from '../model/pdfPanel';
 import type { ReportRunDetail, ReportTemplateCode } from '../types';
 
@@ -31,7 +32,8 @@ export function useReportRun(id: string | undefined) {
     queryFn: () => reportRunsService.getRun(id as string),
     enabled: Boolean(id),
     retry: (count, error) => !isStatus(error, 404) && !isStatus(error, 403) && count < 2,
-    refetchInterval: (query) => (shouldPoll(query.state.data) ? POLL_INTERVAL_MS : false),
+    // Pendiente: hasta COMPLETED o FAILED. Completado sin narrativa: hasta que llegue (tope 2 min).
+    refetchInterval: (query) => (shouldPoll(query.state.data) || shouldPollNarrative(query.state.data) ? POLL_INTERVAL_MS : false),
   });
 }
 

@@ -4,8 +4,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiErrorState } from '@/components/shared';
 import { Card, Skeleton } from '@/components/ui';
 import { useToast } from '@/components/ui/toast-context';
-import { MonthlyServiceView, ReportHeader, ReportPdfPanel, SystemAiView, WeeklyOperationsView } from '../components';
+import { MonthlyServiceView, NarrativePanel, ReportHeader, ReportPdfPanel, SystemAiView, WeeklyOperationsView } from '../components';
 import { isStatus, shouldPoll, useReportRun, useReportRuns } from '../hooks';
+import { shouldPollNarrative } from '../model/narrative';
 import { versionInfo } from '../model/versions';
 import type { ReportRunDetail } from '../types';
 
@@ -72,6 +73,7 @@ export function ReportRunPage() {
         <ApiErrorState title="No se pudo generar el reporte" message={run.failureReason ?? 'Motivo desconocido.'} />
       ) : (
         <>
+          <NarrativePanel narrative={detail.narrative} pending={shouldPollNarrative(detail)} />
           <ReportPdfPanel runId={run.id} />
           <TemplateBody detail={detail} />
         </>
