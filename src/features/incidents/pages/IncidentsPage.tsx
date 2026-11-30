@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Plus, RefreshCw, Search } from 'lucide-react';
+import { Plus, RefreshCw, Search, X } from 'lucide-react';
 import {
   Button,
   DataTable,
@@ -32,7 +32,9 @@ import {
   filterIncidents,
   hasExtraFilters,
   incidentCounts,
+  incidentStatusFilter,
   INCIDENT_SEVERITIES,
+  RESPONSIBLE_FILTERS,
   STATUS_FILTERS,
   type IncidentStatusFilter,
 } from '../model/incidentList';
@@ -45,8 +47,9 @@ const PAGE_SIZES = [10, 20, 50] as const;
  * incidente abierto va aparte, en `?incidentId=` (`useUrlDetail`).
  */
 const INCIDENTS_URL = {
-  status: enumValue(STATUS_FILTERS, { default: 'active' }),
+  status: incidentStatusFilter(),
   severity: enumList(INCIDENT_SEVERITIES),
+  responsible: enumValue(RESPONSIBLE_FILTERS, { default: 'any' }),
   q: text(),
   sort: sort(['severity', 'status', 'reportedAt'], { default: 'severity:desc,reportedAt:asc' }),
   page: int({ default: 1, min: 1 }),
@@ -199,6 +202,29 @@ function SeverityFilter({ value, onChange }: { value: IncidentSeverity[]; onChan
 }
 
 /**
+ * El filtro "Sin responsable" solo llega por enlace (K3 del dashboard de atención): se ve mientras
+ * está puesto y se quita con un clic. Sin él, la barra de filtros no cambia.
+ */
+function ResponsibleFilterChip({ onClear }: { onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      data-filter="responsible"
+      aria-pressed="true"
+      onClick={onClear}
+      title="Quitar el filtro"
+      className={cn(
+        'inline-flex h-8 items-center gap-1 rounded-full border border-brand bg-brand-subtle px-3 text-xs font-medium text-brand',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+      )}
+    >
+      {TERMS.responsible.none}
+      <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
  * Búsqueda escrita en la URL. El borrador es local para poder teclear espacios (la URL los recorta)
  * y se reinicia si la URL cambia desde fuera (un KPI, "Limpiar filtros").
  */
@@ -266,7 +292,7 @@ export function IncidentsPage() {
   const selected = detail.id ? ((incidentsQuery.data ?? []).find((incident) => incident.incidentId === detail.id) ?? null) : null;
   const counts = countsView.status === 'ok' ? countsView.data : null;
   const filtered = hasExtraFilters(filters);
-  const emptyProps = emptyFor(filters.status, filtered, () => setFilters({ severity: [], q: '' }));
+  const emptyProps = emptyFor(filters.status, filtered, () => setFilters({ severity: [], q: '', responsible: 'any' }));
 
   const handleCreateSubmit = (payload: CreateIncidentPayload) => {
     createIncidentMutation.mutate(payload, {
@@ -351,6 +377,7 @@ export function IncidentsPage() {
               </Select>
             </div>
             <SeverityFilter value={filters.severity} onChange={(severity) => setFilters({ severity })} />
+            {filters.responsible === 'none' ? <ResponsibleFilterChip onClear={() => setFilters({ responsible: 'any' })} /> : null}
           </div>
         </div>
 

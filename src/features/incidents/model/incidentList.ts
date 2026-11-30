@@ -4,6 +4,7 @@
  */
 import { incidentTypeLabel } from '@/lib/domain/glossary';
 import { statusSpec } from '@/lib/domain/statuses';
+import { enumValue, type Codec } from '@/lib/urlState';
 import { parseApiDate } from '@/utils/dates';
 import type { Incident, IncidentSeverity, IncidentStatus } from '../types';
 
@@ -16,6 +17,28 @@ export const ACTIVE_STATUSES: readonly IncidentStatus[] = ['OPEN', 'ESCALATED', 
 /** El filtro de estado: los activos (por defecto), todos o uno concreto. */
 export const STATUS_FILTERS = ['active', 'all', ...INCIDENT_STATUSES] as const;
 export type IncidentStatusFilter = (typeof STATUS_FILTERS)[number];
+
+/**
+ * `?status=` de la lista. Además de sus valores, lee la lista explícita de los activos
+ * (`OPEN,IN_PROGRESS,ESCALATED`, en cualquier orden) como "activos": es la forma en que la enlaza
+ * el dashboard de atención (attention-dashboard R9).
+ */
+export function incidentStatusFilter(): Codec<IncidentStatusFilter> {
+  const base = enumValue(STATUS_FILTERS, { default: 'active' });
+  const isActiveList = (raw: string) => {
+    const items = new Set(raw.split(',').map((item) => item.trim()));
+    return items.size === ACTIVE_STATUSES.length && ACTIVE_STATUSES.every((status) => items.has(status));
+  };
+  return {
+    defaultValue: base.defaultValue,
+    parse: (raw) => base.parse(raw) ?? (isActiveList(raw) ? 'active' : undefined),
+    serialize: (value) => base.serialize(value),
+  };
+}
+
+/** `?responsible=none`: solo los que nadie ha tomado (destino de K3 del dashboard de atención). */
+export const RESPONSIBLE_FILTERS = ['any', 'none'] as const;
+export type IncidentResponsibleFilter = (typeof RESPONSIBLE_FILTERS)[number];
 
 export function isActive(status: IncidentStatus): boolean {
   return ACTIVE_STATUSES.includes(status);
@@ -65,6 +88,8 @@ export type IncidentFilters = {
   status: IncidentStatusFilter;
   severity: readonly IncidentSeverity[];
   q: string;
+  /** Sin el parámetro, cualquiera. */
+  responsible?: IncidentResponsibleFilter;
 };
 
 function matchesStatus(status: IncidentStatus, filter: IncidentStatusFilter): boolean {
@@ -76,7 +101,7 @@ function matchesStatus(status: IncidentStatus, filter: IncidentStatusFilter): bo
 const fold = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /**
- * Filtra por estado, severidad y texto. El texto se busca sin distinguir mayúsculas ni tildes en
+ * Filtra por estado, severidad, responsable y texto. El texto se busca sin distinguir mayúsculas ni tildes en
  * el tipo (código y etiqueta), la descripción y el UUID.
  */
 export function filterIncidents(incidents: Incident[], filters: IncidentFilters): Incident[] {
@@ -84,6 +109,7 @@ export function filterIncidents(incidents: Incident[], filters: IncidentFilters)
   return incidents.filter((incident) => {
     if (!matchesStatus(incident.status, filters.status)) return false;
     if (filters.severity.length > 0 && !filters.severity.includes(incident.severity)) return false;
+    if (filters.responsible === 'none' && incident.responsibleUserId != null) return false;
     if (!term) return true;
     return [incident.type, incidentTypeLabel(incident.type), incident.description, incident.incidentId].some((field) =>
       fold(field ?? '').includes(term),
@@ -93,5 +119,5 @@ export function filterIncidents(incidents: Incident[], filters: IncidentFilters)
 
 /** Hay un filtro además del estado: el vacío ofrece "Limpiar filtros". */
 export function hasExtraFilters(filters: IncidentFilters): boolean {
-  return filters.severity.length > 0 || filters.q.trim() !== '';
+  return filters.severity.length > 0 || filters.q.trim() !== '' || filters.responsible === 'none';
 }
