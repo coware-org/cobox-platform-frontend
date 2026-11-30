@@ -42,7 +42,7 @@ export function LoginForm() {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <p className="text-center text-sm text-slate-500">Cargando...</p>
+        <p className="text-center text-sm text-text-muted">Cargando...</p>
         <Button type="button" disabled className="w-full">
           Cargando...
         </Button>
@@ -57,7 +57,7 @@ export function LoginForm() {
   return (
     <div className="space-y-4">
       {error ? (
-        <p className="text-sm font-medium text-[#EF4444]">{error.message}</p>
+        <p className="text-sm font-medium text-status-critical-fg">{error.message}</p>
       ) : null}
       <Button type="button" onClick={login} className="w-full">
         Ingresar

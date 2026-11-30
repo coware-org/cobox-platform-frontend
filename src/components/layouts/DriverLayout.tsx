@@ -7,8 +7,8 @@ export function DriverLayout() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-500">Cargando...</p>
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <p className="text-sm text-text-muted">Cargando...</p>
       </div>
     );
   }
@@ -18,7 +18,7 @@ export function DriverLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-canvas">
       <main className="mx-auto flex min-h-screen max-w-3xl items-center justify-center p-4">
         <Outlet />
       </main>
