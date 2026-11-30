@@ -9,13 +9,15 @@ import { AxiosError } from 'axios';
 import { vite } from './helpers/vite.mjs';
 
 const { SettingsPage } = await vite.ssrLoadModule('/src/features/settings/pages/SettingsPage.tsx');
-const { settingsService } = await vite.ssrLoadModule('/src/features/settings/services/settingsService.ts');
 const { shouldRetryProfileRequest } = await vite.ssrLoadModule('/src/features/profile/hooks/useProfile.ts');
+const { toProfileNameUpdate } = await vite.ssrLoadModule('/src/features/profile/services/profileMappers.ts');
+const { profileService } = await vite.ssrLoadModule('/src/features/profile/services/profileService.ts');
 const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 const { fleetApi } = await vite.ssrLoadModule('/src/services/api.ts');
 
 const user = { sub: 'google-oauth2|example', email: 'jhon@example.test', name: 'Jhon Galvez', 'https://cobox/roles': ['ROLE_MANAGER'] };
-const stored = { id: 42, auth0Subject: user.sub, email: user.email, firstName: 'Juan', lastName: 'Gálvez', roles: ['ROLE_MANAGER'], active: true };
+const stored = { id: 42, auth0Subject: user.sub, email: user.email, firstName: 'Juan', lastName: 'Gálvez', phone: '+51999999999', profilePhotoUrl: 'https://example.test/avatar.jpg', roles: ['ROLE_MANAGER'], active: true };
+const profileKey = ['profile', 'me', user.sub];
 const forbidden = () => new AxiosError('Forbidden', undefined, undefined, undefined, { status: 403 });
 
 function render(Component, { client = new QueryClient(), path = '/dashboard' } = {}) {
@@ -47,34 +49,57 @@ test('solo la red y los 5xx reintentan /users/me; un 404 nunca entra en bucle', 
   }
 });
 
-test('configuración distingue perfil inexistente (404) de denegación y fallo de red', async () => {
+test('configuración guarda los nombres y apellidos con el contrato de IAM', async () => {
   const originalAdapter = fleetApi.defaults.adapter;
+  const updated = { ...stored, firstName: 'Ana María', lastName: 'Ríos' };
+  fleetApi.defaults.adapter = async (config) => {
+    assert.equal(config.method, 'put');
+    assert.equal(config.url, '/api/v1/users/me');
+    assert.deepEqual(JSON.parse(config.data), {
+      email: stored.email, firstName: 'Ana María', lastName: 'Ríos', phone: stored.phone,
+    });
+    return { config, status: 200, statusText: 'OK', headers: {}, data: updated };
+  };
   try {
-    for (const status of [404, 401, 403, 500]) {
-      fleetApi.defaults.adapter = async (config) => {
-        throw new AxiosError('error', undefined, config, undefined, { status });
-      };
-      if (status === 404) assert.equal(await settingsService.getSettings(), null);
-      else await assert.rejects(settingsService.getSettings(), (error) => error.response.status === status);
-    }
-    fleetApi.defaults.adapter = async () => { throw new AxiosError('Network Error'); };
-    await assert.rejects(settingsService.getSettings(), /Network Error/);
+    const payload = toProfileNameUpdate(stored, ' Ana María ', ' Ríos ');
+    assert.deepEqual(await profileService.updateProfile(payload), updated);
   } finally {
     fleetApi.defaults.adapter = originalAdapter;
   }
 });
 
+test('configuración muestra los nombres de IAM y omite el selector de idioma', () => {
+  const client = new QueryClient();
+  client.setQueryData(profileKey, stored);
+  const html = render(SettingsPage, { client });
+  const form = html.match(/<form\b[^>]*>[\s\S]*?<\/form>/)?.[0];
+  assert.ok(form);
+  for (const [label, value] of [['Nombres', stored.firstName], ['Apellidos', stored.lastName]]) {
+    const field = form.match(new RegExp(`<label for="([^"]+)"[^>]*>${label}`))?.[1];
+    assert.ok(field);
+    const input = form.match(new RegExp(`<input[^>]*id="${field}"[^>]*>`))?.[0];
+    assert.ok(input);
+    assert.ok(input.includes(`value="${value}"`));
+    assert.match(input, /aria-required="true"/);
+    assert.match(input, /maxLength="60"/i);
+  }
+  assert.equal([...form.matchAll(/<input\b/g)].length, 2);
+  assert.match(form, /type="submit"/);
+  assert.doesNotMatch(form, /<select\b|Nombre mostrado/);
+  assert.match(form, /El idioma y la región no se pueden cambiar aquí\./);
+});
+
 test('configuración sin perfil sale de la carga y enlaza a Perfil', () => {
   const client = new QueryClient();
-  client.setQueryData(['settings', 'me'], null);
+  client.setQueryData(profileKey, null);
   const html = render(SettingsPage, { client });
   assert.match(html, /Aún no tienes un perfil en CoBox/);
   assert.match(html, /href="\/profile"/);
-  assert.doesNotMatch(html, /animate-pulse|settings-name/);
+  assert.doesNotMatch(html, /animate-pulse|<form\b/);
 });
 
 test('configuración con un error real lo muestra en vez de quedarse cargando', async () => {
-  const html = render(SettingsPage, { client: await failedQuery(['settings', 'me'], forbidden()) });
-  assert.match(html, /No se pudo cargar la configuracion/);
+  const html = render(SettingsPage, { client: await failedQuery(profileKey, forbidden()) });
+  assert.match(html, /No se pudo cargar la configuración/);
   assert.doesNotMatch(html, /animate-pulse|perfil en CoBox/);
 });

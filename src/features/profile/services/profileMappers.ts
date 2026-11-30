@@ -41,6 +41,16 @@ export function roleLabel(role: string): string {
   return labels[role] ?? role;
 }
 
+export function toProfileNameUpdate(profile: UserProfile, firstName: string, lastName: string): UpdateProfilePayload {
+  // IAM preserves the stored photo when it is omitted.
+  return {
+    email: profile.email,
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    phone: profile.phone ?? null,
+  };
+}
+
 export function toProfilePayload(profile: AccountProfile, values: ProfileValues): UpdateProfilePayload {
   const firstName = values.firstName.trim();
   const lastName = values.lastName.trim();

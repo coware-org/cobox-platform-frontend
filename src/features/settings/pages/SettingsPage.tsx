@@ -1,103 +1,102 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/common';
-import { Button, Card, Input, Select, Skeleton, useToast } from '@/components/ui';
-import { useSettings, useUpdateSettings } from '../hooks';
-import type { UserSettings } from '../types';
+import { Button, Card, FormField, Input, Skeleton, useToast } from '@/components/ui';
+import { useProfile, useUpdateProfile } from '@/features/profile/hooks';
+import { toProfileNameUpdate } from '@/features/profile/services/profileMappers';
+import type { UserProfile } from '@/features/profile/types';
+import { toastError } from '@/lib/errors';
 
-const localeOptions = [
-  { value: 'es-PE', label: 'Espanol (Peru)' },
-  { value: 'es-ES', label: 'Espanol (Espana)' },
-  { value: 'en-US', label: 'English (US)' },
-  { value: 'pt-BR', label: 'Portugues (Brasil)' },
-];
+const NAME_MAX_LENGTH = 60;
 
-type SettingsFormProps = {
-  settings: UserSettings;
-  isSubmitting: boolean;
-  onSubmit: (values: { locale: string; name: string }) => Promise<void>;
-};
+function nameError(value: string) {
+  if (!value) return 'Completa este campo.';
+  if (value.length > NAME_MAX_LENGTH) return `Ingresa hasta ${NAME_MAX_LENGTH} caracteres.`;
+}
 
-function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormProps) {
-  const [locale, setLocale] = useState(settings.locale ?? 'es-PE');
-  const [name, setName] = useState(settings.name ?? '');
-  const [error, setError] = useState<string | null>(null);
+function SettingsForm({ profile }: { profile: UserProfile }) {
+  const { toast } = useToast();
+  const updateProfile = useUpdateProfile();
+  const storedNames = { firstName: profile.firstName ?? '', lastName: profile.lastName ?? '' };
+  const [draft, setDraft] = useState<typeof storedNames | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+  const { firstName, lastName } = draft ?? storedNames;
+  const payload = toProfileNameUpdate(profile, firstName, lastName);
+  const firstNameError = nameError(payload.firstName);
+  const lastNameError = nameError(payload.lastName);
 
-  const handleSubmit = async () => {
-    setError(null);
-    if (!name.trim()) {
-      setError('El nombre mostrado es obligatorio.');
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (updateProfile.isPending) return;
+    if (firstNameError || lastNameError) {
+      setShowErrors(true);
       return;
     }
-    await onSubmit({ locale, name: name.trim() });
+    setShowErrors(false);
+    try {
+      await updateProfile.mutateAsync(payload);
+      setDraft(null);
+      toast({ title: 'Configuración guardada', type: 'success' });
+    } catch (error) {
+      toastError(toast, error, 'No se pudo guardar la configuración.');
+    }
   };
 
   return (
-    <>
-      <div className="space-y-1">
-        <label htmlFor="settings-name" className="block text-sm font-medium text-slate-700">
-          Nombre mostrado
-        </label>
-        <Input id="settings-name" value={name} onChange={(event) => setName(event.target.value)} />
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="settings-locale" className="block text-sm font-medium text-slate-700">
-          Idioma / Region
-        </label>
-        <Select
-          id="settings-locale"
-          value={locale}
-          onChange={(event) => setLocale(event.target.value)}
-          className="w-full"
-        >
-          {localeOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </div>
-      {error ? <p className="text-sm text-[#EF4444]">{error}</p> : null}
+    <form className="space-y-4" noValidate onSubmit={(event) => void handleSubmit(event)}>
+      <fieldset className="space-y-4" disabled={updateProfile.isPending}>
+        <FormField label="Nombres" required error={showErrors ? firstNameError : undefined}>
+          {(field) => (
+            <Input
+              {...field}
+              autoComplete="given-name"
+              maxLength={NAME_MAX_LENGTH}
+              value={firstName}
+              onChange={(event) => setDraft({ firstName: event.target.value, lastName })}
+            />
+          )}
+        </FormField>
+        <FormField label="Apellidos" required error={showErrors ? lastNameError : undefined}>
+          {(field) => (
+            <Input
+              {...field}
+              autoComplete="family-name"
+              maxLength={NAME_MAX_LENGTH}
+              value={lastName}
+              onChange={(event) => setDraft({ firstName, lastName: event.target.value })}
+            />
+          )}
+        </FormField>
+      </fieldset>
+      <p className="text-sm text-text-muted">El idioma y la región no se pueden cambiar aquí.</p>
       <div className="flex justify-end pt-2">
-        <Button type="button" disabled={isSubmitting} onClick={() => void handleSubmit()}>
-          {isSubmitting ? 'Guardando...' : 'Guardar'}
+        <Button type="submit" disabled={updateProfile.isPending}>
+          {updateProfile.isPending ? 'Guardando…' : 'Guardar'}
         </Button>
       </div>
-    </>
+    </form>
   );
 }
 
 export function SettingsPage() {
-  const { toast } = useToast();
-  const settingsQuery = useSettings();
-  const updateMutation = useUpdateSettings();
-  const settings = settingsQuery.data;
-
-  const handleSubmit = async (values: { locale: string; name: string }) => {
-    try {
-      await updateMutation.mutateAsync({ locale: values.locale, name: values.name });
-      toast({ title: 'Configuracion guardada', type: 'success' });
-    } catch (err) {
-      const message = (err as { message?: string }).message ?? 'No se pudo guardar la configuracion';
-      toast({ title: message, type: 'error' });
-    }
-  };
+  const profileQuery = useProfile();
+  const profile = profileQuery.data;
 
   return (
     <>
-      <PageHeader title="Configuracion" description="Preferencias de la cuenta y del sistema." />
+      <PageHeader title="Configuración" description="Datos de tu cuenta." />
       <div className="px-4 md:px-8 py-6 space-y-6">
         <Card className="p-5 space-y-4 max-w-xl">
-          {settingsQuery.isError ? (
+          {profileQuery.isError ? (
             <>
-              <p role="alert" className="text-sm text-[#EF4444]">No se pudo cargar la configuracion.</p>
-              <Button type="button" disabled={settingsQuery.isFetching} onClick={() => void settingsQuery.refetch()}>
-                {settingsQuery.isFetching ? 'Cargando...' : 'Reintentar'}
+              <p role="alert" className="text-sm text-status-critical-fg">No se pudo cargar la configuración.</p>
+              <Button type="button" disabled={profileQuery.isFetching} onClick={() => void profileQuery.refetch()}>
+                {profileQuery.isFetching ? 'Cargando…' : 'Reintentar'}
               </Button>
             </>
-          ) : settings === undefined ? (
+          ) : profile === undefined ? (
             <Skeleton className="h-8 w-full" />
-          ) : settings === null ? (
+          ) : profile === null ? (
             <p className="text-sm text-slate-600">
               Aún no tienes un perfil en CoBox. Completa tus datos en{' '}
               <Link to="/profile" className="font-medium text-[#0F766E] underline">
@@ -106,12 +105,7 @@ export function SettingsPage() {
               para guardar tu configuración.
             </p>
           ) : (
-            <SettingsForm
-              key={settings.email ?? 'me'}
-              settings={settings}
-              isSubmitting={updateMutation.isPending}
-              onSubmit={handleSubmit}
-            />
+            <SettingsForm key={profile.auth0Subject} profile={profile} />
           )}
         </Card>
       </div>
