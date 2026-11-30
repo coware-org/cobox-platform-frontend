@@ -60,7 +60,7 @@ export function GenerateReportDialog({ open, templates, onClose, onRequested }: 
         </label>
         {request.isError ? (
           <p className="rounded-lg bg-red-50 p-3 text-sm text-[#DC2626]">
-            {errorMessage(request.error) ?? 'No se pudo pedir el reporte. Intentalo de nuevo.'}
+            {errorMessage(request.error) ?? 'No se pudo pedir el reporte. Inténtalo de nuevo.'}
           </p>
         ) : null}
         <div className="flex justify-end gap-2">

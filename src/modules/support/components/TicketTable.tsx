@@ -14,12 +14,13 @@ const columns = ['ID', 'Título', 'Categoría', 'Prioridad', 'Estado', 'Actualiz
 export function TicketTable({ tickets, users, onView, onEdit, onDelete }: TicketTableProps) {
   return (
     <>
-      <div className="hidden overflow-hidden rounded-lg border border-[#E2E8F0] bg-white lg:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface xl:block">
         <table className="w-full">
+          <caption className="sr-only">Tickets de soporte</caption>
           <thead>
-            <tr className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+            <tr className="bg-surface-muted text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
               {columns.map((col) => (
-                <th key={col} className="px-4 py-3">
+                <th key={col} scope="col" className="px-4 py-3">
                   {col}
                 </th>
               ))}
@@ -40,7 +41,7 @@ export function TicketTable({ tickets, users, onView, onEdit, onDelete }: Ticket
         </table>
       </div>
 
-      <div className="grid gap-3 lg:hidden">
+      <div className="grid gap-3 xl:hidden">
         {tickets.map((ticket) => (
           <TicketMobileCard
             key={ticket.id}

@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { ticketStatusFlow, statusBadgeClasses, statusLabels } from '../constants';
+import { statusSpec } from '@/lib/domain/statuses';
+import { ticketStatusFlow } from '../constants';
 import type { TicketStatus } from '../types';
 import { statusStepIndex } from '../utils';
 import { cn } from '@/utils';
@@ -9,51 +10,42 @@ type TicketTimelineProps = {
   status: TicketStatus;
 };
 
+/** Avance del ticket por los estados del flujo, con las etiquetas del mapa único (sin el código crudo). */
 export function TicketTimeline({ status }: TicketTimelineProps) {
   const currentIndex = statusStepIndex(status);
   const totalSteps = ticketStatusFlow.length;
-  const progress = totalSteps > 1 ? (currentIndex / (totalSteps - 1)) * 100 : 0;
+  const progress = totalSteps > 1 ? (Math.max(currentIndex, 0) / (totalSteps - 1)) * 100 : 0;
 
   return (
     <div className="space-y-4">
       <div className="relative">
-        <div className="absolute left-0 right-0 top-4 h-1 rounded-full bg-slate-200" />
+        <div className="absolute left-0 right-0 top-4 h-1 rounded-full bg-border" />
         <motion.div
-          className="absolute left-0 top-4 h-1 rounded-full bg-[#0F766E]"
+          className="absolute left-0 top-4 h-1 rounded-full bg-brand"
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
         />
-        <div className="relative flex justify-between">
+        <ol className="relative flex justify-between">
           {ticketStatusFlow.map((step, index) => {
             const reached = index <= currentIndex;
             return (
-              <div key={step} className="flex w-1/4 flex-col items-center gap-2">
+              <li key={step} aria-current={index === currentIndex ? 'step' : undefined} className="flex w-1/4 flex-col items-center gap-2">
                 <div
                   className={cn(
                     'flex h-8 w-8 items-center justify-center rounded-full border-2 transition-colors',
-                    reached
-                      ? 'border-[#0F766E] bg-[#0F766E] text-white'
-                      : 'border-slate-200 bg-white text-[#64748B]',
+                    reached ? 'border-brand bg-brand text-surface' : 'border-border bg-surface text-text-muted',
                   )}
                 >
-                  {reached ? <Check className="h-4 w-4" /> : <span className="text-xs">{index + 1}</span>}
+                  {reached ? <Check className="h-4 w-4" aria-hidden="true" /> : <span className="text-xs">{index + 1}</span>}
                 </div>
-                <span
-                  className={cn(
-                    'text-center text-xs font-medium',
-                    reached ? 'text-slate-950' : 'text-[#64748B]',
-                  )}
-                >
-                  {statusLabels[step]}
+                <span className={cn('text-center text-xs font-medium', reached ? 'text-text' : 'text-text-muted')}>
+                  {statusSpec('ticket.status', step).label}
                 </span>
-                <span className={cn('mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium', statusBadgeClasses[step])}>
-                  {step}
-                </span>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       </div>
     </div>
   );

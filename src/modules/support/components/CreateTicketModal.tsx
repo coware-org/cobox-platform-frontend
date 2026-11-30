@@ -50,7 +50,7 @@ export function CreateTicketModal({ open, onClose }: CreateTicketModalProps) {
   };
 
   return (
-    <Dialog open={open} title="Nuevo Ticket" onClose={handleClose}>
+    <Dialog open={open} title="Nuevo ticket" onClose={handleClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <label className="block space-y-1 text-sm font-medium text-slate-700">
           Título
@@ -100,7 +100,7 @@ export function CreateTicketModal({ open, onClose }: CreateTicketModalProps) {
             Cancelar
           </Button>
           <Button type="submit" disabled={isSubmitting || createTicket.isPending}>
-            {createTicket.isPending ? 'Creando...' : 'Crear Ticket'}
+            {createTicket.isPending ? 'Creando...' : 'Crear ticket'}
           </Button>
         </div>
       </form>

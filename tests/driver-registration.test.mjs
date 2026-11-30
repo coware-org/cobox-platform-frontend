@@ -80,10 +80,16 @@ test('el alta de cliente reutiliza los datos y campos del perfil CoBox', () => {
   assert.match(html, /Completa tu registro de cliente/);
   assert.doesNotMatch(html, /No se pudo cargar tu perfil de CoBox/);
   assert.match(html, /client@example\.test/);
-  assert.match(html, /id="profile-firstName"[^>]*value="Ana"/);
-  assert.match(html, /id="profile-lastName"[^>]*value="Ríos"/);
-  assert.match(html, /id="profile-phone"/);
-  assert.match(html, /id="profile-email"[^>]*readOnly=""/);
+  // Los campos los enlaza `FormField` (ux-foundations R8.4): se buscan por su etiqueta.
+  const input = (label) => {
+    const id = html.match(new RegExp(`<label for="([^"]+)"[^>]*>${label}`))?.[1];
+    assert.ok(id, label);
+    return html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0] ?? '';
+  };
+  assert.match(input('Nombres'), /value="Ana"/);
+  assert.match(input('Apellidos'), /value="Ríos"/);
+  assert.match(input('Teléfono'), /type="tel"/);
+  assert.match(input('Correo de la cuenta'), /readOnly=""/);
 });
 
 test('el autorregistro usa POST /api/v1/drivers con JWT y el contrato del backend', async () => {

@@ -1,42 +1,46 @@
-import { AlertTriangle, History } from 'lucide-react';
+import { History, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Card } from '@/components/ui';
-import { formatDateTime } from '../model/format';
+import { StatusBadge } from '@/components/ui';
+import { INLINE_ACTION, TONE_CLASSES } from '@/components/ui/tone';
+import { formatDateTime } from '@/lib/format';
+import { cn } from '@/utils';
 import { formatPeriod } from '../model/periods';
 import type { VersionInfo } from '../model/versions';
 import type { ReportRun } from '../types';
 import { usePrintMode } from './printMode';
-import { RunStatusBadge } from './RunStatusBadge';
+
+const NOTICE = 'flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm';
 
 export function ReportHeader({ run, version }: { run: ReportRun; version: VersionInfo }) {
   const print = usePrintMode();
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950">{run.title}</h1>
-        <RunStatusBadge status={run.status} />
+        <h1 className="text-2xl font-semibold text-text">{run.title}</h1>
+        <StatusBadge domain="report.run" value={run.status} />
       </div>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-text-muted">
         {formatPeriod(run.periodStart, run.periodEnd)} · {run.trigger === 'SCHEDULED' ? 'Programado' : 'A demanda'} ·
-        Generado {formatDateTime(run.completedAt ?? run.requestedAt)} · Datos al {formatDateTime(run.dataBuiltAt)}
+        Generado {formatDateTime(run.completedAt ?? run.requestedAt)}
+        {run.dataBuiltAt ? ` · Datos al ${formatDateTime(run.dataBuiltAt)}` : null}
       </p>
       {run.dataStaleWarning ? (
-        <Card className="flex gap-2 border-amber-200 bg-amber-50 p-3 text-sm text-[#92400E]">
-          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Los datos tenian mas de 26 horas cuando se genero este reporte.
-        </Card>
+        <div className={cn(NOTICE, TONE_CLASSES.warning.border, TONE_CLASSES.warning.bg, TONE_CLASSES.warning.fg)}>
+          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Los datos tenían más de 26 horas cuando se generó este reporte.
+        </div>
       ) : null}
       {version.newerRunId && !print ? (
-        <Card className="flex flex-wrap items-center gap-2 border-blue-200 bg-blue-50 p-3 text-sm text-[#1E3A8A]">
+        <div className={cn(NOTICE, TONE_CLASSES.info.border, TONE_CLASSES.info.bg, TONE_CLASSES.info.fg)}>
           <History className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Esta version fue reemplazada.
-          <Link className="font-semibold underline" to={`/reports/${version.newerRunId}`}>Ver la vigente</Link>
-        </Card>
+          Esta versión fue reemplazada.
+          <Link className={INLINE_ACTION} to={`/reports/${version.newerRunId}`}>Ver la vigente</Link>
+        </div>
       ) : null}
       {run.supersedesRunId && !print ? (
-        <p className="text-xs text-slate-500">
-          Reemplaza a la version anterior del mismo periodo.{' '}
-          <Link className="underline" to={`/reports/${run.supersedesRunId}`}>Ver la anterior</Link>
+        <p className="text-xs text-text-muted">
+          Reemplaza a la versión anterior del mismo periodo.{' '}
+          <Link className={INLINE_ACTION} to={`/reports/${run.supersedesRunId}`}>Ver la anterior</Link>
         </p>
       ) : null}
     </div>

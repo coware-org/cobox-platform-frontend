@@ -17,7 +17,7 @@ export function SearchBar({
 }: SearchBarProps) {
   return (
     <div className="relative w-full">
-      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
       <Input aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}

@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Button, Card, Input } from '@/components/ui';
+import { OctagonAlert } from 'lucide-react';
+import { Button, Card, FormField, Input } from '@/components/ui';
+import { TONE_CLASSES } from '@/components/ui/tone';
+import { cn } from '@/utils';
 import { toProfilePayload } from '../services/profileMappers';
 import type { AccountProfile, ProfileValues, UpdateProfilePayload } from '../types';
 
@@ -9,6 +12,15 @@ type ProfileFormProps = {
   disabled?: boolean;
   onSubmit: (payload: UpdateProfilePayload) => Promise<boolean>;
 };
+
+function FormAlert({ children }: { children: string }) {
+  return (
+    <p role="alert" className={cn('flex items-start gap-1 text-sm', TONE_CLASSES.critical.fg)}>
+      <OctagonAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
 
 export function ProfileForm({ profile, isSubmitting, disabled = false, onSubmit }: ProfileFormProps) {
   const [draft, setDraft] = useState<ProfileValues | null>(null);
@@ -35,30 +47,34 @@ export function ProfileForm({ profile, isSubmitting, disabled = false, onSubmit 
   return (
     <Card className="p-5">
       <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
-        <h2 className="font-semibold text-slate-950">Datos personales</h2>
-        <p className="text-sm text-slate-500">Estos cambios se guardan en CoBox.</p>
-        <div className="space-y-1">
-          <label htmlFor="profile-email" className="block text-sm font-medium text-slate-700">Correo de la cuenta</label>
-          <Input id="profile-email" type="email" value={profile.email} readOnly />
+        <div>
+          <h2 className="font-semibold text-text">Datos personales</h2>
+          <p className="mt-1 text-sm text-text-muted">Estos cambios se guardan en CoBox.</p>
         </div>
+        <FormField label="Correo de la cuenta">
+          {(field) => <Input {...field} type="email" value={profile.email} readOnly />}
+        </FormField>
         <fieldset disabled={isSubmitting || disabled} className="space-y-4">
-          <div className="space-y-1">
-            <label htmlFor="profile-firstName" className="block text-sm font-medium text-slate-700">Nombres</label>
-            <Input id="profile-firstName" autoComplete="given-name" value={values.firstName} required maxLength={60} onChange={(event) => edit('firstName', event.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="profile-lastName" className="block text-sm font-medium text-slate-700">Apellidos</label>
-            <Input id="profile-lastName" autoComplete="family-name" value={values.lastName} required maxLength={60} onChange={(event) => edit('lastName', event.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="profile-phone" className="block text-sm font-medium text-slate-700">Teléfono</label>
-            <Input id="profile-phone" type="tel" autoComplete="tel" value={values.phone} maxLength={20} onChange={(event) => edit('phone', event.target.value)} />
-          </div>
+          <FormField label="Nombres" required>
+            {(field) => (
+              <Input {...field} autoComplete="given-name" value={values.firstName} required maxLength={60} onChange={(event) => edit('firstName', event.target.value)} />
+            )}
+          </FormField>
+          <FormField label="Apellidos" required>
+            {(field) => (
+              <Input {...field} autoComplete="family-name" value={values.lastName} required maxLength={60} onChange={(event) => edit('lastName', event.target.value)} />
+            )}
+          </FormField>
+          <FormField label="Teléfono">
+            {(field) => (
+              <Input {...field} type="tel" autoComplete="tel" value={values.phone} maxLength={20} onChange={(event) => edit('phone', event.target.value)} />
+            )}
+          </FormField>
         </fieldset>
-        {!profile.email ? <p role="alert" className="text-sm text-[#EF4444]">No hay un correo disponible para guardar el perfil.</p> : null}
-        {error ? <p role="alert" className="text-sm text-[#EF4444]">{error}</p> : null}
-        <div className="flex justify-end pt-4">
-          <Button type="submit" disabled={isSubmitting || disabled || !profile.email}>{isSubmitting ? 'Guardando...' : 'Guardar'}</Button>
+        {!profile.email ? <FormAlert>No hay un correo disponible para guardar el perfil.</FormAlert> : null}
+        {error ? <FormAlert>{error}</FormAlert> : null}
+        <div className="flex justify-end pt-2">
+          <Button type="submit" disabled={isSubmitting || disabled || !profile.email}>{isSubmitting ? 'Guardando…' : 'Guardar'}</Button>
         </div>
       </form>
     </Card>

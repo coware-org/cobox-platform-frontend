@@ -24,20 +24,20 @@ const LABELS: Record<string, string> = {
   LOW: 'Baja',
   MEDIUM: 'Media',
   HIGH: 'Alta',
-  CRITICAL: 'Critica',
+  CRITICAL: 'Crítica',
   PENDING: 'Pendiente',
   PROCESSING: 'Procesando',
   COMPLETED: 'Completado',
   FAILED: 'Fallido',
-  REVIEW_REQUIRED: 'Revision requerida',
+  REVIEW_REQUIRED: 'Revisión requerida',
   RECAPTURE_REQUIRED: 'Recaptura requerida',
   FRAUD_SUSPECTED: 'Fraude sospechado',
   DEGRADED: 'Degradado',
   COMPATIBLE: 'Compatible',
   SIN_VEREDICTO: 'Sin veredicto',
   DESCONOCIDO: 'Desconocido',
-  CAMERA: 'Camara',
-  GALLERY: 'Galeria',
+  CAMERA: 'Cámara',
+  GALLERY: 'Galería',
 };
 
 /** Etiqueta en espanol de un codigo; si no se conoce, el codigo legible ("NO_MATCH" -> "No match"). */
@@ -110,7 +110,7 @@ const WEEKLY_KPIS: KpiSpec[] = [
   { key: 'incidents_resolved', label: 'Incidentes resueltos', unit: 'count', direction: 'higher' },
   {
     key: 'unassigned_routes_at_cutoff', label: 'Rutas sin asignar al corte', unit: 'count', direction: 'lower',
-    hint: 'Rutas planificadas o en curso sin conductor o sin vehiculo al cierre del domingo.',
+    hint: 'Rutas planificadas o en curso sin conductor o sin vehículo al cierre del domingo.',
   },
   {
     key: 'open_incidents_at_cutoff', label: 'Incidentes abiertos al corte', unit: 'count', direction: 'lower',
@@ -181,10 +181,10 @@ const MONTHLY_KPIS: KpiSpec[] = [
   { key: 'route_on_time_rate_pct', label: 'Puntualidad de rutas', unit: 'pct', direction: 'higher' },
   { key: 'severe_incidents_reported', label: 'Incidentes graves reportados', unit: 'count', direction: 'lower' },
   { key: 'severe_incidents_resolved', label: 'Incidentes graves resueltos', unit: 'count', direction: 'higher' },
-  { key: 'severe_resolution_hours_avg', label: 'Resolucion media de graves', unit: 'hours', direction: 'lower' },
+  { key: 'severe_resolution_hours_avg', label: 'Resolución media de graves', unit: 'hours', direction: 'lower' },
   {
     key: 'severe_incidents_open_at_cutoff', label: 'Graves abiertos al cierre', unit: 'count', direction: 'lower',
-    hint: 'Incidentes de severidad alta o critica abiertos al ultimo dia del mes.',
+    hint: 'Incidentes de severidad alta o crítica abiertos al último día del mes.',
   },
 ];
 
@@ -219,8 +219,8 @@ export type SystemAi = {
 };
 
 const SYSTEM_AI_KPIS: KpiSpec[] = [
-  { key: 'analyses', label: 'Analisis del mes', unit: 'count', direction: 'neutral' },
-  { key: 'needs_review_rate_pct', label: 'Tasa de revision', unit: 'pct', direction: 'lower' },
+  { key: 'analyses', label: 'Análisis del mes', unit: 'count', direction: 'neutral' },
+  { key: 'needs_review_rate_pct', label: 'Tasa de revisión', unit: 'pct', direction: 'lower' },
   { key: 'degraded_rate_pct', label: 'Tasa de degradados', unit: 'pct', direction: 'lower' },
   { key: 'analyses_fraud_suspected', label: 'Fraude sospechado', unit: 'count', direction: 'lower' },
   { key: 'latency_p50_seconds', label: 'Latencia p50', unit: 'seconds', direction: 'lower' },
