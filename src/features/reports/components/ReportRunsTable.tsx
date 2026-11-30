@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Card } from '@/components/ui';
+import { Card, StatusBadge } from '@/components/ui';
 import { formatDateTime } from '../model/format';
 import { formatPeriod } from '../model/periods';
 import { versionInfo } from '../model/versions';
 import type { ReportRun } from '../types';
-import { RunStatusBadge } from './RunStatusBadge';
 
 export function ReportRunsTable({ runs }: { runs: ReportRun[] }) {
   return (
@@ -31,7 +30,7 @@ export function ReportRunsTable({ runs }: { runs: ReportRun[] }) {
                 <td className="px-4 py-3">{formatPeriod(run.periodStart, run.periodEnd)}</td>
                 <td className="px-4 py-3">{run.trigger === 'SCHEDULED' ? 'Programado' : 'A demanda'}</td>
                 <td className="px-4 py-3">
-                  <RunStatusBadge status={run.status} />
+                  <StatusBadge domain="report.run" value={run.status} />
                   {run.status === 'FAILED' && run.failureReason ? (
                     <p className="mt-1 max-w-xs text-xs text-[#DC2626]">{run.failureReason}</p>
                   ) : null}

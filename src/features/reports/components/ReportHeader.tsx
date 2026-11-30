@@ -1,12 +1,11 @@
 import { AlertTriangle, History } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Card } from '@/components/ui';
+import { Card, StatusBadge } from '@/components/ui';
 import { formatDateTime } from '../model/format';
 import { formatPeriod } from '../model/periods';
 import type { VersionInfo } from '../model/versions';
 import type { ReportRun } from '../types';
 import { usePrintMode } from './printMode';
-import { RunStatusBadge } from './RunStatusBadge';
 
 export function ReportHeader({ run, version }: { run: ReportRun; version: VersionInfo }) {
   const print = usePrintMode();
@@ -14,7 +13,7 @@ export function ReportHeader({ run, version }: { run: ReportRun; version: Versio
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-slate-950">{run.title}</h1>
-        <RunStatusBadge status={run.status} />
+        <StatusBadge domain="report.run" value={run.status} />
       </div>
       <p className="text-sm text-slate-600">
         {formatPeriod(run.periodStart, run.periodEnd)} · {run.trigger === 'SCHEDULED' ? 'Programado' : 'A demanda'} ·

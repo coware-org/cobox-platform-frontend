@@ -1,4 +1,3 @@
-export * from './RunStatusBadge';
 export * from './KpiGrid';
 export * from './BreakdownChart';
 export * from './TrendChart';
