@@ -81,7 +81,7 @@ export function EditTicketModal({ open, ticket, onClose }: EditTicketModalProps)
   };
 
   return (
-    <Dialog open={open} title="Editar Ticket" onClose={handleClose}>
+    <Dialog open={open} title="Editar ticket" onClose={handleClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <label className="block space-y-1 text-sm font-medium text-slate-700">
           Título

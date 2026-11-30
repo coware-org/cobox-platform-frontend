@@ -1,6 +1,6 @@
 import { Eye, Pencil, Trash2, UserRound } from 'lucide-react';
+import { formatDateTime } from '@/lib/format';
 import type { Ticket, SupportUser } from '../types';
-import { formatDate } from '../utils';
 import { Button, StatusBadge } from '@/components/ui';
 
 type TicketRowProps = {
@@ -27,14 +27,14 @@ export function TicketRow({ ticket, users, onView, onEdit, onDelete }: TicketRow
   const assignedName = resolveUserName(users, ticket.assignedTo);
 
   return (
-    <tr className="border-t border-[#E2E8F0] transition-colors hover:bg-slate-50">
+    <tr className="border-t border-border transition-colors hover:bg-canvas">
       <td className="px-4 py-3 align-top">
-        <span className="font-mono text-xs text-[#64748B]">{shortId(ticket.id)}</span>
+        <span className="font-mono text-xs text-text-muted" title={String(ticket.id)}>{shortId(ticket.id)}</span>
       </td>
       <td className="px-4 py-3 align-top">
-        <p className="font-semibold text-slate-950">{ticket.title}</p>
-        <div className="mt-1 flex items-center gap-1 text-xs text-[#64748B]">
-          <UserRound className="h-3 w-3" />
+        <p className="font-semibold text-text">{ticket.title}</p>
+        <div className="mt-1 flex items-center gap-1 text-xs text-text-muted">
+          <UserRound className="h-3 w-3" aria-hidden="true" />
           <span>{assignedName}</span>
         </div>
       </td>
@@ -48,18 +48,18 @@ export function TicketRow({ ticket, users, onView, onEdit, onDelete }: TicketRow
         <StatusBadge domain="ticket.status" value={ticket.status} />
       </td>
       <td className="px-4 py-3 align-top">
-        <span className="text-sm text-[#64748B]">{formatDate(ticket.updatedAt)}</span>
+        <span className="whitespace-nowrap text-sm text-text-muted">{formatDateTime(ticket.updatedAt)}</span>
       </td>
       <td className="px-4 py-3 align-top">
         <div className="flex items-center gap-1">
-          <Button variant="ghost" className="h-8 w-8 p-0" onClick={() => onView(ticket)} aria-label="Ver">
-            <Eye className="h-4 w-4" />
+          <Button variant="ghost" className="h-8 w-8 p-0" onClick={() => onView(ticket)} aria-label={`Ver ${ticket.title}`}>
+            <Eye className="h-4 w-4" aria-hidden="true" />
           </Button>
-          <Button variant="ghost" className="h-8 w-8 p-0" onClick={() => onEdit(ticket)} aria-label="Editar">
-            <Pencil className="h-4 w-4" />
+          <Button variant="ghost" className="h-8 w-8 p-0" onClick={() => onEdit(ticket)} aria-label={`Editar ${ticket.title}`}>
+            <Pencil className="h-4 w-4" aria-hidden="true" />
           </Button>
-          <Button variant="danger" className="h-8 w-8 p-0" onClick={() => onDelete(ticket)} aria-label="Eliminar">
-            <Trash2 className="h-4 w-4" />
+          <Button variant="danger" className="h-8 w-8 p-0" onClick={() => onDelete(ticket)} aria-label={`Eliminar ${ticket.title}`}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </td>
@@ -70,30 +70,30 @@ export function TicketRow({ ticket, users, onView, onEdit, onDelete }: TicketRow
 export function TicketMobileCard({ ticket, users, onView, onEdit, onDelete }: TicketRowProps) {
   const assignedName = resolveUserName(users, ticket.assignedTo);
   return (
-    <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <span className="font-mono text-xs text-[#64748B]">{shortId(ticket.id)}</span>
+    <div className="rounded-lg border border-border bg-surface p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs text-text-muted" title={String(ticket.id)}>{shortId(ticket.id)}</span>
         <StatusBadge domain="ticket.category" value={ticket.category} withIcon={false} />
       </div>
-      <p className="mt-2 font-semibold text-slate-950">{ticket.title}</p>
-      <div className="mt-1 flex items-center gap-1 text-xs text-[#64748B]">
-        <UserRound className="h-3 w-3" />
+      <p className="mt-2 font-semibold text-text">{ticket.title}</p>
+      <div className="mt-1 flex items-center gap-1 text-xs text-text-muted">
+        <UserRound className="h-3 w-3" aria-hidden="true" />
         <span>{assignedName}</span>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusBadge domain="ticket.priority" value={ticket.priority} />
         <StatusBadge domain="ticket.status" value={ticket.status} />
       </div>
-      <p className="mt-2 text-xs text-[#64748B]">Actualizado: {formatDate(ticket.updatedAt)}</p>
+      <p className="mt-2 text-xs text-text-muted">Actualizado: {formatDateTime(ticket.updatedAt)}</p>
       <div className="mt-3 flex items-center gap-2">
         <Button variant="secondary" className="h-8 flex-1" onClick={() => onView(ticket)}>
-          <Eye className="h-4 w-4" /> Ver
+          <Eye className="h-4 w-4" aria-hidden="true" /> Ver
         </Button>
         <Button variant="secondary" className="h-8 flex-1" onClick={() => onEdit(ticket)}>
-          <Pencil className="h-4 w-4" /> Editar
+          <Pencil className="h-4 w-4" aria-hidden="true" /> Editar
         </Button>
         <Button variant="danger" className="h-8 flex-1" onClick={() => onDelete(ticket)}>
-          <Trash2 className="h-4 w-4" /> Eliminar
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Eliminar
         </Button>
       </div>
     </div>
