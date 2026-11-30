@@ -43,9 +43,33 @@ export type ReportValue = {
   unit: ReportUnit;
 };
 
+export type ReportAnomaly = {
+  metric: string;
+  label: string;
+  unit: ReportUnit;
+  value: number;
+  baseline: number;
+  direction: 'UP' | 'DOWN';
+  score: number;
+  historyPeriods: number;
+};
+
+/** source LLM: redactada por el modelo con cifras verificadas; RULES: respaldo por reglas. */
+export type ReportNarrative = {
+  source: 'LLM' | 'RULES';
+  summary: string;
+  highlights: string[];
+  anomalies: ReportAnomaly[];
+  modelId: string | null;
+  fallbackReason: string | null;
+  numbersChecked: number | null;
+  generatedAt: string | null;
+};
+
 export type ReportRunDetail = {
   run: ReportRun;
   values: ReportValue[];
+  narrative?: ReportNarrative | null;
 };
 
 export type ReportPeriod = { start: IsoDate; end: IsoDate };

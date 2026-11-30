@@ -10,6 +10,8 @@ Guidance for Claude Code when working in this repository.
   - Spec: `.kiro/specs/report-snapshots-web/`
 - `report-pdf-web` — PDF de los reportes congelados: ruta `/print/reports` (sin sesion ni red, dibuja el documento que inyecta el renderer) y visor PDF.js con descarga en el reporte.
   - Spec: `.kiro/specs/report-pdf-web/`
+- `report-ai-web` — Resumen del reporte (IA con cifras verificadas o reglas) y anomalias estadisticas en la vista y en el PDF; lee `narrative` de `GET /api/v1/reports/runs/{id}`, sin endpoints nuevos.
+  - Spec: `.kiro/specs/report-ai-web/`
 
 ## Workflow
 
