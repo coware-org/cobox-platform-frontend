@@ -159,16 +159,27 @@ test('?evidenceId= marca la fila y titula el panel con el tipo y la fecha, nunca
   assert.match(drawer, /Fraude sospechado/);
 });
 
-test('la evidencia enlaza a su alerta y a su incidente, y nombra a quien actuó (U12, U14)', { todo: 'hoy la evidencia no muestra sus relaciones' }, async () => {
+test('la evidencia enlaza a su alerta y a su incidente, y nombra a quien actuó (U12, U14)', async () => {
   const drawer = drawerOf(await renderPage(`/evidence-analyses?evidenceId=${E1}`, 200));
   assert.match(drawer, /href="\/smartvision\?alertId=a0000000-0000-4000-8000-000000000001"/);
   assert.match(drawer, /href="\/incidents\?incidentId=9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31"/);
   assert.match(drawer, /Por <span[^>]*>Ana Rojas<\/span>/);
   assert.match(drawer, /Cerrada por el incidente/);
   assert.doesNotMatch(drawer, /auth0\||incident:/);
+  assert.match(drawer, /Contexto operativo/);
+  assert.match(drawer, /Ana Rojas<\/span><span class="block text-xs text-text-muted">ana\.rojas@example\.test/, 'el conductor con su nombre y el correo de apoyo');
+  assert.doesNotMatch(drawer, /Conductor #|Ruta #|Vehículo #|Orden #/);
 });
 
-test('una evidencia sin alertas lo dice, sin inventar relaciones', { todo: 'hoy la evidencia no muestra sus relaciones' }, async () => {
+test('la lista dice cuántas alertas tiene cada evidencia, sin un "0" que no se midió', async () => {
+  const html = await renderPage('/evidence-analyses', 200);
+  const alertsOf = (id) => html.match(new RegExp(`data-row-id="e0000000-0000-4000-8000-00000000000${id}"[\\s\\S]*?title="([^"]+)"[^>]*>[^<]*</span></td><td[^>]*><span class="block max-w-\\[9rem\\]`))?.[1];
+  assert.equal(alertsOf(1), '1 resuelta');
+  assert.equal(alertsOf(2), '1 sin resolver');
+  assert.equal(alertsOf(3), 'Ninguna');
+});
+
+test('una evidencia sin alertas lo dice, sin inventar relaciones', async () => {
   const drawer = drawerOf(await renderPage('/evidence-analyses?evidenceId=e0000000-0000-4000-8000-000000000003', 200));
   assert.match(drawer, /La IA no levantó ninguna alerta sobre esta evidencia/);
   assert.doesNotMatch(drawer, /href="\/smartvision\?alertId=/);
@@ -178,4 +189,11 @@ test('un refetch conserva las filas con aria-busy', async () => {
   const html = await renderPage('/evidence-analyses', 200, { refetching: true });
   assert.equal(rowIds(html).length, 5);
   assert.match(html, /<div data-view="ok" aria-busy="true"/);
+});
+
+test('si la lista no trae la evidencia, sus alertas salen "No disponible", nunca "Sin alertas" (U02)', async () => {
+  const drawer = drawerOf(await renderPage(`/evidence-analyses?status=COMPLETED&evidenceId=${E1}`, 200));
+  assert.match(drawer, /Foto de entrega · 29 nov 2026, 09:55/, 'el detalle de ai-validation sigue titulando el panel');
+  assert.match(drawer, /data-empty="unavailable"[\s\S]*no incluye esta evidencia con los filtros actuales/);
+  assert.doesNotMatch(drawer, /Sin alertas/);
 });

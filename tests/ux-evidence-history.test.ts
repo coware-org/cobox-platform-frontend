@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  alertsSummary,
   compareAnalysisStatus,
   compareCreatedAt,
   evidenceTitle,
@@ -46,4 +47,13 @@ test('los filtros de la URL llegan al BFF sin los valores por defecto', () => {
   assert.deepEqual(toApiFilters({ status: 'FRAUD_SUSPECTED', driverId: 7, routeId: 11, orderId: 19 }), {
     status: 'FRAUD_SUSPECTED', driverId: 7, routeId: 11, orderId: 19,
   });
+});
+
+test('las alertas de una evidencia se resumen sin confundir "ninguna" con "no se pudo leer" (U02)', () => {
+  const alert = (status: string) => ({ status }) as never;
+  assert.equal(alertsSummary([]), 'Ninguna');
+  assert.equal(alertsSummary([], true), 'No disponible');
+  assert.equal(alertsSummary([alert('OPEN'), alert('RESOLVED'), alert('ACKNOWLEDGED')]), '2 sin resolver');
+  assert.equal(alertsSummary([alert('RESOLVED')]), '1 resuelta');
+  assert.equal(alertsSummary([alert('RESOLVED'), alert('RESOLVED')]), '2 resueltas');
 });

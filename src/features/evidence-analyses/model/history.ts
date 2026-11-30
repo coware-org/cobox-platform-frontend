@@ -8,7 +8,7 @@ import { statusSpec } from '../../../lib/domain/statuses.ts';
 import { formatDateTime } from '../../../lib/format.ts';
 import { parseApiDate } from '../../../utils/dates.ts';
 import { evidenceTypeLabel } from '../../../utils/smartvisionLabels.ts';
-import type { EvidenceAnalysisDetailView, EvidenceAnalysisFilters, EvidenceAnalysisStatus } from '../types/index.ts';
+import type { EvidenceAlert, EvidenceAnalysisDetailView, EvidenceAnalysisFilters, EvidenceAnalysisStatus } from '../types/index.ts';
 
 /** Valor del filtro de estado en la URL: uno de los del análisis o todos. */
 export type StatusFilter = EvidenceAnalysisStatus | 'all';
@@ -62,4 +62,19 @@ export function toApiFilters({ status, driverId, routeId, orderId }: HistoryUrlF
     routeId: routeId || undefined,
     orderId: orderId || undefined,
   };
+}
+
+/** Sección del BFF que dice que no pudo leer las alertas de ai-validation. */
+export const ALERTS_SECTION = 'smartvision.alerts';
+
+/**
+ * Las alertas de una evidencia en la lista: "Ninguna", "1 sin resolver" o "2 resueltas". Si el BFF
+ * no pudo leerlas, "No disponible": una evidencia sin alertas leídas no es una evidencia sin alertas.
+ */
+export function alertsSummary(alerts: EvidenceAlert[], unavailable = false): string {
+  if (unavailable) return 'No disponible';
+  if (alerts.length === 0) return 'Ninguna';
+  const unresolved = alerts.filter((alert) => alert.status !== 'RESOLVED').length;
+  if (unresolved > 0) return `${unresolved} sin resolver`;
+  return alerts.length === 1 ? '1 resuelta' : `${alerts.length} resueltas`;
 }

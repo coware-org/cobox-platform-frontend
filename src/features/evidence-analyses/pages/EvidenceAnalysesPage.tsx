@@ -19,9 +19,11 @@ import { enumValue, int, sort, useUrlDetail, useUrlState } from '@/lib/urlState'
 import { cn } from '@/utils';
 import { evidenceTypeLabel } from '@/utils/smartvisionLabels';
 import { alertContextLabels } from '@/features/alerts/services/alertDetailState';
-import { AnalysisInsightsPanel, EvidenceAnalysisDetail } from '../components';
+import { AnalysisInsightsPanel, EvidenceAlerts, EvidenceAnalysisDetail, EvidenceContext } from '../components';
 import { useEvidenceAnalyses, useEvidenceAnalysisDetail } from '../hooks';
 import {
+  ALERTS_SECTION,
+  alertsSummary,
   compareAnalysisStatus,
   compareCreatedAt,
   evidenceTitle,
@@ -98,7 +100,7 @@ const columns = [
     header: 'Evidencia',
     cell: (info) => <Truncated text={info.getValue()} className="font-medium" />,
     enableSorting: false,
-    meta: { priority: 1, minWidth: '10rem', grow: true },
+    meta: { priority: 1, minWidth: '9rem', grow: true },
   }),
   columnHelper.accessor('createdAt', {
     header: 'Recibida',
@@ -113,6 +115,16 @@ const columns = [
     sortingFn: (left, right) => compareCreatedAt(left.original.createdAt, right.original.createdAt),
     meta: { priority: 1, minWidth: '6rem' },
   }),
+  columnHelper.accessor(
+    (analysis) => alertsSummary(analysis.alerts, analysis.degradedSections?.some((section) => section.section === ALERTS_SECTION)),
+    {
+      id: 'alerts',
+      header: 'Alertas',
+      cell: (info) => <Truncated text={info.getValue()} className="max-w-[7rem]" />,
+      enableSorting: false,
+      meta: { priority: 2, minWidth: '7rem' },
+    },
+  ),
   columnHelper.display({
     id: 'driver',
     header: 'Conductor',
@@ -286,6 +298,8 @@ export function EvidenceAnalysesPage() {
             onRetry={() => void detailQuery.refetch()}
             emptyMessage="Esta evidencia aún no tiene un análisis registrado."
           />
+          <EvidenceAlerts row={contextRecord} loading={listView.status === 'loading'} />
+          {detailView ? <EvidenceContext analysis={detailView} /> : null}
         </Drawer>
       ) : null}
     </section>

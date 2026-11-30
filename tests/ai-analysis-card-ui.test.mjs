@@ -21,12 +21,12 @@ function assertSectionOrder(html) {
   assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'las secciones van en el orden del diseño');
 }
 
-test('contexto evidence: ficha completa con contexto operativo y detalles tecnicos abiertos', () => {
+test('contexto evidence: ficha completa con detalles tecnicos abiertos; el contexto lo nombra el panel', () => {
   const html = render({ context: 'evidence' });
   assert.match(html, /data-context="evidence"/);
   assert.match(html, /Análisis de la evidencia · Foto de incidente/);
   assertSectionOrder(html);
-  assert.match(html, /Contexto operativo/);
+  assert.doesNotMatch(html, /Contexto operativo/, 'lo pinta el panel de Evidencias con nombres y enlaces (U12, U14)');
   assert.match(html, /<details[^>]*open=""/);
   assert.match(html, /Acción recomendada/);
 });
