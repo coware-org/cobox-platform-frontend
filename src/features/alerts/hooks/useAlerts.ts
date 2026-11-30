@@ -54,7 +54,8 @@ export function useAcknowledgeAlert() {
 
   return useMutation({
     mutationFn: (alertId: string) => alertsService.acknowledgeAlert(alertId),
-    onSuccess: () => refreshAlert(),
+    // Tambien tras un 409: el estado cambio en el servidor y el detalle debe reflejarlo.
+    onSettled: () => refreshAlert(),
   });
 }
 
@@ -69,7 +70,7 @@ export function useResolveAlert() {
       alertId: string;
       payload: ResolveAlertPayload;
     }) => alertsService.resolveAlert(alertId, payload),
-    onSuccess: () => refreshAlert(),
+    onSettled: () => refreshAlert(),
   });
 }
 
@@ -89,5 +90,6 @@ export function useCreateIncidentFromAlert() {
         queryKey: incidentsKeys.bySourceAlert(alertId),
       });
     },
+    onError: () => refreshAlert(),
   });
 }
