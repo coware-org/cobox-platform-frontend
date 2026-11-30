@@ -68,3 +68,8 @@ test('cero alertas abiertas no pinta globo y muchas se acotan', () => {
 test('la barra superior no tiene botones sin acción', () => {
   assert.doesNotMatch(renderTopbar(), /<button/);
 });
+
+test('sin un endpoint de búsqueda global la barra superior no ofrece un buscador', () => {
+  const html = renderTopbar();
+  assert.doesNotMatch(html, /type="search"|Buscar/);
+});

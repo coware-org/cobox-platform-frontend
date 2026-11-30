@@ -1,4 +1,4 @@
-import { Bell, Search, Settings } from 'lucide-react';
+import { Bell, Settings } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui';
 import { useAlerts } from '@/features/alerts/hooks';
@@ -36,16 +36,8 @@ function OpenAlertsBell() {
 export function Topbar() {
   const { account: profile, isLoading } = useAccountProfile();
   return (
-    <header className="flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-white px-6">
-      <div className="relative w-full max-w-xl">
-        <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748B]" />
-        <input
-          type="search"
-          placeholder="Buscar vehiculos, conductores, ordenes..."
-          className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white pl-10 pr-4 text-sm text-slate-900 outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#DFF6F1]"
-        />
-      </div>
-      <div className="ml-6 flex items-center gap-4">
+    <header className="flex h-16 items-center justify-end border-b border-[#E2E8F0] bg-white px-6">
+      <div className="flex items-center gap-4">
         <OpenAlertsBell />
         <Link to="/settings" className="text-slate-950 hover:text-[#0F766E]" aria-label="Configuración" title="Configuración">
           <Settings className="h-5 w-5" />
