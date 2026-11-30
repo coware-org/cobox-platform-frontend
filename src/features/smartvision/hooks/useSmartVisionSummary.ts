@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Alert, AlertSeverity } from '@/features/alerts/types';
 import { useAlerts } from '@/features/alerts/hooks';
+import { formatApiDateTime, parseApiDate } from '@/utils/dates';
 import { alertTypeLabel } from '@/utils/smartvisionLabels';
 import type { Category, CategoryColor, KpiData } from '../types';
 
@@ -36,8 +37,8 @@ export function isHighSeverity(severity: AlertSeverity) {
 
 function formatRelativeTime(value?: string | null) {
   if (!value) return 'Sin alertas registradas';
-  const timestamp = new Date(value).getTime();
-  if (Number.isNaN(timestamp)) return 'Fecha no disponible';
+  const timestamp = parseApiDate(value)?.getTime();
+  if (timestamp === undefined) return 'Fecha no disponible';
 
   const diffMinutes = Math.max(0, Math.round((Date.now() - timestamp) / 60000));
   if (diffMinutes < 1) return 'Hace menos de 1 min';
@@ -48,16 +49,6 @@ function formatRelativeTime(value?: string | null) {
 
   const diffDays = Math.round(diffHours / 24);
   return `Hace ${diffDays} d`;
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
 }
 
 function buildCategories(alerts: Alert[]): Category[] {
@@ -144,7 +135,7 @@ function buildKpis(alerts: Alert[]): KpiData[] {
     {
       id: 'latest',
       title: 'Ultima alerta',
-      value: latestAlert ? formatDateTime(latestAlert.createdAt) : '-',
+      value: latestAlert ? formatApiDateTime(latestAlert.createdAt) : '-',
       subtitle: latestAlert
         ? alertTypeLabel(latestAlert.type, latestAlert.message)
         : 'Esperando resultados de IA',

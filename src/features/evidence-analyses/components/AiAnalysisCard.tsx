@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Info, ServerCrash } from 'lucide-react';
 import { cn } from '@/utils';
+import { formatApiDateTime } from '@/utils/dates';
 import { alertMessageText, alertTypeLabel } from '@/utils/smartvisionLabels';
 import {
   formatPercent01,
@@ -41,13 +42,6 @@ const toneBox: Record<Tone, string> = {
   bad: 'border-red-200 bg-red-50',
   neutral: 'border-[#E5E7EB] bg-slate-50',
 };
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-}
 
 /** Un valor medido, o "No medido" / "No aplica" en gris con el motivo debajo. Nunca un 0 inventado. */
 function MeasuredValue<T>({
@@ -293,8 +287,8 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
           <Field label="Intentos de procesamiento">
             <MeasuredValue item={technical.attemptCount} format={(count) => String(count)} />
           </Field>
-          <Field label="Fecha de análisis">{formatDateTime(technical.createdAt)}</Field>
-          <Field label="Fecha de finalización">{formatDateTime(technical.processedAt)}</Field>
+          <Field label="Fecha de análisis">{formatApiDateTime(technical.createdAt)}</Field>
+          <Field label="Fecha de finalización">{formatApiDateTime(technical.processedAt)}</Field>
           <Field label="Evidencia"><span className="font-mono text-xs break-all">{view.evidenceId ?? '-'}</span></Field>
           {technical.provider ? <Field label="Proveedor (obsoleto)">{technical.provider}</Field> : null}
         </dl>

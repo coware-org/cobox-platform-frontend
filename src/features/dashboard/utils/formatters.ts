@@ -1,3 +1,5 @@
+import { formatApiDateTime } from '../../../utils/dates.ts';
+
 const STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Activo',
   AVAILABLE: 'Disponible',
@@ -36,14 +38,7 @@ export function formatStatusLabel(value: string | null | undefined) {
 }
 
 export function formatDateTime(value: string | null | undefined) {
-  if (!value) return 'Sin fecha';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Sin fecha';
-
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+  return formatApiDateTime(value);
 }
 
 export function formatWeight(value: number | null | undefined) {

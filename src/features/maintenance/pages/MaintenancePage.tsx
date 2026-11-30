@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import { ApiErrorState, TablePagination } from '@/components/shared';
 import { Badge, Button, Card, Dialog, Input, Select, Skeleton, useToast } from '@/components/ui';
 import { usePagination, useResetWhen } from '@/hooks';
+import { formatApiDateTime } from '@/utils/dates';
 import {
   useActivateMaintenanceSchedule,
   useCancelMaintenanceOrder,
@@ -122,11 +123,6 @@ function getErrorMessage(error: unknown, fallback: string) {
 function formatMoney(amount?: string | number | null, currency?: string | null) {
   if (amount == null) return '-';
   return `${amount} ${currency ?? ''}`.trim();
-}
-
-function formatDate(value?: string | null) {
-  if (!value) return '-';
-  return new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
 function formatKilometers(value?: number | null) {
@@ -808,8 +804,8 @@ function SchedulesView({
             </Badge>
           </div>
           <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <Info label="Ultima evaluacion" value={formatDate(schedule.lastEvaluationAt)} />
-            <Info label="Proxima evaluacion" value={formatDate(schedule.nextEvaluationAt)} />
+            <Info label="Ultima evaluacion" value={formatApiDateTime(schedule.lastEvaluationAt)} />
+            <Info label="Proxima evaluacion" value={formatApiDateTime(schedule.nextEvaluationAt)} />
           </div>
           <div className="mt-5">
             <h3 className="mb-3 text-sm font-semibold text-slate-950">Reglas</h3>

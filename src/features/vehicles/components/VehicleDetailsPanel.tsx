@@ -3,6 +3,7 @@ import { Package, Truck, X } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
 import { Button, Card, Skeleton } from '@/components/ui';
+import { formatApiDate, parseApiDate } from '@/utils/dates';
 import { useVehicle, useVehicleHealth } from '../hooks';
 import { formatVehicleCapacity } from '../services/vehicleMapper';
 import type { Vehicle, VehicleHealthOrderSummary, VehicleHealthScheduleSummary } from '../types';
@@ -51,12 +52,12 @@ function OpenOrderRow({ order }: { order: VehicleHealthOrderSummary }) {
 
 function ScheduleRow({ schedule }: { schedule: VehicleHealthScheduleSummary }) {
   const [now] = useState(() => Date.now());
-  const next = schedule.nextEvaluationAt ? new Date(schedule.nextEvaluationAt) : null;
+  const next = parseApiDate(schedule.nextEvaluationAt);
   const isOverdue = next ? next.getTime() < now : false;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 py-2 last:border-b-0">
       <span className="text-sm font-medium text-slate-950">
-        {schedule.nextEvaluationAt ? new Date(schedule.nextEvaluationAt).toLocaleDateString('es-PE') : 'Sin fecha'}
+        {next ? formatApiDate(schedule.nextEvaluationAt) : 'Sin fecha'}
       </span>
       {next ? (
         <span

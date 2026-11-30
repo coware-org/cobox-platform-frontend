@@ -21,6 +21,7 @@ import {
 } from '@/features/alerts/components';
 import { useAlerts } from '@/features/alerts/hooks';
 import type { Alert, AlertStatus } from '@/features/alerts/types';
+import { formatApiDateTime } from '@/utils/dates';
 import { alertTypeLabel } from '@/utils/smartvisionLabels';
 import { CategoryProgress, StatsCard } from '../components';
 import { useSmartVisionSummary } from '../hooks';
@@ -33,16 +34,6 @@ const statusOptions: { value: '' | AlertStatus; label: string }[] = [
   { value: 'ACKNOWLEDGED', label: 'Reconocidas' },
   { value: 'RESOLVED', label: 'Resueltas' },
 ];
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
 
 function SmartVisionSkeleton() {
   return (
@@ -179,7 +170,7 @@ export function SmartVisionPage() {
         header: 'Fecha',
         cell: (info) => (
           <span className="text-sm text-gray-600">
-            {formatDateTime(info.getValue())}
+            {formatApiDateTime(info.getValue())}
           </span>
         ),
       }),
@@ -431,7 +422,7 @@ export function SmartVisionPage() {
                             </span>
                             <span className="block truncate text-xs text-gray-500">
                               {alert.driverName ?? 'Conductor sin asignar'} ·{' '}
-                              {formatDateTime(alert.createdAt)}
+                              {formatApiDateTime(alert.createdAt)}
                             </span>
                           </span>
                           <AlertStatusBadge status={alert.status} />
