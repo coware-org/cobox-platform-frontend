@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { AppProviders, Auth0ProviderWithNavigate, Auth0TokenBridge } from './app/providers'
-import { ErrorBoundary } from '@/components/shared'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 import { Auth0ConfigError, readAuth0Config } from './config/auth0Config'
 
 const root = createRoot(document.getElementById('root')!)

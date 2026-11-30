@@ -10,7 +10,7 @@ import { statusSpec } from '@/lib/domain/statuses';
 import { formatWeight } from '@/lib/format';
 import { mapView, measuredFrom, queryView } from '@/lib/queryView';
 import { enumValue, int, isFleetId, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage } from '@/lib/errors';
 import { CreateVehicleDialog, UpdateVehicleStatusDialog, VehicleDrawer } from '../components';
 import { useCreateVehicle, useUpdateVehicleStatus, useVehicles } from '../hooks';
 import { operationalCapacity, vehicleCounts, vehicleName } from '../model/vehicleList';

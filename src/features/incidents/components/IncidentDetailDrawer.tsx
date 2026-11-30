@@ -19,7 +19,7 @@ import { useEvidenceAnalysisDetail } from '@/features/evidence-analyses/hooks';
 import { incidentTypeLabel, TERMS } from '@/lib/domain/glossary';
 import { statusSpec } from '@/lib/domain/statuses';
 import { formatDateTime, formatRelative } from '@/lib/format';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage } from '@/lib/errors';
 import { useAssignResponsible, useIncidentDetail, useUpdateIncidentStatus } from '../hooks';
 import type { AssignResponsiblePayload, Incident, UpdateIncidentStatusPayload } from '../types';
 import { AssignResponsibleDialog } from './AssignResponsibleDialog';

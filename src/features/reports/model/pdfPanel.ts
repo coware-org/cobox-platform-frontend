@@ -34,6 +34,13 @@ export function pdfPanelState(input: { httpStatus?: number | null; document?: Re
   return 'unknown';
 }
 
+/**
+ * Lo que ve el gestor cuando el PDF falla. `lastError` es para quien opera la plataforma (la
+ * excepción del renderer o del almacenamiento, en inglés o con nombres internos): no se muestra
+ * (ux-foundations R3.3).
+ */
+export const PDF_FAILED_MESSAGE = 'No se pudo generar el PDF. Pulsa Reintentar; si persiste, crea un ticket en Soporte.';
+
 /** Nombre de archivo de Content-Disposition, o uno por defecto. */
 export function fileNameFromDisposition(header: string | null | undefined, fallback: string): string {
   const match = header?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);

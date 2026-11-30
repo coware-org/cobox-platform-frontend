@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page`, PR 7 en `feat/ux-evidence-page` PR 10 en `feat/ux-orders-routes`, PR 11 en `feat/ux-dashboard-primitives` y PR 12 en `feat/ux-reports-support-profile`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page`, PR 7 en `feat/ux-evidence-page` PR 10 en `feat/ux-orders-routes`, PR 11 en `feat/ux-dashboard-primitives`, PR 12 en `feat/ux-reports-support-profile` y PR 13 en `refactor/ux-foundations-closure`. **Implementado (2026-11-30)**, salvo la tarea 57, descartada.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -199,11 +199,23 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - Sin desborde horizontal a 1024, 1280, 1440 y 1920 px. Para eso la tabla de reportes baja a 40 rem y la de tickets espera a 1280 px.
 
 ## PR 13 — Cierre (`refactor(ui)` + `docs`)
-- [ ] 55. Activar `check-copy` sobre todo `src/`, más los greps globales: hex y paleta cruda fuera de `styles/` y `lib/tokens.ts`; `toLocaleString(` fuera de `lib/format.ts`; un solo badge de estado y un solo KPI (R1.5, R2.5, R3.5, R4.5, R6.4).
-- [ ] 56. Borrar `components/common`, `components/shared` y los reexports temporales (R13.5).
+- [x] 55. Activar `check-copy` sobre todo `src/`, más los greps globales: hex y paleta cruda fuera de `styles/` y `lib/tokens.ts`; `toLocaleString(` fuera de `lib/format.ts`; un solo badge de estado y un solo KPI (R1.5, R2.5, R3.5, R4.5, R6.4).
+  - Paleta cruda sustituida por tokens en 32 archivos: las primitivas y el layout, Reportes (paneles, PDF, gráficas, que leen `lib/tokens`), la tarjeta y los diálogos de Rutas, los diálogos de Órdenes, los modales de tickets y las pantallas de acceso y registro.
+  - Cambian a la vista: el chip "IA" del resumen (violeta → `brand`), el logo "CB" del acceso (azul → `brand`), el texto del aviso de perfil incompleto (`amber-900` → `warning`), los bordes de checkbox y el hover de la tarjeta de ruta (`slate-300` → `border-control`) y el foco del select de "Completar orden" (azul → `brand`). El resto conserva el color o pasa al token que Design ya definía (`#64748B` → `text-muted`, rojos → `critical`).
+  - El PDF fallido ya no muestra `lastError` (la excepción del renderer o de S3): dice qué hacer. `toLocaleString` pasa a `formatNumber` con las mismas opciones. 24 palabras sin tilde corregidas en el diálogo de asignación, sus validaciones y el dashboard.
+  - `MIGRATED_FILES` de `check-copy` es todo `src/`. `tests/ux-foundations-closing.test.mjs`: copy, paleta, `toLocale*String`, `StatusBadge` como único badge (se borra el `Badge` genérico), `KpiCard` como único KPI y que lo borrado no vuelve.
+- [x] 56. Borrar `components/common`, `components/shared` y los reexports temporales (R13.5).
+  - `ErrorBoundary` pasa sin cambios a `ui/error-boundary`; `TablePagination` no tenía usos. Se borran también `DetailField`, `utils/apiError`, el reexport de `buildDriverNameIndex` en `reports/model/driverNames` y el de `Measured` en `aiAnalysis`, con sus importadores apuntando a `lib`.
 - [ ] 57. *(Prioridad baja)* Menú plegable por debajo de 1024 px (R12.6, U29). Si no cabe, se anota como descartado.
-- [ ] 58. *(Si se aprueba [D1])* `axe-core` y `jsdom` como `devDependencies`, y `tests/ux-axe.test.mjs` sobre todos los fixtures (R14.1).
-- [ ] 59. Verificación final en el preview (abajo). Actualizar `spec.json` y `CLAUDE.md`.
+  - **Descartada (2026-11-30).** El PR de cierre no cambia el comportamiento antes de la demo del 2026-12-02, y el gestor trabaja con portátil (U29). Queda para después del paso 4, si la prueba con un gestor lo pide.
+- [x] 58. *(Si se aprueba [D1])* `axe-core` y `jsdom` como `devDependencies`, y `tests/ux-axe.test.mjs` sobre todos los fixtures (R14.1).
+  - `axe-core` 4.10.2 y `jsdom` 30.1.3, con versión exacta. Los arneses de los `ux-*-states` pasan sin cambios a `tests/helpers/pages/` para compartirlos.
+  - `tests/ux-axe.test.mjs`: las nueve pantallas con fixture, con datos, con el detalle abierto, sin red y con 503 (más los planes de Mantenimiento), con las reglas WCAG 2.2 AA y best-practice salvo `color-contrast`. Falla con `critical` o `serious`; un último test comprueba que el arnés detecta `select-name` y una `dl` inválida.
+- [x] 59. Verificación final en el preview (abajo). Actualizar `spec.json` y `CLAUDE.md`.
+  - `npm test` (754), `npm run build` y `npm run lint` en verde; `npm run lint` sin avisos.
+  - Arnés local, no el preview: Chromium headless con el CSS del build, el layout real (menú y `DashboardShell`) y los fixtures SSR de Dashboard, Alertas IA, Evidencias, Incidentes, Rutas, Órdenes, Vehículos, Conductores, Mantenimiento y Reportes, en 29 estados (lista, detalle, sin red o 503). axe-core 4.10.2 con `color-contrast` a 1024 y 1440 px: 0 `critical` y 0 `serious`; solo el aviso menor conocido de Vehículos (`empty-table-header`). Script de ancho: `[]` y sin scroll de página a 1024, 1280, 1440 y 1920 px en los 116 casos. Sin hidratar: las gráficas de Recharts no se pintan.
+  - Sin red y con 503 lo cubren los `ux-*-states`; Escape, foco y Enter, `dismissable-layer`, `modal-layers` y los tests de `DataTable`; la URL, `ux-url-state` y los states. Soporte, Perfil, Configuración y el detalle de un reporte no se volvieron a medir en Chromium (el PR 12 los midió; aquí solo cambian clases de color).
+  - Quedan para el ensayo sobre el preview recién sembrado: axe y ancho en las 13 páginas, teclado y "Atrás" con el filtro (T10), y la prueba con un gestor.
 
 ## Verificación de cierre del paso 2
 - Todas las tareas marcadas, salvo la 57 o la 58 si se descartan de forma explícita.

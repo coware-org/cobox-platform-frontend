@@ -8,161 +8,24 @@
  * `// copy-ok` en la misma línea.
  *
  * Uso:
- *   node scripts/check-copy.mjs              revisa MIGRATED_FILES (lo lanza `npm test`)
- *   node scripts/check-copy.mjs --all        revisa todo src/ (se activa en el PR de cierre)
+ *   node scripts/check-copy.mjs              revisa todo src/ (lo lanza `npm test`)
+ *   node scripts/check-copy.mjs --all        lo mismo, explícito
  *   node scripts/check-copy.mjs a.tsx b.ts   revisa esos archivos
  * Termina en 1 si encuentra alguna.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 /**
- * Pantallas ya migradas a ux-foundations, relativas a la raíz del repo. Cada PR de pantalla
- * añade las suyas; el PR 13 cambia el valor por defecto a todo `src/`.
+ * Archivos que se revisan, relativos a la raíz del repo. Durante la migración era la lista de
+ * pantallas ya migradas; con el cierre (ux-foundations PR 13) es todo `src/`.
  */
-export const MIGRATED_FILES = [
-  // PR 2: primitivas de presentación y de estado.
-  'src/lib/queryView.ts',
-  'src/components/ui/tone.ts',
-  'src/components/ui/status-badge.tsx',
-  'src/components/ui/page-header.tsx',
-  'src/components/common/PageHeader.tsx',
-  'src/components/ui/kpi-card.tsx',
-  'src/components/ui/empty-state.tsx',
-  'src/components/common/EmptyState.tsx',
-  'src/components/ui/stale-notice.tsx',
-  'src/components/ui/degraded-notice.tsx',
-  'src/components/ui/data-boundary.tsx',
-  'src/components/ui/toast.tsx',
-  'src/components/ui/toast-context.ts',
-  'src/lib/errors/catalog.ts',
-  'src/lib/errors/apiError.ts',
-  'src/lib/errors/toast.ts',
-  'src/utils/apiError.ts',
-  'src/components/ui/api-error-state.tsx',
-  'src/components/shared/ApiErrorState.tsx',
-  // PR 3: diálogos, panel lateral y formularios.
-  'src/components/ui/dialog.tsx',
-  'src/components/ui/drawer.tsx',
-  'src/components/common/DetailDrawer.tsx',
-  'src/components/ui/form-field.tsx',
-  'src/components/ui/input.tsx',
-  'src/components/ui/select.tsx',
-  'src/components/ui/confirm-dialog.tsx',
-  'src/components/ui/confirm-note.ts',
-  'src/components/ui/detail-list.tsx',
-  // PR 4: tabla y estado en la URL.
-  'src/components/ui/data-table.tsx',
-  'src/components/ui/data-table-layout.ts',
-  'src/lib/urlState.ts',
-  // PR 4: Alertas IA.
-  'src/features/smartvision/pages/SmartVisionPage.tsx',
-  'src/features/smartvision/components/CategoryProgress.tsx',
-  'src/features/smartvision/model/inbox.ts',
-  'src/features/alerts/components/AlertDetailDrawer.tsx',
-  'src/features/alerts/components/ActedBy.tsx',
-  'src/features/alerts/services/alertDetailState.ts',
-  'src/features/evidence-analyses/components/AiAnalysisCard.tsx',
-  'src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx',
-  'src/features/evidence-analyses/components/EvidencePhoto.tsx',
-  // PR 5: navegación y entidades.
-  'src/config/navigation.ts',
-  'src/components/layouts/Sidebar.tsx',
-  'src/components/layouts/DashboardLayout.tsx',
-  'src/lib/domain/entities.ts',
-  'src/lib/domain/useEntityName.ts',
-  'src/components/ui/entity-link.tsx',
-  'src/components/ui/entity-select.tsx',
-  'src/components/ui/entity-select-state.ts',
-  // PR 6: Incidentes.
-  'src/features/incidents/pages/IncidentsPage.tsx',
-  'src/features/incidents/model/incidentList.ts',
-  'src/features/incidents/components/IncidentDetailDrawer.tsx',
-  'src/features/incidents/components/AssignResponsibleDialog.tsx',
-  'src/features/incidents/components/CreateIncidentDialog.tsx',
-  'src/features/incidents/components/UpdateIncidentStatusDialog.tsx',
-  'src/features/incidents/components/responsible.ts',
-  'src/features/incidents/labels.ts',
-  'src/features/incidents/navigation.ts',
-  // PR 7: Evidencias.
-  'src/features/evidence-analyses/pages/EvidenceAnalysesPage.tsx',
-  'src/features/evidence-analyses/model/history.ts',
-  'src/features/evidence-analyses/components/EvidenceRelations.tsx',
-  'src/features/evidence-analyses/components/AnalysisInsightsPanel.tsx',
-  // PR 8: Mantenimiento.
-  'src/features/maintenance/pages/MaintenancePage.tsx',
-  'src/features/maintenance/model/workOrders.ts',
-  'src/features/maintenance/components/MaintenancePlansView.tsx',
-  'src/features/maintenance/components/MaintenancePlanDialog.tsx',
-  'src/features/maintenance/components/WorkOrderDialog.tsx',
-  'src/features/maintenance/components/WorkOrderDrawer.tsx',
-  'src/features/maintenance/services/orderDialogPayloads.ts',
-  'src/features/maintenance/services/ruleDrafts.ts',
-  'src/features/maintenance/validations/maintenanceSchema.ts',
-  'src/lib/domain/statuses.ts',
-  // PR 9: Vehículos.
-  'src/components/ui/url-search-input.tsx',
-  'src/features/vehicles/pages/VehiclesPage.tsx',
-  'src/features/vehicles/model/vehicleList.ts',
-  'src/features/vehicles/components/CreateVehicleDialog.tsx',
-  'src/features/vehicles/components/UpdateVehicleStatusDialog.tsx',
-  'src/features/vehicles/components/VehicleDrawer.tsx',
-  'src/features/vehicles/services/vehicleMapper.ts',
-  'src/features/vehicles/validations/index.ts',
-  // PR 9: Conductores.
-  'src/features/drivers/pages/DriversPage.tsx',
-  'src/features/drivers/components/DriverDrawer.tsx',
-  'src/features/routes/components/AssignDriverToRouteDialog.tsx',
-  // PR 10: Órdenes.
-  'src/features/orders/pages/OrdersPage.tsx',
-  'src/features/orders/model/orderList.ts',
-  'src/features/orders/components/OrderDrawer.tsx',
-  'src/features/orders/components/OrderTraceability.tsx',
-  // PR 10: Rutas (la tarjeta y el diálogo de asignación los rehace el despacho, paso 3).
-  'src/features/routes/pages/RoutesPage.tsx',
-  'src/features/routes/components/RouteDrawer.tsx',
-  // attention-dashboard W2: filtros de atención de Rutas.
-  'src/features/routes/model/attentionFilters.ts',
-  // PR 11: Dashboard (solo primitivas).
-  'src/features/dashboard/pages/DashboardPage.tsx',
-  'src/features/dashboard/components/DashboardStatusChart.tsx',
-  'src/features/dashboard/components/RouteOverviewPanel.tsx',
-  'src/features/dashboard/components/VehicleHealthPanel.tsx',
-  'src/features/dashboard/utils/dashboardKpis.ts',
-  'src/features/dashboard/utils/statusChart.ts',
-  'src/features/dashboard/utils/summaryLabels.ts',
-  // attention-dashboard W2: destinos de los KPI.
-  'src/features/dashboard/model/targets.ts',
-  // attention-dashboard W1: barra segmentada.
-  'src/components/ui/status-breakdown.tsx',
-  // PR 12: Reportes.
-  'src/features/reports/pages/ReportsPage.tsx',
-  'src/features/reports/pages/ReportRunPage.tsx',
-  'src/features/reports/components/ReportHeader.tsx',
-  'src/features/reports/components/ReportRunsTable.tsx',
-  'src/features/reports/components/KpiGrid.tsx',
-  'src/features/reports/components/TemplateViews.tsx',
-  'src/features/reports/model/failure.ts',
-  'src/features/reports/model/templates.ts',
-  // PR 12: Soporte.
-  'src/modules/support/pages/SupportPage.tsx',
-  'src/modules/support/pages/TicketDetailPage.tsx',
-  'src/modules/support/components/TicketRow.tsx',
-  'src/modules/support/components/TicketTable.tsx',
-  'src/modules/support/components/TicketTimeline.tsx',
-  'src/modules/support/components/SearchBar.tsx',
-  'src/modules/support/components/FilterDropdown.tsx',
-  'src/modules/support/constants.ts',
-  'src/modules/support/utils.ts',
-  // PR 12: Perfil y Configuración.
-  'src/features/profile/pages/ProfilePage.tsx',
-  'src/features/profile/components/ProfileForm.tsx',
-  'src/features/profile/components/ProfileAvatar.tsx',
-  'src/features/settings/pages/SettingsPage.tsx',
-];
+export const MIGRATED_FILES = sourceFiles(join(ROOT, 'src'))
+  .map((path) => relative(ROOT, path).split(sep).join('/'))
+  .sort();
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
 const WORDS = [
@@ -351,7 +214,7 @@ export function checkFiles(files) {
 }
 
 function main(args) {
-  const files = args.includes('--all') ? sourceFiles(join(ROOT, 'src')) : args.length ? args : MIGRATED_FILES;
+  const files = args.length && !args.includes('--all') ? args : MIGRATED_FILES;
   const issues = checkFiles(files);
   for (const issue of issues) {
     console.log(`${issue.file}:${issue.line}  «${issue.word}» en "${issue.text}"`);

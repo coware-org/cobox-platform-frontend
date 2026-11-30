@@ -19,7 +19,7 @@ export function ClientRegistrationPage() {
   }, []);
 
   if (isLoading) {
-    return <p role="status" className="text-center text-sm text-slate-500">Verificando tu cuenta...</p>;
+    return <p role="status" className="text-center text-sm text-text-muted">Verificando tu cuenta...</p>;
   }
 
   if (!isAuthenticated || !user?.sub) return <Navigate to="/auth/login" replace />;
@@ -27,8 +27,8 @@ export function ClientRegistrationPage() {
   if (registered) {
     return (
       <section role="status" className="space-y-4 text-center">
-        <h1 className="text-2xl font-bold text-slate-950">Gracias por registrarte como cliente</h1>
-        <p className="text-sm text-slate-600">Tu perfil de cliente está listo.</p>
+        <h1 className="text-2xl font-bold text-text">Gracias por registrarte como cliente</h1>
+        <p className="text-sm text-text-muted">Tu perfil de cliente está listo.</p>
         <Button
           type="button"
           onClick={() => logout({ logoutParams: { returnTo: `${window.location.origin}/auth/login` } })}
@@ -59,8 +59,8 @@ export function ClientRegistrationPage() {
   return (
     <section className="space-y-6">
       <div className="text-center">
-        <h1 className="text-2xl font-bold text-slate-950">Completa tu registro de cliente</h1>
-        <p className="mt-2 text-sm text-slate-500">Usaremos el correo autenticado con Auth0 para crear o actualizar tu perfil.</p>
+        <h1 className="text-2xl font-bold text-text">Completa tu registro de cliente</h1>
+        <p className="mt-2 text-sm text-text-muted">Usaremos el correo autenticado con Auth0 para crear o actualizar tu perfil.</p>
       </div>
       <ProfileForm
         key={profile.auth0Subject}

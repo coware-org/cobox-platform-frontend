@@ -51,7 +51,7 @@ export type SubmitRouteAssignmentResult = {
 const stepLabels: Record<RouteAssignmentStep, string> = {
   MARK_ORDER_READY: 'marcar la orden como lista para despacho',
   ADD_ORDER: 'agregar la orden a la ruta',
-  ASSIGN_VEHICLE: 'asignar el vehiculo',
+  ASSIGN_VEHICLE: 'asignar el vehículo',
   ASSIGN_DRIVER: 'asignar el conductor',
   START_ROUTE: 'iniciar la ruta',
 };
@@ -213,7 +213,7 @@ export function useAssignRoutePlan() {
           return { outcome: 'PARTIAL', appliedOrderIds: applied, warnings, failure: null, plan };
         }
 
-        toast({ title: `Asignacion guardada en ${routeLabel}.`, type: 'success' });
+        toast({ title: `Asignación guardada en ${routeLabel}.`, type: 'success' });
         return { outcome: 'SUCCEEDED', appliedOrderIds: applied, warnings: [], failure: null, plan };
       } finally {
         inFlight.current = false;

@@ -14,6 +14,7 @@ const { ReportHeader } = await vite.ssrLoadModule('/src/features/reports/compone
 const { ReportsPage } = await vite.ssrLoadModule('/src/features/reports/pages/ReportsPage.tsx');
 const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 const { KpiGrid } = await vite.ssrLoadModule('/src/features/reports/components/KpiGrid.tsx');
+const { ReportPdfPanel } = await vite.ssrLoadModule('/src/features/reports/components/ReportPdfPanel.tsx');
 
 const run = (id, status, extra = {}) => ({
   id: String(id), template: 'WEEKLY_OPERATIONS', title: 'Operación semanal', periodStart: '2026-11-16',
@@ -103,4 +104,17 @@ test('Reportes: lista vacía y con datos', async () => {
   const html = await renderReports([run(7, 'COMPLETED')]);
   assert.match(html, /href="\/reports\/7"/);
   assert.match(html, /Vigente/);
+});
+
+test('un PDF fallido no muestra el error técnico del renderer, sino qué hacer', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(['report-document', '42'], {
+    status: 'FAILED', requestedAt: '2026-11-30T12:00:00Z', renderedAt: null, renderMs: null, sizeBytes: null, sha256: null,
+    attempts: 3, lastError: 'Error al guardar o renderizar el PDF: S3Exception: Access Denied (Service: S3, Status Code: 403)',
+  });
+  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ReportPdfPanel, { runId: '42' })));
+  assert.match(html, /No se pudo generar el PDF\. Pulsa Reintentar; si persiste, crea un ticket en Soporte\./);
+  assert.match(html, /Reintentar<\/button>/);
+  assert.doesNotMatch(html, /S3|Exception|renderizar/);
+  client.clear();
 });

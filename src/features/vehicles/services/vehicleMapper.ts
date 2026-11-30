@@ -1,3 +1,4 @@
+import { formatNumber } from '../../../lib/format.ts';
 import type { BackendVehicleResource, Vehicle } from '../types/index.ts';
 
 const statusByLegacyValue = {
@@ -27,5 +28,5 @@ export function toVehicle(resource: BackendVehicleResource): Vehicle {
 }
 
 export function formatVehicleCapacity(value: number | null): string {
-  return value === null ? '—' : `${value.toLocaleString('es-PE')} kg`;
+  return value === null ? '—' : `${formatNumber(value)} kg`;
 }

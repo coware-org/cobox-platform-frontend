@@ -16,8 +16,6 @@ import { notApplicable, notMeasured, value, type Measured } from '../../../lib/m
 import { explainDimensional, reasonExplanations, reasonLabels } from './dimensionalExplanations.ts';
 import type { DetectedLabel, EvidenceAnalysisDetailView, ReasonCode } from '../types/index.ts';
 
-// Measured<T> se movio a lib/measured (ux-foundations R5.3); se reexporta sin cambiar la API.
-export { measuredText, notApplicable, notMeasured, value, type Measured } from '../../../lib/measured.ts';
 
 /** Vista desde la que se mira el analisis: decide encabezado y enfasis (02b §5). */
 export type AiAnalysisContext = 'alert' | 'evidence' | 'incident';

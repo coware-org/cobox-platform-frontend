@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { COLOR_TOKENS } from '@/lib/tokens';
 import { MonthlyServiceView, NarrativePanel, ReportHeader, SystemAiView, WeeklyOperationsView } from '../components';
 import { PrintModeContext } from '../components/printMode';
 import { PRINT_DATA_GLOBAL, PRINT_READY_GLOBAL, readPrintDocument } from '../model/printDocument';
@@ -32,19 +33,19 @@ export function PrintReportPage() {
 
   useEffect(() => {
     // El fondo de la app es gris: en el PDF la pagina entera debe ser blanca.
-    document.documentElement.style.background = '#ffffff';
-    document.body.style.background = '#ffffff';
+    document.documentElement.style.background = COLOR_TOKENS.surface;
+    document.body.style.background = COLOR_TOKENS.surface;
     return printDocument ? signalReadyWhenPainted() : undefined;
   }, [printDocument]);
 
   if (!printDocument) {
-    return <main className="p-8 text-sm text-slate-500">Sin datos de reporte.</main>;
+    return <main className="p-8 text-sm text-text-muted">Sin datos de reporte.</main>;
   }
 
   const { detail, driverNames } = printDocument;
   return (
     <PrintModeContext.Provider value={true}>
-      <main className="report-print w-full space-y-6 bg-white py-2 text-slate-950">
+      <main className="report-print w-full space-y-6 bg-surface py-2 text-text">
         <ReportHeader run={detail.run} version={{ isCurrent: true, newerRunId: null }} />
         <NarrativePanel narrative={detail.narrative} pending={false} />
         {detail.run.template === 'WEEKLY_OPERATIONS' ? (

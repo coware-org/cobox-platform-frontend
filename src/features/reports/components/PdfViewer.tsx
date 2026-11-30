@@ -68,11 +68,11 @@ export function PdfViewer({ bytes }: { bytes: ArrayBuffer }) {
     };
   }, [pdf, page, zoom]);
 
-  if (error) return <p className="text-sm text-[#DC2626]">{error}</p>;
+  if (error) return <p className="text-sm text-status-critical-fg">{error}</p>;
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
         <Button variant="secondary" className="h-8 px-2" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Página anterior">
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -80,7 +80,7 @@ export function PdfViewer({ bytes }: { bytes: ArrayBuffer }) {
         <Button variant="secondary" className="h-8 px-2" disabled={!pdf || page >= pdf.numPages} onClick={() => setPage((p) => p + 1)} aria-label="Página siguiente">
           <ChevronRight className="h-4 w-4" />
         </Button>
-        <span className="mx-2 h-5 w-px bg-slate-200" />
+        <span className="mx-2 h-5 w-px bg-border" />
         <Button variant="secondary" className="h-8 px-2" disabled={zoom <= MIN_ZOOM} onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - 0.25))} aria-label="Alejar">
           <ZoomOut className="h-4 w-4" />
         </Button>
@@ -89,8 +89,8 @@ export function PdfViewer({ bytes }: { bytes: ArrayBuffer }) {
           <ZoomIn className="h-4 w-4" />
         </Button>
       </div>
-      <div className="overflow-auto rounded-lg border border-slate-200 bg-slate-100 p-4">
-        <canvas ref={canvasRef} className="mx-auto block bg-white shadow" aria-label="Página del PDF" />
+      <div className="overflow-auto rounded-lg border border-border bg-surface-muted p-4">
+        <canvas ref={canvasRef} className="mx-auto block bg-surface shadow" aria-label="Página del PDF" />
       </div>
     </div>
   );

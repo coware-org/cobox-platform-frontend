@@ -52,27 +52,27 @@ export function CreateTicketModal({ open, onClose }: CreateTicketModalProps) {
   return (
     <Dialog open={open} title="Nuevo ticket" onClose={handleClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <label className="block space-y-1 text-sm font-medium text-slate-700">
+        <label className="block space-y-1 text-sm font-medium text-text-muted">
           Título
           <Input aria-label="Título" placeholder="Ej: Error al iniciar sesión" {...register('title')} />
-          {errors.title ? <p className="text-xs font-medium text-[#EF4444]">{errors.title.message}</p> : null}
+          {errors.title ? <p className="text-xs font-medium text-status-critical-fg">{errors.title.message}</p> : null}
         </label>
 
-        <label className="block space-y-1 text-sm font-medium text-slate-700">
+        <label className="block space-y-1 text-sm font-medium text-text-muted">
           Descripción
           <textarea
             {...register('description')}
             placeholder="Describe el problema con detalle..."
             rows={4}
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#DFF6F1]"
+            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-subtle"
           />
           {errors.description ? (
-            <p className="text-xs font-medium text-[#EF4444]">{errors.description.message}</p>
+            <p className="text-xs font-medium text-status-critical-fg">{errors.description.message}</p>
           ) : null}
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block space-y-1 text-sm font-medium text-slate-700">
+          <label className="block space-y-1 text-sm font-medium text-text-muted">
             Categoría
             <Select aria-label="Categoría" {...register('category')}>
               {categoryOptions.map((opt) => (
@@ -83,7 +83,7 @@ export function CreateTicketModal({ open, onClose }: CreateTicketModalProps) {
             </Select>
           </label>
 
-          <label className="block space-y-1 text-sm font-medium text-slate-700">
+          <label className="block space-y-1 text-sm font-medium text-text-muted">
             Prioridad
             <Select aria-label="Prioridad" {...register('priority')}>
               {priorityOptions.map((opt) => (

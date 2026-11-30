@@ -20,11 +20,9 @@ const { queryView } = await vite.ssrLoadModule('/src/lib/queryView.ts');
 const { ToastProvider, ToastViewport } = await vite.ssrLoadModule('/src/components/ui/toast.tsx');
 const { toastDuration, TOAST_MIN_MS, TOAST_MAX_MS } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 const { ApiErrorState } = await vite.ssrLoadModule('/src/components/ui/api-error-state.tsx');
-const shared = await vite.ssrLoadModule('/src/components/shared/ApiErrorState.tsx');
 const { AxiosError } = await import('axios');
 const { measuredFrom } = await vite.ssrLoadModule('/src/lib/queryView.ts');
 const { MIGRATED_FILES } = await import('../scripts/check-copy.mjs');
-const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 const { Dialog } = await vite.ssrLoadModule('/src/components/ui/dialog.tsx');
 const { Drawer, DrawerSection } = await vite.ssrLoadModule('/src/components/ui/drawer.tsx');
@@ -33,7 +31,7 @@ const { Input } = await vite.ssrLoadModule('/src/components/ui/input.tsx');
 const { Select } = await vite.ssrLoadModule('/src/components/ui/select.tsx');
 const { ConfirmDialog } = await vite.ssrLoadModule('/src/components/ui/confirm-dialog.tsx');
 const { validateConfirmNote } = await vite.ssrLoadModule('/src/components/ui/confirm-note.ts');
-const { DetailList, DetailField } = await vite.ssrLoadModule('/src/components/ui/detail-list.tsx');
+const { DetailList } = await vite.ssrLoadModule('/src/components/ui/detail-list.tsx');
 const { DataTable } = await vite.ssrLoadModule('/src/components/ui/data-table.tsx');
 const { pageSummary } = await vite.ssrLoadModule('/src/components/ui/data-table-layout.ts');
 
@@ -62,7 +60,6 @@ const PRIMITIVE_FILES = [
   'src/components/ui/confirm-dialog.tsx',
   'src/components/ui/confirm-note.ts',
   'src/components/ui/detail-list.tsx',
-  'src/components/common/DetailDrawer.tsx',
   // PR 4: tabla.
   'src/components/ui/data-table.tsx',
   'src/components/ui/data-table-layout.ts',
@@ -137,12 +134,6 @@ test('PageHeader: un solo h1 de un tamaño, descripción, meta y acciones (R6.1)
 
   const bare = render(PageHeader, { title: 'Reportes' });
   assert.doesNotMatch(bare, /<p|<button/);
-});
-
-test('common/PageHeader reexporta el de ui con la misma API', () => {
-  assert.equal(common.PageHeader, PageHeader);
-  const html = render(common.PageHeader, { title: 'Configuración', description: 'Preferencias de la cuenta.' });
-  assert.match(html, /<h1[^>]*>Configuración<\/h1>/);
 });
 
 const kpi = (props) => render(KpiCard, { id: 'open-incidents', title: 'Incidentes abiertos', icon: Truck, ...props });
@@ -267,14 +258,6 @@ test('EmptyState compacto: una línea para widgets', () => {
   assert.match(html, /^<div data-empty="unavailable" class="flex flex-wrap/);
   assert.match(html, /HTTP 503/);
   assert.match(html, /Reintentar/);
-});
-
-test('common/EmptyState sigue aceptando solo título y descripción, como "sin datos"', () => {
-  const html = render(common.EmptyState, { title: 'No hay reportes', description: 'Genera uno.' });
-  assert.match(html, /data-empty="no-data"/);
-  assert.match(html, /No hay reportes/);
-  assert.match(html, /Genera uno\./);
-  assert.match(render(common.EmptyState, { variant: 'filtered' }), /data-empty="filtered"/);
 });
 
 const NOW = Date.UTC(2026, 10, 30, 15, 0, 0);
@@ -446,10 +429,8 @@ test('ApiErrorState: qué no se cargó y qué hacer, sin texto para desarrollado
   assert.match(withError, /El servicio no está disponible en este momento/);
   assert.doesNotMatch(withError, /<button/);
 
-  const legacyDefaults = render(shared.ApiErrorState, {});
-  assert.equal(shared.ApiErrorState, ApiErrorState);
-  assert.match(legacyDefaults, /No se pudo cargar la información/);
-  assert.match(render(shared.ApiErrorState, { title: 'Sin acceso', message: 'Solo para gestión.' }), /Sin acceso[\s\S]*Solo para gestión\./);
+  assert.match(render(ApiErrorState, {}), /No se pudo cargar la información/);
+  assert.match(render(ApiErrorState, { title: 'Sin acceso', message: 'Solo para gestión.' }), /Sin acceso[\s\S]*Solo para gestión\./);
 });
 
 test('DataBoundary con un error HTTP explica el motivo con apiErrorMessage', () => {
@@ -610,17 +591,6 @@ test('Drawer: anchos sm, md y lg y pie fijo', () => {
   assert.match(html, /<div class="border-t border-border bg-surface p-5"><button type="button">Resolver<\/button><\/div>/);
 });
 
-test('common/DetailDrawer reexporta el Drawer: abierto por defecto y con el ancho antiguo como clase', () => {
-  const html = render(common.DetailDrawer, { title: 'Detalle de evidencia', onClose: () => {}, width: 'md:w-[36rem]' }, 'contenido');
-  assert.match(html, /role="dialog" aria-modal="true"/);
-  assertLabelledBy(html, 'Detalle de evidencia');
-  assert.match(html, /md:w-\[36rem\]/);
-  assert.doesNotMatch(html, /md:w-\[32rem\]/);
-  assert.match(render(common.DetailDrawer, { title: 'Ruta 7', onClose: () => {}, width: 'lg' }, 'x'), /md:w-\[48rem\]/);
-  assert.equal(render(common.DetailDrawer, { title: 'Ruta 7', onClose: () => {}, open: false }, 'x'), '');
-  assert.equal(common.DetailSection, DrawerSection);
-});
-
 test('DrawerSection: título de sección con tokens, descripción y acciones', () => {
   const html = render(DrawerSection, { title: 'Contexto', description: 'Ruta y conductor', actions: createElement('a', { href: '#x' }, 'Ver') }, 'cuerpo');
   assert.match(html, /^<section/);
@@ -762,14 +732,6 @@ test('DetailList: un <dl> con un div por par dt + dd, sin pares ocultos (R8.6)',
   assert.doesNotMatch(html, /Resuelto/);
   assert.doesNotMatch(render(DetailList, { items: [{ label: 'Placa', value: 'ABC-123' }] }), /grid-cols-2/);
   assert.equal(render(DetailList, { items: [{ label: 'Resuelto', value: '—', hidden: true }] }), '');
-});
-
-test('DetailField y su reexport en common pintan un par válido, no un <p> suelto', () => {
-  assert.equal(common.DetailField, DetailField);
-  const html = render(common.DetailField, { label: 'Origen' }, 'Alerta de IA');
-  assertValidDefinitionList(html);
-  assert.match(html, /<dt[^>]*>Origen<\/dt><dd[^>]*>Alerta de IA<\/dd>/);
-  assert.doesNotMatch(html, /<p/);
 });
 
 // R14.4 y R14.5 — Un detalle de pantalla con las primitivas del PR 3: panel, pares, formulario y

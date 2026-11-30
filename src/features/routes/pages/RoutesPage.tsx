@@ -11,7 +11,7 @@ import { useUsersDirectory } from '@/lib/domain/useEntityName';
 import { mapView, queryView } from '@/lib/queryView';
 import { isFleetId, text, useUrlDetail, useUrlState } from '@/lib/urlState';
 import { cn } from '@/utils';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage } from '@/lib/errors';
 import { CreateRouteDialog, RouteAssignmentDialog, RouteCard, RouteDrawer } from '../components';
 import {
   useAddDeliveredOrderToRoute,

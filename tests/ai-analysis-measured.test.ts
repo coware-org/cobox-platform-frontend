@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toAiEvidenceAnalysisView } from '../src/features/evidence-analyses/services/evidenceMappers.ts';
-import { measuredText, sharedNotApplicableReason, toAiAnalysisView } from '../src/features/evidence-analyses/services/aiAnalysis.ts';
+import { sharedNotApplicableReason, toAiAnalysisView } from '../src/features/evidence-analyses/services/aiAnalysis.ts';
+import { measuredText } from '../src/lib/measured.ts';
 
 const evidenceId = '3f9c1d84-2b7a-4c5e-9a10-6d2f8b41c0e7';
 const view = (resource: Record<string, unknown>) => toAiAnalysisView(toAiEvidenceAnalysisView({ clientEvidenceId: evidenceId, ...resource }));

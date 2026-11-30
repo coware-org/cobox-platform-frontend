@@ -57,14 +57,14 @@ export function CompleteOrderDialog({
   return (
     <Dialog open={open} title="Finalizar y Entregar Orden" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && <p className="text-sm font-medium text-[#DC2626]">{error}</p>}
+        {error && <p className="text-sm font-medium text-status-critical-fg">{error}</p>}
         
         <div>
-          <label className="block text-sm font-medium text-slate-700">Ruta Asociada</label>
+          <label className="block text-sm font-medium text-text-muted">Ruta Asociada</label>
           <select
             value={routeId}
             onChange={(e) => setRouteId(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+            className="mt-1 block w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-brand focus:outline-none"
           >
             <option value="">Seleccione una ruta</option>
             {routes.map((r) => (
@@ -76,7 +76,7 @@ export function CompleteOrderDialog({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Nombre de quien recibe</label>
+          <label className="block text-sm font-medium text-text-muted">Nombre de quien recibe</label>
           <Input aria-label="Nombre de quien recibe"
             value={receiverName}
             onChange={(e) => setReceiverName(e.target.value)}
@@ -86,7 +86,7 @@ export function CompleteOrderDialog({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Evidencia (Foto URL) *</label>
+          <label className="block text-sm font-medium text-text-muted">Evidencia (Foto URL) *</label>
           <Input aria-label="Evidencia (Foto URL)"
             value={photoUrl}
             onChange={(e) => setPhotoUrl(e.target.value)}
@@ -96,7 +96,7 @@ export function CompleteOrderDialog({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Datos de Firma</label>
+          <label className="block text-sm font-medium text-text-muted">Datos de Firma</label>
           <Input aria-label="Datos de Firma"
             value={signatureData}
             onChange={(e) => setSignatureData(e.target.value)}
@@ -105,7 +105,7 @@ export function CompleteOrderDialog({
           />
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+        <div className="flex justify-end gap-3 pt-4 border-t border-border">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>

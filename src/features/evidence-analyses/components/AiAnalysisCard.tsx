@@ -2,16 +2,15 @@ import type { ReactNode } from 'react';
 import { Info, ServerCrash } from 'lucide-react';
 import { StatusBadge } from '@/components/ui';
 import { cn } from '@/utils';
+import { measuredText, type Measured } from '@/lib/measured';
 import { formatApiDateTime } from '@/utils/dates';
 import { alertMessageText, alertTypeLabel } from '@/utils/smartvisionLabels';
 import {
   formatPercent01,
   formatPercent100,
-  measuredText,
   sharedNotApplicableReason,
   toAiAnalysisView,
   type AiAnalysisContext,
-  type Measured,
   type Tone,
 } from '../services/aiAnalysis';
 import type { EvidenceAnalysisDetailView } from '../types';

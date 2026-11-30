@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import { Button, Skeleton } from '@/components/ui';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage } from '@/lib/errors';
 import type { AiAnalysisContext } from '../services/aiAnalysis';
 import type { EvidenceAnalysisDetailView } from '../types';
 import { AiAnalysisCard, type AiAnalysisCardAlert } from './AiAnalysisCard';

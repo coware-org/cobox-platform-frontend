@@ -35,8 +35,12 @@ test('// copy-ok silencia un falso positivo en su línea', () => {
   assert.deepEqual(words("const code = 'analisis'; // copy-ok: valor de la API"), []);
 });
 
-test('mientras dure la migración solo se revisan los archivos migrados, que no tienen avisos', () => {
+test('con el cierre se revisa todo src/, que no tiene avisos (R3.5)', () => {
   assert.ok(Array.isArray(MIGRATED_FILES));
+  // Antes fuera de la lista: el diálogo de asignación de rutas y la página de registro de conductor.
+  assert.ok(MIGRATED_FILES.includes('src/features/routes/components/RouteAssignmentDialog.tsx'));
+  assert.ok(MIGRATED_FILES.includes('src/features/drivers/pages/DriverRegistrationPage.tsx'));
+  assert.ok(MIGRATED_FILES.every((file) => !file.endsWith('.d.ts')));
   for (const file of MIGRATED_FILES) {
     assert.match(file, /^src\/.+\.tsx?$/);
     assert.ok(existsSync(fileURLToPath(new URL(`../${file}`, import.meta.url))), `${file} existe`);

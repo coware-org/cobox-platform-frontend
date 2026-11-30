@@ -19,7 +19,7 @@ export function DriverRegistrationPage() {
   }, []);
 
   if (isLoading) {
-    return <p role="status" className="text-center text-sm text-slate-500">Verificando tu cuenta...</p>;
+    return <p role="status" className="text-center text-sm text-text-muted">Verificando tu cuenta...</p>;
   }
 
   if (!isAuthenticated) return <Navigate to="/auth/login" replace />;
@@ -27,8 +27,8 @@ export function DriverRegistrationPage() {
   if (registered) {
     return (
       <section role="status" className="space-y-4 text-center">
-        <h1 className="text-2xl font-bold text-slate-950">Gracias por registrarte como conductor</h1>
-        <p className="text-sm text-slate-600">Tu registro está listo. Para trabajar, accede desde la app móvil de CoBox.</p>
+        <h1 className="text-2xl font-bold text-text">Gracias por registrarte como conductor</h1>
+        <p className="text-sm text-text-muted">Tu registro está listo. Para trabajar, accede desde la app móvil de CoBox.</p>
         <Button
           type="button"
           onClick={() => logout({ logoutParams: { returnTo: `${window.location.origin}/auth/login` } })}
@@ -42,8 +42,8 @@ export function DriverRegistrationPage() {
   if (!roles.includes('ROLE_DRIVER')) {
     return (
       <section className="space-y-4 text-center">
-        <h1 className="text-2xl font-bold text-slate-950">No se pudo habilitar el registro</h1>
-        <p role="alert" className="text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-text">No se pudo habilitar el registro</h1>
+        <p role="alert" className="text-sm text-text-muted">
           Auth0 no habilitó el rol de conductor en tu cuenta. No se envió ningún registro al backend.
           Cierra sesión e inténtalo después de que se corrija la configuración.
         </p>
@@ -82,14 +82,14 @@ export function DriverRegistrationPage() {
   return (
     <section className="space-y-6">
       <div className="text-center">
-        <h1 className="text-2xl font-bold text-slate-950">Completa tu registro de conductor</h1>
-        <p className="mt-2 text-sm text-slate-500">Usaremos el correo autenticado con Auth0 para crear tu cuenta de conductor.</p>
+        <h1 className="text-2xl font-bold text-text">Completa tu registro de conductor</h1>
+        <p className="mt-2 text-sm text-text-muted">Usaremos el correo autenticado con Auth0 para crear tu cuenta de conductor.</p>
       </div>
       <Card className="space-y-4 p-5">
-        <p className="text-sm text-slate-600"><span className="font-medium">Correo de Auth0:</span> {email || 'No disponible'}</p>
+        <p className="text-sm text-text-muted"><span className="font-medium">Correo de Auth0:</span> {email || 'No disponible'}</p>
         <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
           <div className="space-y-1">
-            <label htmlFor="driver-licenceNumber" className="block text-sm font-medium text-slate-700">Número de licencia</label>
+            <label htmlFor="driver-licenceNumber" className="block text-sm font-medium text-text-muted">Número de licencia</label>
             <Input
               id="driver-licenceNumber"
               value={licenceNumber}
@@ -98,7 +98,7 @@ export function DriverRegistrationPage() {
               required
             />
           </div>
-          {error ? <p role="alert" className="text-sm text-[#EF4444]">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-status-critical-fg">{error}</p> : null}
           <Button type="submit" className="w-full" disabled={createDriver.isPending}>
             {createDriver.isPending ? 'Registrando...' : 'Completar registro'}
           </Button>

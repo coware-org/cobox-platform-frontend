@@ -17,7 +17,7 @@ import { formatDateTime, formatWeight } from '@/lib/format';
 import { mapView, measuredFrom, queryView } from '@/lib/queryView';
 import { enumValue, int, isFleetId, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
 import { parseApiDate } from '@/utils/dates';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage } from '@/lib/errors';
 import { CompleteOrderDialog, OrderDrawer, OrderFormDialog } from '../components';
 import {
   useClients, useCreateOrder, useMarkOrderCompleted, useMarkOrderInTransit, useMarkOrderReady, useOrders,

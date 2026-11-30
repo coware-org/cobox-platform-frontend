@@ -39,21 +39,21 @@ export function DriverTable({ rows, names }: { rows: DriverRow[]; names: Map<str
 
   if (rows.length === 0) {
     return (
-      <Card className="p-4 text-sm text-slate-500">Ningun conductor tuvo actividad esta semana.</Card>
+      <Card className="p-4 text-sm text-text-muted">Ningun conductor tuvo actividad esta semana.</Card>
     );
   }
 
   return (
     <Card className="overflow-x-auto p-0 print:overflow-visible">
       <table className={print ? 'w-full table-fixed text-[10px] leading-tight' : 'w-full min-w-[760px] text-sm'}>
-        <thead className={print ? 'bg-slate-50 text-left text-[10px] text-slate-500' : 'bg-slate-50 text-left text-xs uppercase text-slate-500'}>
+        <thead className={print ? 'bg-canvas text-left text-[10px] text-text-muted' : 'bg-canvas text-left text-xs uppercase text-text-muted'}>
           <tr>
             {COLUMNS.map((column) => (
               <th key={column.key} className={print ? (column.key === 'name' ? 'w-[22%] break-words px-2 py-2 align-bottom font-medium' : 'break-words px-1.5 py-2 align-bottom font-medium') : 'px-4 py-3 font-medium'}>
                 {print ? (column.printLabel ?? column.label) : (
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-text"
                     onClick={() => setSort((current) => ({ key: column.key, desc: current.key === column.key ? !current.desc : true }))}
                   >
                     {column.label}
@@ -64,12 +64,12 @@ export function DriverTable({ rows, names }: { rows: DriverRow[]; names: Map<str
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-border">
           {sorted.map((row) => (
             <tr key={row.driverId}>
-              <td className={print ? 'break-words px-2 py-2 font-medium text-slate-950' : 'px-4 py-3 font-medium text-slate-950'}>{driverLabel(row.driverId, names)}</td>
+              <td className={print ? 'break-words px-2 py-2 font-medium text-text' : 'px-4 py-3 font-medium text-text'}>{driverLabel(row.driverId, names)}</td>
               {COLUMNS.slice(1).map((column) => (
-                <td key={column.key} className={print ? 'px-1.5 py-2 text-slate-700' : 'px-4 py-3 text-slate-700'}>
+                <td key={column.key} className={print ? 'px-1.5 py-2 text-text-muted' : 'px-4 py-3 text-text-muted'}>
                   {formatValue(row[column.key as keyof DriverRow] as number | null, column.pct ? 'pct' : 'count')}
                 </td>
               ))}

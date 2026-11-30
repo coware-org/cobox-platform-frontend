@@ -8,10 +8,10 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-[#0F766E] text-white hover:bg-[#0b5f59]',
-  secondary: 'border border-[#E2E8F0] bg-white text-slate-900 hover:bg-slate-50',
-  ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-950',
-  // #EF4444 sobre blanco da 3,8:1 (axe color-contrast): el texto del tono crítico pasa AA.
+  primary: 'bg-brand text-surface hover:bg-brand-hover',
+  secondary: 'border border-border bg-surface text-text hover:bg-canvas',
+  ghost: 'text-text-muted hover:bg-surface-muted hover:text-text',
+  // El rojo anterior daba 3,8:1 sobre blanco (axe color-contrast): el texto del tono crítico pasa AA.
   danger: 'text-status-critical-fg hover:bg-status-critical-bg',
 };
 

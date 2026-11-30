@@ -1,13 +1,12 @@
 import type { ReportUnit } from '../types/index.ts';
 import type { Delta } from './delta.ts';
 import { formatApiDateTime } from '../../../utils/dates.ts';
+import { formatNumber } from '../../../lib/format.ts';
 
 export const NOT_AVAILABLE = 'No disponible';
 
-const LOCALE = 'es-PE';
-
 function number(value: number, decimals: number): string {
-  return value.toLocaleString(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return formatNumber(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 export function formatValue(value: number | null | undefined, unit: ReportUnit): string {

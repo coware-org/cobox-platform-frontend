@@ -28,8 +28,8 @@ export function RoleGuard({ require: required, fallback = 'forbidden', children 
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#F8FAFC]">
-        <p className="text-sm text-slate-500">Cargando...</p>
+      <div className="flex h-screen items-center justify-center bg-canvas">
+        <p className="text-sm text-text-muted">Cargando...</p>
       </div>
     );
   }
@@ -43,17 +43,17 @@ export function RoleGuard({ require: required, fallback = 'forbidden', children 
     if (fallback === 'login') return <Navigate to="/auth/login" replace />;
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6">
+      <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
         <Card className="w-full max-w-md p-6 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-[#EF4444]">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-status-critical-bg text-status-critical-fg">
             <ShieldAlert className="h-5 w-5" />
           </div>
-          <h2 className="mt-4 font-semibold text-slate-950">403 · No tienes permisos para esta sección</h2>
-          <p className="mt-2 text-sm text-[#64748B]">Tu cuenta no tiene acceso a esta sección. Si crees que es un error, pide a un gestor que revise tus roles.</p>
+          <h2 className="mt-4 font-semibold text-text">403 · No tienes permisos para esta sección</h2>
+          <p className="mt-2 text-sm text-text-muted">Tu cuenta no tiene acceso a esta sección. Si crees que es un error, pide a un gestor que revise tus roles.</p>
           {/* /dashboard exige ROLE_MANAGER: volver ahi reproduciria este mismo 403
               sin barra lateral. Un conductor vuelve a su panel; el resto cierra sesion. */}
           {roles.includes('ROLE_DRIVER') ? (
-            <Link to="/driver" className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0b5f59]">
+            <Link to="/driver" className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-surface transition-colors hover:bg-brand-hover">
               Ver cómo acceder como conductor
             </Link>
           ) : (

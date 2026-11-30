@@ -64,12 +64,12 @@ export function OrderFormDialog({
     <Dialog open={open} title="Crear Orden de Entrega" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {validationError && (
-          <p className="rounded-lg bg-red-50 p-3 text-sm font-medium text-[#DC2626]">{validationError}</p>
+          <p className="rounded-lg bg-status-critical-bg p-3 text-sm font-medium text-status-critical-fg">{validationError}</p>
         )}
 
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <div className="min-w-0">
-            <label htmlFor="order-client" className="block text-sm font-medium text-slate-700">Cliente</label>
+            <label htmlFor="order-client" className="block text-sm font-medium text-text-muted">Cliente</label>
             <Select
               id="order-client"
               value={clientId}
@@ -89,13 +89,13 @@ export function OrderFormDialog({
             </Select>
             {isClientsError ? (
               <div className="mt-1 flex items-center gap-2">
-                <p role="alert" className="text-sm text-[#DC2626]">No se pudo cargar la lista de clientes.</p>
+                <p role="alert" className="text-sm text-status-critical-fg">No se pudo cargar la lista de clientes.</p>
                 <Button type="button" variant="ghost" onClick={onRetryClients}>Reintentar</Button>
               </div>
             ) : null}
           </div>
           <div className="min-w-0">
-            <label className="block text-sm font-medium text-slate-700">Peso (Kg)</label>
+            <label className="block text-sm font-medium text-text-muted">Peso (Kg)</label>
             <Input aria-label="Peso (Kg)"
               type="number"
               step="0.01"
@@ -109,7 +109,7 @@ export function OrderFormDialog({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Dirección</label>
+          <label className="block text-sm font-medium text-text-muted">Dirección</label>
           <Input aria-label="Dirección"
             value={addressLine}
             onChange={(e) => setAddressLine(e.target.value)}
@@ -121,7 +121,7 @@ export function OrderFormDialog({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium text-slate-700">Ciudad</label>
+            <label className="block text-sm font-medium text-text-muted">Ciudad</label>
             <Input aria-label="Ciudad"
               value={city}
               onChange={(e) => setCity(e.target.value)}
@@ -131,7 +131,7 @@ export function OrderFormDialog({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700">País</label>
+            <label className="block text-sm font-medium text-text-muted">País</label>
             <Input aria-label="País"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
@@ -141,7 +141,7 @@ export function OrderFormDialog({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700">Código Postal</label>
+            <label className="block text-sm font-medium text-text-muted">Código Postal</label>
             <Input aria-label="Código Postal"
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
@@ -154,7 +154,7 @@ export function OrderFormDialog({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium text-slate-700">Latitud de Referencia</label>
+            <label className="block text-sm font-medium text-text-muted">Latitud de Referencia</label>
             <Input aria-label="Latitud de Referencia"
               type="number"
               step="any"
@@ -166,7 +166,7 @@ export function OrderFormDialog({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700">Longitud de Referencia</label>
+            <label className="block text-sm font-medium text-text-muted">Longitud de Referencia</label>
             <Input aria-label="Longitud de Referencia"
               type="number"
               step="any"
@@ -180,7 +180,7 @@ export function OrderFormDialog({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Notas / Descripción</label>
+          <label className="block text-sm font-medium text-text-muted">Notas / Descripción</label>
           <Input aria-label="Notas / Descripción"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -189,7 +189,7 @@ export function OrderFormDialog({
           />
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+        <div className="flex justify-end gap-3 pt-4 border-t border-border">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>

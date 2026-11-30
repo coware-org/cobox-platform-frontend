@@ -1,5 +1,6 @@
 import type { EvidenceAnalysis, EvidenceAnalysisFilters } from '../types/index.ts';
 import type { AnalysisInsights, InsightFinding, InsightSeverity, InsightsRequest } from '../types/insights.ts';
+import { formatNumber } from '../../../lib/format.ts';
 import { parseApiDate } from '../../../utils/dates.ts';
 
 /** Mismo tope que valida report-service. */
@@ -111,4 +112,4 @@ export const sortFindings = (findings: InsightFinding[]): InsightFinding[] =>
   [...findings].sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
 
 export const formatRate = (rate: number | null): string =>
-  rate == null ? '-' : `${(rate * 100).toLocaleString('es-PE', { maximumFractionDigits: 1 })}%`;
+  rate == null ? '-' : `${formatNumber(rate * 100, { maximumFractionDigits: 1 })}%`;
