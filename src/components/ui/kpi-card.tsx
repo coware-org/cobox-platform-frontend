@@ -10,7 +10,7 @@ import { FOCUS_RING, TONE_CLASSES, TONE_ICON } from './tone';
 export type KpiDelta = { value: number; label: string; good: 'up' | 'down' };
 
 export type KpiCardProps = {
-  /** `data-kpi`, para los tests de paridad con los datos. */
+  /** `data-kpi`, para los tests de paridad con los datos (con la cifra en `data-value`). */
   id: string;
   /** Dos líneas como máximo, sin `truncate`, con el texto completo en `title` (U19). */
   title: string;
@@ -101,6 +101,8 @@ function KpiBody({ value, format, tone, detail, delta }: Pick<KpiCardProps, 'val
 export function KpiCard({ id, title, value, format = defaultFormat, tone, detail, delta, href, icon: Icon }: KpiCardProps) {
   const state = value === 'loading' ? 'loading' : value.kind;
   const toneName = value !== 'loading' && value.kind === 'value' ? (typeof tone === 'function' ? tone(value.value) : tone) : undefined;
+  /** La cifra medida para la paridad del DOM (attention-dashboard R10.3); vacío si no hay dato. */
+  const dataValue = value !== 'loading' && value.kind === 'value' ? String(value.value) : '';
   const className = cn(
     'block min-w-0 rounded-lg border bg-surface p-4',
     state === 'not_measured' ? TONE_CLASSES.unavailable.border : 'border-border',
@@ -120,13 +122,13 @@ export function KpiCard({ id, title, value, format = defaultFormat, tone, detail
   );
   if (href) {
     return (
-      <Link to={href} data-kpi={id} data-state={state} aria-busy={state === 'loading' || undefined} className={className}>
+      <Link to={href} data-kpi={id} data-state={state} data-value={dataValue} aria-busy={state === 'loading' || undefined} className={className}>
         {content}
       </Link>
     );
   }
   return (
-    <div data-kpi={id} data-state={state} aria-busy={state === 'loading' || undefined} className={className}>
+    <div data-kpi={id} data-state={state} data-value={dataValue} aria-busy={state === 'loading' || undefined} className={className}>
       {content}
     </div>
   );

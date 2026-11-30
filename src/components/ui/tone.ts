@@ -15,6 +15,8 @@ export type ToneClasses = {
   border: string;
   /** Barra izquierda de 4 px de un KPI con umbral. */
   bar: string;
+  /** Relleno de un segmento de barra (`StatusBreakdown`). */
+  fill: string;
 };
 
 export const TONE_CLASSES: Record<Tone, ToneClasses> = {
@@ -23,36 +25,42 @@ export const TONE_CLASSES: Record<Tone, ToneClasses> = {
     bg: 'bg-status-critical-bg',
     border: 'border-status-critical-border',
     bar: 'border-l-4 border-l-status-critical-fill',
+    fill: 'bg-status-critical-fill',
   },
   warning: {
     fg: 'text-status-warning-fg',
     bg: 'bg-status-warning-bg',
     border: 'border-status-warning-border',
     bar: 'border-l-4 border-l-status-warning-fill',
+    fill: 'bg-status-warning-fill',
   },
   info: {
     fg: 'text-status-info-fg',
     bg: 'bg-status-info-bg',
     border: 'border-status-info-border',
     bar: 'border-l-4 border-l-status-info-fill',
+    fill: 'bg-status-info-fill',
   },
   ok: {
     fg: 'text-status-ok-fg',
     bg: 'bg-status-ok-bg',
     border: 'border-status-ok-border',
     bar: 'border-l-4 border-l-status-ok-fill',
+    fill: 'bg-status-ok-fill',
   },
   neutral: {
     fg: 'text-status-neutral-fg',
     bg: 'bg-status-neutral-bg',
     border: 'border-status-neutral-border',
     bar: 'border-l-4 border-l-status-neutral-fill',
+    fill: 'bg-status-neutral-fill',
   },
   unavailable: {
     fg: 'text-status-unavailable-fg',
     bg: 'bg-status-unavailable-bg',
     border: 'border-dashed border-status-unavailable-border',
     bar: 'border-l-4 border-dashed border-l-status-unavailable-fill',
+    fill: 'bg-status-unavailable-fill',
   },
 };
 
