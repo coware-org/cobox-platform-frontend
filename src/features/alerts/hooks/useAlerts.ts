@@ -3,6 +3,7 @@ import { incidentsKeys } from '@/features/incidents/hooks';
 import { alertsService } from '../services/alertsService';
 import type {
   AlertStatus,
+  ReopenAlertPayload,
   ResolveAlertPayload,
 } from '../types';
 
@@ -73,6 +74,21 @@ export function useResolveAlert() {
       alertId: string;
       payload: ResolveAlertPayload;
     }) => alertsService.resolveAlert(alertId, payload),
+    onSettled: (_result, _error, { alertId }) => refreshAlert(alertId),
+  });
+}
+
+export function useReopenAlert() {
+  const refreshAlert = useAlertMutationCache();
+
+  return useMutation({
+    mutationFn: ({
+      alertId,
+      payload,
+    }: {
+      alertId: string;
+      payload: ReopenAlertPayload;
+    }) => alertsService.reopenAlert(alertId, payload),
     onSettled: (_result, _error, { alertId }) => refreshAlert(alertId),
   });
 }

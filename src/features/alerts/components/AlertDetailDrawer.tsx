@@ -7,6 +7,7 @@ import {
   History,
   Inbox,
   Plus,
+  RotateCcw,
 } from 'lucide-react';
 import {
   DetailDrawer,
@@ -25,16 +26,18 @@ import type { DegradedSection } from '@/types';
 import { apiErrorMessage } from '@/utils/apiError';
 import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
-import { createIncidentAction, resolvedByLabel } from '../services/alertDetailState';
+import { alertActions, createIncidentAction, resolvedByLabel } from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
   useAlertDetail,
   useCreateIncidentFromAlert,
+  useReopenAlert,
   useResolveAlert,
 } from '../hooks';
 import { AlertSeverityBadge } from './AlertSeverityBadge';
 import { AlertStatusBadge } from './AlertStatusBadge';
 import { CreateIncidentFromAlertDialog } from './CreateIncidentFromAlertDialog';
+import { ReopenAlertDialog } from './ReopenAlertDialog';
 import { ResolveAlertDialog } from './ResolveAlertDialog';
 
 type AlertDetailDrawerProps = {
@@ -69,6 +72,7 @@ export function AlertDetailDrawer({
 }: AlertDetailDrawerProps) {
   const [isResolveOpen, setIsResolveOpen] = useState(false);
   const [isCreateIncidentOpen, setIsCreateIncidentOpen] = useState(false);
+  const [isReopenOpen, setIsReopenOpen] = useState(false);
 
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -86,11 +90,13 @@ export function AlertDetailDrawer({
 
   const acknowledgeMutation = useAcknowledgeAlert();
   const resolveMutation = useResolveAlert();
+  const reopenMutation = useReopenAlert();
   const createIncidentMutation = useCreateIncidentFromAlert();
 
   const isMutating =
     acknowledgeMutation.isPending ||
     resolveMutation.isPending ||
+    reopenMutation.isPending ||
     createIncidentMutation.isPending;
 
   const isAlertMissing = isAxiosError(detailQuery.error) && detailQuery.error.response?.status === 404;
@@ -128,6 +134,19 @@ export function AlertDetailDrawer({
     }
   };
 
+  const handleReopen = async (notes: string) => {
+    try {
+      await reopenMutation.mutateAsync({ alertId, payload: { notes } });
+      setIsReopenOpen(false);
+      toast({ title: 'Alerta reabierta', type: 'success' });
+    } catch (error) {
+      toast({
+        title: apiErrorMessage(error, 'Error al reabrir la alerta'),
+        type: 'error',
+      });
+    }
+  };
+
   const handleCreateIncident = async () => {
     if (linkedIncidentId) {
       setIsCreateIncidentOpen(false);
@@ -154,8 +173,7 @@ export function AlertDetailDrawer({
   };
 
   const hasIncident = Boolean(linkedIncidentId);
-  const canAcknowledge = alert?.status === 'OPEN';
-  const canResolve = alert?.status !== 'RESOLVED';
+  const { canAcknowledge, canResolve, canReopen } = alertActions(alert?.status);
   const incidentAction = createIncidentAction(alert?.status, hasIncident);
   const message = alert ? alertMessageText(alert.messageCode, alert.messageParams, alert.message) : null;
   const resolvedBy = resolvedByLabel(detail?.resolvedBy);
@@ -184,15 +202,27 @@ export function AlertDetailDrawer({
                 >
                   {acknowledgeMutation.isPending ? 'Reconociendo...' : 'Reconocer'}
                 </Button>
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  disabled={!canResolve || isMutating}
-                  onClick={() => setIsResolveOpen(true)}
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  Resolver
-                </Button>
+                {canReopen ? (
+                  <Button
+                    variant="secondary"
+                    className="w-full"
+                    disabled={isMutating}
+                    onClick={() => setIsReopenOpen(true)}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Reabrir
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    className="w-full"
+                    disabled={!canResolve || isMutating}
+                    onClick={() => setIsResolveOpen(true)}
+                  >
+                    <CheckCheck className="h-4 w-4" />
+                    Resolver
+                  </Button>
+                )}
                 <Button
                   className="w-full"
                   disabled={incidentAction.disabled || isMutating}
@@ -422,6 +452,13 @@ export function AlertDetailDrawer({
         isSubmitting={resolveMutation.isPending}
         onClose={() => setIsResolveOpen(false)}
         onSubmit={handleResolve}
+      />
+
+      <ReopenAlertDialog
+        open={isReopenOpen}
+        isSubmitting={reopenMutation.isPending}
+        onClose={() => setIsReopenOpen(false)}
+        onSubmit={handleReopen}
       />
 
       <CreateIncidentFromAlertDialog

@@ -69,6 +69,10 @@ export type ResolveAlertPayload = {
   resolutionNotes: string;
 };
 
+export type ReopenAlertPayload = {
+  notes: string;
+};
+
 export type CreateIncidentFromAlertResult = {
   incidentId: string;
   incidentUuid: string;

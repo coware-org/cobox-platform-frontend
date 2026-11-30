@@ -82,3 +82,30 @@ test('una alerta cerrada por su incidente lo dice', () => {
   }));
   assert.match(html, /Cerrada por el incidente 9a4e1f72/);
 });
+
+test('reabrir envia la nota a ai-validation', async () => {
+  const calls = [];
+  await withAdapter(async (config) => {
+    calls.push({ method: config.method, url: config.url, data: JSON.parse(config.data) });
+    return { config, status: 200, statusText: 'OK', headers: {}, data: { ...fixtures.alertDetail.alert, status: 'OPEN', reopenNotes: 'El conductor envio otra foto' } };
+  }, () => alertsService.reopenAlert(alertId, { notes: 'El conductor envio otra foto' }));
+  assert.deepEqual(calls, [{ method: 'patch', url: `/api/v1/ai-validation/alerts/${alertId}/reopen`, data: { notes: 'El conductor envio otra foto' } }]);
+});
+
+test('una alerta resuelta muestra Reabrir y oculta Resolver', () => {
+  const resolved = render(toAlertDetail({ ...fixtures.alertDetail, alert: { ...fixtures.alertDetail.alert, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z' } }));
+  const reopen = resolved.match(/<button[^>]*>(?:(?!<\/button>).)*Reabrir(?:(?!<\/button>).)*<\/button>/)?.[0] ?? '';
+  assert.ok(reopen, 'hay boton Reabrir');
+  assert.doesNotMatch(reopen, /disabled=""/);
+  assert.doesNotMatch(resolved, />Resolver</);
+
+  const open = render(toAlertDetail(fixtures.alertDetail));
+  assert.match(open, /Resolver/);
+  assert.doesNotMatch(open, /Reabrir/);
+});
+
+test('una alerta reabierta muestra cuando y por que', () => {
+  const html = render(toAlertDetail({ ...fixtures.alertDetail, alert: { ...fixtures.alertDetail.alert, status: 'OPEN', reopenedAt: '2026-10-05T17:00:00Z', reopenNotes: 'El conductor envio otra foto' } }));
+  assert.match(html, /Reabierta el/);
+  assert.match(html, /El conductor envio otra foto/);
+});

@@ -36,3 +36,30 @@ export function createIncidentAction(
   }
   return { label: 'Crear incidente', disabled: false, reason: null };
 }
+
+/** Misma regla que `ResolveAlertResource` y `ReopenAlertResource` en ai-validation (R8.5). */
+export const ALERT_NOTE_MIN = 5;
+export const ALERT_NOTE_MAX = 2000;
+
+export type AlertNoteValidation = { ok: true; notes: string } | { ok: false; error: string };
+
+export function validateAlertNote(notes: string): AlertNoteValidation {
+  const trimmed = notes.trim();
+  if (!trimmed) return { ok: false, error: 'La nota es obligatoria.' };
+  if (trimmed.length < ALERT_NOTE_MIN) {
+    return { ok: false, error: `La nota debe tener al menos ${ALERT_NOTE_MIN} caracteres.` };
+  }
+  if (trimmed.length > ALERT_NOTE_MAX) {
+    return { ok: false, error: `La nota no puede exceder ${ALERT_NOTE_MAX} caracteres.` };
+  }
+  return { ok: true, notes: trimmed };
+}
+
+/** Acciones que el estado de la alerta admite: RESOLVED solo puede reabrirse (R8.2). */
+export function alertActions(status: AlertStatus | null | undefined) {
+  return {
+    canAcknowledge: status === 'OPEN',
+    canResolve: status === 'OPEN' || status === 'ACKNOWLEDGED',
+    canReopen: status === 'RESOLVED',
+  };
+}

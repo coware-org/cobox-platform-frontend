@@ -6,6 +6,7 @@ import type {
   AlertStatus,
   AlertsSummary,
   CreateIncidentFromAlertResult,
+  ReopenAlertPayload,
   ResolveAlertPayload,
 } from '../types';
 
@@ -61,6 +62,16 @@ export const alertsService = {
     );
     const resource = unwrapResource(data, ['value', 'data', 'alert', 'resource']);
     return toAlert(resource ?? { alertId, status: 'RESOLVED' });
+  },
+
+  /** RESOLVED vuelve a OPEN con una nota obligatoria (R8.2). 409 si la alerta no esta resuelta. */
+  async reopenAlert(alertId: string, payload: ReopenAlertPayload): Promise<Alert> {
+    const { data } = await fleetApi.patch<unknown>(
+      `/api/v1/ai-validation/alerts/${alertId}/reopen`,
+      { notes: payload.notes },
+    );
+    const resource = unwrapResource(data, ['value', 'data', 'alert', 'resource']);
+    return toAlert(resource ?? { alertId, status: 'OPEN' });
   },
 
   async createIncidentFromAlert(
