@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives` y PR 3 en `feat/ux-dialogs-forms`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms` y PR 4 en `feat/ux-table-url-alerts`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -53,10 +53,10 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
 - [x] 21. Ampliar `tests/ux-primitives-ui.test.mjs` y confirmar que los tests de teclado del fix siguen en verde (R14.5).
 
 ## PR 4 — Tabla, URL y primera pantalla: Alertas IA (`feat(smartvision)`)
-- [ ] 22. `DataTable` sobre `@tanstack/react-table`: orden, prioridad por container query, cabecera fija, fila abrible con el teclado, paginación única y conservación de filas en el refetch, con sus tests SSR (R7.1, R7.2, R7.4).
-- [ ] 23. `useUrlState`, sus códecs y `useUrlDetail`, con `tests/ux-url-state.test.ts` (R10.1–R10.3).
-- [ ] 24. Fixture SSR de SmartVision sin red, con 503 y con datos, **antes** de migrar (R5.5).
-- [ ] 25. Migrar la bandeja:
+- [x] 22. `DataTable` sobre `@tanstack/react-table`: orden, prioridad por container query, cabecera fija, fila abrible con el teclado, paginación única y conservación de filas en el refetch, con sus tests SSR (R7.1, R7.2, R7.4).
+- [x] 23. `useUrlState`, sus códecs y `useUrlDetail`, con `tests/ux-url-state.test.ts` (R10.1–R10.3).
+- [x] 24. Fixture SSR de SmartVision sin red, con 503 y con datos, **antes** de migrar (R5.5).
+- [x] 25. Migrar la bandeja:
   - `PageHeader`, `KpiGrid` y `StatusBadge`;
   - `DataTable` con orden por severidad y antigüedad;
   - por defecto, "Abiertas";
@@ -65,12 +65,14 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - el detalle en `Drawer` con un título humano.
 
   Borra `StatsCard`, `AlertSeverityBadge`, `AlertStatusBadge` y el skeleton de refetch (U08, U09, U21, U30; R10.4).
-- [ ] 26. `AiAnalysisCard` en el contexto de alerta:
+- [x] 26. `AiAnalysisCard` en el contexto de alerta:
   - los "No aplica" repetidos se agrupan;
   - sin "Proveedor (obsoleto)";
   - el UUID solo en "Detalles técnicos";
   - el texto de confirmación de "Crear incidente" (U11, U33; R3.3, R3.6).
-- [ ] 27. Grep de hex, paleta y copy de la página, axe, y responsive a 1024, 1280 y 1440, anotados en el PR (R13.4).
+- [x] 27. Grep de hex, paleta y copy de la página, axe, y responsive a 1024, 1280 y 1440, anotados en el PR (R13.4).
+  - `tests/ux-smartvision-closing.test.mjs`: grep de hex y paleta, copy y ancho de las columnas por prioridad.
+  - En Chrome sobre el fixture: sin scroll horizontal a 1024, 1280, 1440 y 1920 px; Lighthouse Accesibilidad 100 (con y sin el panel). axe-core 4.10.2 sobre el preview queda para la descripción del PR.
 
 ## PR 5 — Navegación y entidades (`feat(ui)`)
 - [ ] 28. `navGroups` en `config/navigation.ts`, `Sidebar` con grupos, `aria-current` y marca no cromática, y `DashboardLayout` con `minmax(0,1fr)` y `min-w-0`. Los nombres según [D4] (R12.1–R12.5).
