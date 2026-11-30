@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Truck } from 'lucide-react';
 import { vite } from './helpers/vite.mjs';
 
 const { DashboardPage, DashboardSkeleton } = await vite.ssrLoadModule('/src/features/dashboard/pages/DashboardPage.tsx');
-const { DashboardKpiCard } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardKpiCard.tsx');
+const { KpiCard } = await vite.ssrLoadModule('/src/components/ui/kpi-card.tsx');
+const { notMeasured, value } = await vite.ssrLoadModule('/src/lib/measured.ts');
 const { DashboardStatusBadge } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusBadge.tsx');
 const { DashboardStatusChart } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusChart.tsx');
 
@@ -25,13 +27,18 @@ const dashboard = (overrides = {}) => ({
 function renderPage(data) {
   const client = new QueryClient();
   client.setQueryData(['dashboard', 'operations'], data);
-  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(DashboardPage)));
+  const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/dashboard'] },
+    createElement(QueryClientProvider, { client }, createElement(DashboardPage))));
   client.clear();
   return html;
 }
 
 const count = (html, pattern) => html.match(new RegExp(pattern, 'g'))?.length ?? 0;
-const kpi = (props) => renderToStaticMarkup(createElement(DashboardKpiCard, { title: 'Mantenimiento', detail: 'Trabajos abiertos', icon: Truck, ...props }));
+// El dashboard pinta sus KPI con la primitiva `KpiCard`: el null del BFF llega como `not_measured`.
+const kpi = ({ value: count, unavailableReason }) => renderToStaticMarkup(createElement(KpiCard, {
+  id: 'open-maintenance', title: 'Mantenimiento', detail: 'Trabajos abiertos', icon: Truck,
+  value: count === null ? notMeasured(unavailableReason) : value(count),
+}));
 
 test('un KPI null se pinta como "—" y "No disponible" con el motivo; un 0 es un 0 normal', () => {
   const unavailable = kpi({ value: null, unavailableReason: 'maintenance-service esta caido' });
@@ -107,7 +114,7 @@ test('HIGH y CRITICAL se distinguen por color, texto e icono; CANCELLED es neutr
 
 test('el skeleton tiene la misma geometria que el dashboard: 7 KPIs y 5 graficas', () => {
   const html = renderToStaticMarkup(createElement(DashboardSkeleton));
-  assert.match(html, /xl:grid-cols-7/);
+  assert.match(html, /grid-cols-\[repeat\(auto-fit,/);
   assert.equal(count(html, 'h-32'), 7);
   assert.equal(count(html, 'h-72'), 5);
 });

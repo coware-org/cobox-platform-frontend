@@ -1,13 +1,15 @@
 import { AlertCircle, ClipboardList, RefreshCw, Route, Truck, UserX, Users, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Button, Card, Skeleton } from '@/components/ui';
+import { Button, Card, KpiCard, KpiGrid, Skeleton } from '@/components/ui';
 import { ApiErrorState } from '@/components/shared';
+import { formatNumber } from '@/lib/format';
+import { notMeasured, value, type Measured } from '@/lib/measured';
+import type { Tone } from '@/lib/tokens';
 import { cn } from '@/utils';
 import {
   DashboardDegradedNotice,
   DashboardEmptyState,
-  DashboardKpiCard,
   DashboardStatusBadge,
   DashboardStatusChart,
   DashboardUnavailableState,
@@ -16,7 +18,7 @@ import {
 } from '../components';
 import { useDashboardOperations } from '../hooks';
 import type { IncidentSummary, MaintenanceOrderSummary, OrderSummary, RouteSummary } from '../types';
-import { dashboardKpis } from '../utils/dashboardKpis';
+import { MISSING_COUNT_REASON, dashboardKpis, type DashboardKpiKey, type DashboardKpis } from '../utils/dashboardKpis';
 import { formatCurrency, formatDateTime, formatWeight } from '../utils/formatters';
 import { STATUS_ORDER } from '../utils/statusChart';
 
@@ -30,6 +32,71 @@ const SEVERITY_COLORS: Record<string, string> = {
 
 const OPEN_MAINTENANCE_EMPTY = 'No hay trabajos de mantenimiento abiertos.';
 
+/**
+ * Ancho mínimo de cada KPI: 4 + 3 a 1280 y a 1440 px, y los 7 en una fila a 1920. Con 11 rem
+ * quedaban 5 + 2 y 6 + 1; ningún título se recorta en ningún caso (U19).
+ */
+const KPI_MIN_WIDTH = '13.25rem';
+
+/** Lo que falta hacer: con 0, "Nada pendiente". */
+const pendingTone = (n: number): Tone => (n > 0 ? 'warning' : 'ok');
+
+/** Un conteo del BFF como `Measured`: null es desconocido, con su motivo; nunca 0 (R5.3). */
+function measuredKpi(kpis: DashboardKpis, key: DashboardKpiKey): Measured<number> {
+  const count = kpis[key];
+  return count === null ? notMeasured(kpis.reasons[key] ?? MISSING_COUNT_REASON) : value(count);
+}
+
+const totalOf = (count: number | null, noun: string) => `${count === null ? '—' : formatNumber(count)} ${noun}`;
+
+/** Cada KPI enlaza a su lista, filtrada cuando la lista tiene ese filtro (R6.2, R10). */
+function KpiRow({ kpis }: { kpis: DashboardKpis }) {
+  return (
+    <KpiGrid minItemWidth={KPI_MIN_WIDTH}>
+      <KpiCard id="vehicles" title="Vehículos" value={measuredKpi(kpis, 'totalVehicles')} detail="Unidades registradas" icon={Truck} href="/vehicles" />
+      <KpiCard id="drivers" title="Conductores" value={measuredKpi(kpis, 'totalDrivers')} detail="Conductores registrados" icon={Users} href="/drivers" />
+      <KpiCard
+        id="active-routes"
+        title="Rutas activas"
+        value={measuredKpi(kpis, 'activeRoutes')}
+        tone="info"
+        detail={totalOf(kpis.totalRoutes, 'rutas en total')}
+        icon={Route}
+        href="/routes?status=IN_PROGRESS"
+      />
+      {/* Rutas todavía no filtra "sin asignar": enlaza a la lista completa. */}
+      <KpiCard
+        id="unassigned-routes"
+        title="Rutas sin asignar"
+        value={measuredKpi(kpis, 'unassignedRoutes')}
+        tone={pendingTone}
+        detail="Sin conductor o sin vehículo"
+        icon={UserX}
+        href="/routes"
+      />
+      <KpiCard id="orders" title="Órdenes" value={measuredKpi(kpis, 'totalOrders')} detail="Órdenes registradas" icon={ClipboardList} href="/orders" />
+      {/* Incidentes abre por defecto los activos: abiertos, escalados y en curso. */}
+      <KpiCard
+        id="open-incidents"
+        title="Incidentes abiertos"
+        value={measuredKpi(kpis, 'openIncidents')}
+        tone={pendingTone}
+        detail={totalOf(kpis.totalIncidents, 'incidentes en total')}
+        icon={AlertCircle}
+        href="/incidents"
+      />
+      <KpiCard
+        id="open-maintenance"
+        title="Mantenimiento abierto"
+        value={measuredKpi(kpis, 'openMaintenance')}
+        detail="Trabajos abiertos, programados o en curso"
+        icon={Wrench}
+        href="/maintenance"
+      />
+    </KpiGrid>
+  );
+}
+
 /** Misma geometria que el dashboard cargado: 7 KPIs y 5 graficas. */
 export function DashboardSkeleton() {
   return (
@@ -41,11 +108,11 @@ export function DashboardSkeleton() {
         </div>
         <Skeleton className="h-10 w-32" />
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-7">
+      <KpiGrid minItemWidth={KPI_MIN_WIDTH}>
         {Array.from({ length: 7 }).map((_, index) => (
           <Skeleton key={index} className="h-32" />
         ))}
-      </div>
+      </KpiGrid>
       <div className="grid gap-4 xl:grid-cols-2">
         {Array.from({ length: 5 }).map((_, index) => (
           <Skeleton key={index} className="h-72" />
@@ -246,15 +313,7 @@ export function DashboardPage() {
 
       <DashboardDegradedNotice sections={kpis.unavailableSections} />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-7">
-        <DashboardKpiCard title="Vehiculos" value={kpis.totalVehicles} unavailableReason={reasons.totalVehicles} detail="Unidades registradas" icon={Truck} tone="teal" />
-        <DashboardKpiCard title="Conductores" value={kpis.totalDrivers} unavailableReason={reasons.totalDrivers} detail="Conductores registrados" icon={Users} tone="blue" />
-        <DashboardKpiCard title="Rutas activas" value={kpis.activeRoutes} unavailableReason={reasons.activeRoutes} detail={`${kpis.totalRoutes ?? '—'} rutas totales`} icon={Route} tone="blue" />
-        <DashboardKpiCard title="Rutas sin asignar" value={kpis.unassignedRoutes} unavailableReason={reasons.unassignedRoutes} detail="Sin conductor o sin vehiculo" icon={UserX} tone="amber" />
-        <DashboardKpiCard title="Ordenes" value={kpis.totalOrders} unavailableReason={reasons.totalOrders} detail="Ordenes agregadas" icon={ClipboardList} tone="teal" />
-        <DashboardKpiCard title="Incidentes" value={kpis.openIncidents} unavailableReason={reasons.openIncidents} detail={`${kpis.totalIncidents ?? '—'} incidentes totales`} icon={AlertCircle} tone="red" />
-        <DashboardKpiCard title="Mantenimiento" value={kpis.openMaintenance} unavailableReason={reasons.openMaintenance} detail="Trabajos abiertos" icon={Wrench} tone="amber" />
-      </div>
+      <KpiRow kpis={kpis} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <DashboardStatusChart title="Vehiculos por estado" data={data.fleet.vehiclesByStatus} order={STATUS_ORDER.vehicles} unavailableReason={sections.fleet} emptyMessage="No hay vehiculos registrados." />
