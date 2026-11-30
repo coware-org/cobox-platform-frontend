@@ -138,6 +138,30 @@ export const MIGRATED_FILES = [
   'src/features/dashboard/model/targets.ts',
   // attention-dashboard W1: barra segmentada.
   'src/components/ui/status-breakdown.tsx',
+  // PR 12: Reportes.
+  'src/features/reports/pages/ReportsPage.tsx',
+  'src/features/reports/pages/ReportRunPage.tsx',
+  'src/features/reports/components/ReportHeader.tsx',
+  'src/features/reports/components/ReportRunsTable.tsx',
+  'src/features/reports/components/KpiGrid.tsx',
+  'src/features/reports/components/TemplateViews.tsx',
+  'src/features/reports/model/failure.ts',
+  'src/features/reports/model/templates.ts',
+  // PR 12: Soporte.
+  'src/modules/support/pages/SupportPage.tsx',
+  'src/modules/support/pages/TicketDetailPage.tsx',
+  'src/modules/support/components/TicketRow.tsx',
+  'src/modules/support/components/TicketTable.tsx',
+  'src/modules/support/components/TicketTimeline.tsx',
+  'src/modules/support/components/SearchBar.tsx',
+  'src/modules/support/components/FilterDropdown.tsx',
+  'src/modules/support/constants.ts',
+  'src/modules/support/utils.ts',
+  // PR 12: Perfil y Configuración.
+  'src/features/profile/pages/ProfilePage.tsx',
+  'src/features/profile/components/ProfileForm.tsx',
+  'src/features/profile/components/ProfileAvatar.tsx',
+  'src/features/settings/pages/SettingsPage.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

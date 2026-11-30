@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page`, PR 7 en `feat/ux-evidence-page` PR 10 en `feat/ux-orders-routes` y PR 11 en `feat/ux-dashboard-primitives`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page`, PR 7 en `feat/ux-evidence-page` PR 10 en `feat/ux-orders-routes`, PR 11 en `feat/ux-dashboard-primitives` y PR 12 en `feat/ux-reports-support-profile`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -178,13 +178,25 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - Enter en una ruta abre el `Drawer`; "Ver salud del vehículo" añade `vehicleId`; Escape vuelve a la ruta y otro Escape a la lista, con el foco en la fila. Solo se piden `dashboard/operations`, `routes/{id}/overview` y `vehicles/{id}/health`.
 
 ## PR 12 — Reportes, Soporte, Perfil y Configuración (`feat(reports)`, `feat(support)`, `feat(settings)`)
-- [ ] 51. Reportes:
+- [x] 51. Reportes:
   - `RunStatusBadge` pasa a `StatusBadge`, porque hoy revienta con un estado desconocido;
   - `KpiGrid` se reescribe sobre `KpiCard`;
   - los errores sin "gold" (U24, copy).
-- [ ] 52. Soporte: `StatisticCard` y sus 3 badges pasan a las primitivas, el verde propio pasa al primario de marca y las fechas a `lib/format`.
-- [ ] 53. Perfil y Configuración: `PageHeader`, `FormField` y `DataBoundary`, conservando la lógica de perfil que deje el fix.
-- [ ] 54. Grep, axe y responsive.
+  - El estado sale de `report.run` ("En preparación", "Listo", "Fallido"); un valor nuevo es "Desconocido (X)".
+  - `KpiGrid` (rejilla `auto-fit` de 12 rem): un valor nulo es "No disponible" con motivo, la variación conserva su formato ("+3 (+25.00 %) vs semana anterior") y la ayuda es texto visible, también en el PDF.
+  - `model/failure.ts` traduce cada `failureReason` de `ReportGenerator` a qué pasó y qué hacer (esperar a mañana, elegir otro periodo, crear un ticket en Soporte); un motivo nuevo con jerga sale genérico. `tests/ux-reports-failure.test.ts`.
+  - Lista y run con `queryView` + `DataBoundary`: sin red o con 503, "No pudimos cargar los reportes" con Reintentar, nunca "Todavía no hay reportes". El sondeo del run no pinta la barra de refresco. `lib/format`, tokens y tildes; sin "Datos al —". Generar, ver el PDF y el resumen con IA no cambian. `tests/ux-reports-ui.test.mjs`.
+- [x] 52. Soporte: `StatisticCard` y sus 3 badges pasan a las primitivas, el verde propio pasa al primario de marca y las fechas a `lib/format`.
+  - Estado, prioridad y categoría con `StatusBadge` ("En curso", "Crítica"); la categoría entra al mapa como dominio neutral `ticket.category` (como el tipo de OT). El avance del ticket ya no imprime el código crudo.
+  - Cuatro `KpiCard` con `measuredFrom`: sin red o con 503, "No disponible", nunca 0. Lista y detalle con `DataBoundary`, sin `VITE_SUPPORT_API_URL` ni "microservicio". `PageHeader`, `DetailList`, sentence case. `tests/ux-support-ui.test.mjs`.
+  - La tabla se muestra desde 1280 px; por debajo, las tarjetas (a 1024 px la tabla no cabía junto al menú).
+- [x] 53. Perfil y Configuración: `PageHeader`, `FormField` y `DataBoundary`, conservando la lógica de perfil que deje el fix.
+  - La identidad de Auth0 sigue visible; el perfil de iam pasa por `DataBoundary`: 404 invita a crearlo, error sin datos con Reintentar, sin red "Sin conexión" y una relectura fallida deja el formulario a la vista pero bloqueado. Configuración sigue guardando solo Nombres y Apellidos.
+  - Sin el `px-4 md:px-8` propio que desalineaba la cabecera. Los tests de perfil y del alta de cliente buscan los campos por su etiqueta.
+- [x] 54. Grep, axe y responsive.
+  - `tests/ux-reports-support-profile-closing.test.mjs`: paleta, copy, lo retirado no vuelve, "gold" solo en el traductor y las primitivas de Perfil y Configuración.
+  - Chromium headless sobre fixtures SSR con axe-core 4.10.2 (lista de reportes con datos, vacía y 503; run listo y fallido; Soporte con datos y 503; detalle de ticket; Perfil con y sin perfil; Configuración con y sin perfil): 0 infracciones. Lo único que salió, "Eliminar" en rojo #EF4444 (3,8:1), se corrigió en la variante `danger` de `Button`.
+  - Sin desborde horizontal a 1024, 1280, 1440 y 1920 px. Para eso la tabla de reportes baja a 40 rem y la de tickets espera a 1280 px.
 
 ## PR 13 — Cierre (`refactor(ui)` + `docs`)
 - [ ] 55. Activar `check-copy` sobre todo `src/`, más los greps globales: hex y paleta cruda fuera de `styles/` y `lib/tokens.ts`; `toLocaleString(` fuera de `lib/format.ts`; un solo badge de estado y un solo KPI (R1.5, R2.5, R3.5, R4.5, R6.4).
