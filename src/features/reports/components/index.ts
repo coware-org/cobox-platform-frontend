@@ -9,3 +9,4 @@ export * from './ReportRunsTable';
 export * from './GenerateReportDialog';
 export * from './PdfViewer';
 export * from './ReportPdfPanel';
+export * from './NarrativePanel';
