@@ -8,6 +8,7 @@ import {
   date,
   decodeUrlState,
   encodeUrlState,
+  enumGroup,
   enumList,
   enumValue,
   int,
@@ -128,4 +129,22 @@ test('cerrar vuelve atrás si se abrió desde la lista; si llegó por un enlace,
     assert.ok(closed.kind !== 'back');
     assert.equal(closed.params.toString(), 'status=all', 'conserva el filtro');
   }
+});
+
+test('enumGroup: un valor o un grupo con nombre, que en la URL es la lista de sus miembros', () => {
+  const codec = enumGroup(['all', 'OPEN', 'SCHEDULED', 'IN_PROGRESS', 'pending'], {
+    default: 'all',
+    group: 'pending',
+    members: ['OPEN', 'SCHEDULED', 'IN_PROGRESS'],
+  });
+  assert.equal(codec.parse('OPEN'), 'OPEN');
+  assert.equal(codec.parse('IN_PROGRESS, OPEN,SCHEDULED'), 'pending', 'en cualquier orden');
+  assert.equal(codec.parse('pending'), 'pending');
+  assert.equal(codec.parse('OPEN,SCHEDULED'), undefined, 'un subconjunto no es el grupo');
+  assert.equal(codec.parse('OPEN,SCHEDULED,IN_PROGRESS,CLOSED'), undefined);
+  assert.equal(codec.parse('ARCHIVED'), undefined);
+  assert.equal(codec.serialize('pending'), 'OPEN,SCHEDULED,IN_PROGRESS');
+  assert.equal(codec.serialize('OPEN'), 'OPEN');
+  const next = encodeUrlState({ status: codec }, new URLSearchParams(), { status: 'pending' });
+  assert.equal(next.toString(), 'status=OPEN%2CSCHEDULED%2CIN_PROGRESS');
 });

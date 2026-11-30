@@ -4,7 +4,7 @@
  */
 import { statusSpec, type StatusDomain } from '../../../lib/domain/statuses.ts';
 import { formatDistance, formatNumber } from '../../../lib/format.ts';
-import { sort, type Codec, type SortItem } from '../../../lib/urlState.ts';
+import { enumGroup, sort, type Codec, type SortItem } from '../../../lib/urlState.ts';
 import type {
   MaintenanceOrder,
   MaintenanceOrderStatus,
@@ -41,25 +41,8 @@ export type WorkOrderPriorityFilter = (typeof PRIORITY_FILTERS)[number];
 /** Los filtros que solo llegan por enlace: el `<select>` los ofrece solo mientras están puestos. */
 export const LINK_ONLY_FILTERS: readonly string[] = ['pending', 'urgent'];
 
-/**
- * Un valor de la lista o un grupo de valores. En la URL el grupo se escribe como la lista de sus
- * miembros (`?status=OPEN,SCHEDULED,IN_PROGRESS`), que es como lo enlaza el dashboard de atención
- * (attention-dashboard R9), y se lee en cualquier orden.
- */
-function groupedEnum<V extends string>(values: readonly V[], options: { default: V; group: V; members: readonly string[] }): Codec<V> {
-  const isGroup = (raw: string) => {
-    const items = new Set(raw.split(',').map((item) => item.trim()));
-    return items.size === options.members.length && options.members.every((member) => items.has(member));
-  };
-  return {
-    defaultValue: options.default,
-    parse: (raw) => (isGroup(raw) ? options.group : (values as readonly string[]).includes(raw) ? (raw as V) : undefined),
-    serialize: (value) => (value === options.group ? options.members.join(',') : value),
-  };
-}
-
-export const WORK_ORDER_STATUS_PARAM = groupedEnum(STATUS_FILTERS, { default: 'all', group: 'pending', members: PENDING_STATUSES });
-export const WORK_ORDER_PRIORITY_PARAM = groupedEnum(PRIORITY_FILTERS, { default: 'all', group: 'urgent', members: URGENT_PRIORITIES });
+export const WORK_ORDER_STATUS_PARAM = enumGroup(STATUS_FILTERS, { default: 'all', group: 'pending', members: PENDING_STATUSES });
+export const WORK_ORDER_PRIORITY_PARAM = enumGroup(PRIORITY_FILTERS, { default: 'all', group: 'urgent', members: URGENT_PRIORITIES });
 
 const workOrderSort = sort(['id', 'status', 'priority'], { default: 'status:desc,priority:desc' });
 

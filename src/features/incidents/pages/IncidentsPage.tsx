@@ -32,7 +32,7 @@ import {
   filterIncidents,
   hasExtraFilters,
   incidentCounts,
-  incidentStatusFilter,
+  INCIDENT_STATUS_PARAM,
   INCIDENT_SEVERITIES,
   RESPONSIBLE_FILTERS,
   STATUS_FILTERS,
@@ -47,7 +47,7 @@ const PAGE_SIZES = [10, 20, 50] as const;
  * incidente abierto va aparte, en `?incidentId=` (`useUrlDetail`).
  */
 const INCIDENTS_URL = {
-  status: incidentStatusFilter(),
+  status: INCIDENT_STATUS_PARAM,
   severity: enumList(INCIDENT_SEVERITIES),
   responsible: enumValue(RESPONSIBLE_FILTERS, { default: 'any' }),
   q: text(),

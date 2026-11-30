@@ -4,7 +4,7 @@
  */
 import { incidentTypeLabel } from '@/lib/domain/glossary';
 import { statusSpec } from '@/lib/domain/statuses';
-import { enumValue, type Codec } from '@/lib/urlState';
+import { enumGroup } from '@/lib/urlState';
 import { parseApiDate } from '@/utils/dates';
 import type { Incident, IncidentSeverity, IncidentStatus } from '../types';
 
@@ -23,18 +23,7 @@ export type IncidentStatusFilter = (typeof STATUS_FILTERS)[number];
  * (`OPEN,IN_PROGRESS,ESCALATED`, en cualquier orden) como "activos": es la forma en que la enlaza
  * el dashboard de atención (attention-dashboard R9).
  */
-export function incidentStatusFilter(): Codec<IncidentStatusFilter> {
-  const base = enumValue(STATUS_FILTERS, { default: 'active' });
-  const isActiveList = (raw: string) => {
-    const items = new Set(raw.split(',').map((item) => item.trim()));
-    return items.size === ACTIVE_STATUSES.length && ACTIVE_STATUSES.every((status) => items.has(status));
-  };
-  return {
-    defaultValue: base.defaultValue,
-    parse: (raw) => base.parse(raw) ?? (isActiveList(raw) ? 'active' : undefined),
-    serialize: (value) => base.serialize(value),
-  };
-}
+export const INCIDENT_STATUS_PARAM = enumGroup(STATUS_FILTERS, { default: 'active', group: 'active', members: ACTIVE_STATUSES });
 
 /** `?responsible=none`: solo los que nadie ha tomado (destino de K3 del dashboard de atención). */
 export const RESPONSIBLE_FILTERS = ['any', 'none'] as const;
