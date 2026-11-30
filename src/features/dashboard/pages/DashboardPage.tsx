@@ -1,11 +1,11 @@
 import { AlertCircle, ClipboardList, RefreshCw, Route, Truck, UserX, Users, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { Button, Card, DataBoundary, EmptyState, KpiCard, KpiGrid, PageHeader, Skeleton, StatusBadge } from '@/components/ui';
 import { TERMS, incidentTypeLabel } from '@/lib/domain/glossary';
 import { formatDateTime, formatMoney, formatNumber, formatWeight } from '@/lib/format';
 import { notMeasured, value, type Measured } from '@/lib/measured';
 import { queryView } from '@/lib/queryView';
+import { isFleetId, useUrlDetail } from '@/lib/urlState';
 import { STATUS_TONES, type Tone } from '@/lib/tokens';
 import { cn } from '@/utils';
 import { DashboardStatusChart, RouteOverviewPanel, VehicleHealthPanel } from '../components';
@@ -293,21 +293,17 @@ function DashboardContent({ data, onSelectRoute }: { data: OperationsDashboard; 
  */
 export function DashboardPage() {
   const dashboardQuery = useDashboardOperations();
-  const [selectedRouteId, setSelectedRouteId] = useState<number>();
-  const [selectedVehicleId, setSelectedVehicleId] = useState<number>();
+  // El detalle va en la URL (R10): recargar o compartir lo conserva y "Atrás" lo cierra. La salud
+  // del vehículo se abre desde la ruta: al cerrarla se vuelve a la ruta.
+  const routeDetail = useUrlDetail('routeId');
+  const vehicleDetail = useUrlDetail('vehicleId');
+  const routeId = isFleetId(routeDetail.id) ? Number(routeDetail.id) : null;
+  const vehicleId = isFleetId(vehicleDetail.id) ? Number(vehicleDetail.id) : null;
   const view = queryView(dashboardQuery, { isEmpty: () => false, degraded: degradedOf });
   const data = dashboardQuery.data;
   const refetch = () => void dashboardQuery.refetch();
 
-  const closeDetailsPanel = () => {
-    setSelectedRouteId(undefined);
-    setSelectedVehicleId(undefined);
-  };
-
-  const selectRoute = (routeId: number) => {
-    setSelectedRouteId(routeId);
-    setSelectedVehicleId(undefined);
-  };
+  const selectRoute = (id: number) => routeDetail.open(String(id));
 
   return (
     <section className="flex min-w-0 flex-col gap-6">
@@ -334,11 +330,11 @@ export function DashboardPage() {
         {(current) => <DashboardContent data={current} onSelectRoute={selectRoute} />}
       </DataBoundary>
 
-      {selectedRouteId !== undefined && selectedVehicleId === undefined ? (
-        <RouteOverviewPanel routeId={selectedRouteId} onClose={closeDetailsPanel} onOpenVehicle={setSelectedVehicleId} />
+      {vehicleId !== null ? (
+        <VehicleHealthPanel key={vehicleId} vehicleId={vehicleId} onClose={vehicleDetail.close} />
+      ) : routeId !== null ? (
+        <RouteOverviewPanel key={routeId} routeId={routeId} onClose={routeDetail.close} onOpenVehicle={(id) => vehicleDetail.open(String(id))} />
       ) : null}
-
-      {selectedVehicleId !== undefined ? <VehicleHealthPanel vehicleId={selectedVehicleId} onClose={closeDetailsPanel} /> : null}
     </section>
   );
 }

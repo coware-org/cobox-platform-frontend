@@ -1,12 +1,11 @@
 import { ArrowRight, ClipboardList, Route, Truck, UserRound } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
-import { Button, Card, Skeleton, StatusBadge } from '@/components/ui';
+import { Button, Card, Drawer, Skeleton, StatusBadge } from '@/components/ui';
 import { useRouteOverview } from '../hooks';
 import { formatDateTime, formatWeight } from '@/lib/format';
 import type { OrderSummary } from '../types';
 import { orderPlace } from '../utils/summaryLabels';
-import { DashboardDetailsPanel } from './DashboardDetailsPanel';
 
 type RouteOverviewPanelProps = {
   routeId: number;
@@ -63,7 +62,7 @@ export function RouteOverviewPanel({ routeId, onClose, onOpenVehicle }: RouteOve
   const isNotFound = isAxiosError(routeQuery.error) && routeQuery.error.response?.status === 404;
 
   return (
-    <DashboardDetailsPanel title="Detalle de ruta" subtitle={`Ruta ${routeId}`} onClose={onClose}>
+    <Drawer open onClose={onClose} title={routeOverview?.route.title ?? `Ruta ${routeId}`} subtitle="Detalle de la ruta">
       {routeQuery.isLoading ? <PanelSkeleton /> : null}
 
       {routeQuery.isError ? (
@@ -140,6 +139,6 @@ export function RouteOverviewPanel({ routeId, onClose, onOpenVehicle }: RouteOve
           </Card>
         </div>
       ) : null}
-    </DashboardDetailsPanel>
+    </Drawer>
   );
 }

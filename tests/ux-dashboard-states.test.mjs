@@ -170,3 +170,26 @@ test('Dashboard: los estados salen del mapa único, con el glosario y sin "#"', 
   assert.match(html, /S\/\s1,450\.00/);
   assert.doesNotMatch(html, />[^<]*(?:#\d|#-|MECHANICAL|CORRECTIVE|PEN<)/);
 });
+
+test('Dashboard: el detalle de la ruta y la salud del vehículo se abren desde la URL en un Drawer', async () => {
+  const route = await renderPage('?routeId=4');
+  const routeDrawer = route.slice(route.indexOf('role="dialog"'));
+  assert.equal(route.match(/role="dialog"/g)?.length, 1);
+  assert.match(route, /aria-modal="true"/);
+  assert.match(routeDrawer, /<h2[^>]*>Lima Norte · mañana<\/h2>/);
+  assert.match(routeDrawer, /Detalle de la ruta/);
+  assert.match(routeDrawer, /diego\.paz@cobox\.pe/);
+  assert.match(routeDrawer, /DMW-219/);
+  assert.match(routeDrawer, /data-status="DELIVERED"[^>]*>.*?Entregada/);
+  assert.match(routeDrawer, /Ver salud del vehículo/);
+
+  const vehicle = await renderPage('?routeId=4&vehicleId=10');
+  const vehicleDrawer = vehicle.slice(vehicle.indexOf('role="dialog"'));
+  assert.equal(vehicle.match(/role="dialog"/g)?.length, 1, 'la salud del vehículo tapa la ruta, no se apila');
+  assert.match(vehicleDrawer, /<h2[^>]*>DMW-219<\/h2>/);
+  assert.match(vehicleDrawer, /Salud del vehículo/);
+  assert.match(vehicleDrawer, /Mantenimiento correctivo/);
+  assert.match(vehicleDrawer, /Sin historial de mantenimiento registrado/);
+
+  assert.doesNotMatch(await renderPage('?routeId=4%2Foverview'), /role="dialog"/);
+});

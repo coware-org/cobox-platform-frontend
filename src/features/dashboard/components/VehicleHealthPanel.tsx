@@ -1,12 +1,11 @@
 import { ClipboardList, History, Truck, Wrench } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
-import { Card, Skeleton, StatusBadge } from '@/components/ui';
+import { Card, Drawer, Skeleton, StatusBadge } from '@/components/ui';
 import { useVehicleHealth } from '../hooks';
 import { formatDateTime, formatMoney, formatWeight } from '@/lib/format';
 import type { MaintenanceOrderSummary } from '../types';
 import { assignedLabel, maintenanceTitle } from '../utils/summaryLabels';
-import { DashboardDetailsPanel } from './DashboardDetailsPanel';
 
 type VehicleHealthPanelProps = {
   vehicleId: number;
@@ -64,7 +63,7 @@ export function VehicleHealthPanel({ vehicleId, onClose }: VehicleHealthPanelPro
   const isNotFound = isAxiosError(vehicleQuery.error) && vehicleQuery.error.response?.status === 404;
 
   return (
-    <DashboardDetailsPanel title="Salud del vehículo" subtitle={`Vehículo ${vehicleId}`} onClose={onClose}>
+    <Drawer open onClose={onClose} title={vehicleHealth?.vehicle.plateNumber ?? `Vehículo ${vehicleId}`} subtitle="Salud del vehículo">
       {vehicleQuery.isLoading ? <PanelSkeleton /> : null}
 
       {vehicleQuery.isError ? (
@@ -114,6 +113,6 @@ export function VehicleHealthPanel({ vehicleId, onClose }: VehicleHealthPanelPro
           </Card>
         </div>
       ) : null}
-    </DashboardDetailsPanel>
+    </Drawer>
   );
 }

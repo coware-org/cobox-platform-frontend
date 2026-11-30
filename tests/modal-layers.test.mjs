@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { vite } from './helpers/vite.mjs';
 
-const { DashboardDetailsPanel } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardDetailsPanel.tsx');
+const { Drawer } = await vite.ssrLoadModule('/src/components/ui/drawer.tsx');
 
 function sources(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -28,6 +28,7 @@ test('toda capa modal (velo a pantalla completa) se cierra con Escape y devuelve
 });
 
 test('el panel lateral puede recibir el foco al abrirse', () => {
-  const html = renderToStaticMarkup(createElement(DashboardDetailsPanel, { title: 'Ruta 7', onClose: () => {} }, 'contenido'));
-  assert.match(html, /<aside[^>]*tabindex="-1"/);
+  // El panel copiado del dashboard pasó a la primitiva `Drawer` (ux-foundations PR 11).
+  const html = renderToStaticMarkup(createElement(Drawer, { open: true, title: 'Ruta 7', onClose: () => {} }, 'contenido'));
+  assert.match(html, /<div[^>]*tabindex="-1"[^>]*role="dialog"/);
 });
