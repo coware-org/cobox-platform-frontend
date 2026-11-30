@@ -124,6 +124,14 @@ export const MIGRATED_FILES = [
   // PR 10: Rutas (la tarjeta y el diálogo de asignación los rehace el despacho, paso 3).
   'src/features/routes/pages/RoutesPage.tsx',
   'src/features/routes/components/RouteDrawer.tsx',
+  // PR 11: Dashboard (solo primitivas).
+  'src/features/dashboard/pages/DashboardPage.tsx',
+  'src/features/dashboard/components/DashboardStatusChart.tsx',
+  'src/features/dashboard/components/RouteOverviewPanel.tsx',
+  'src/features/dashboard/components/VehicleHealthPanel.tsx',
+  'src/features/dashboard/utils/dashboardKpis.ts',
+  'src/features/dashboard/utils/statusChart.ts',
+  'src/features/dashboard/utils/summaryLabels.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

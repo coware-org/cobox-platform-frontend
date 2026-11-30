@@ -19,11 +19,16 @@ export type StatusChartRow = {
   value: number;
 };
 
-export function statusChartRows(data: Record<string, number>, order: readonly string[]): StatusChartRow[] {
+/** `label`: la etiqueta del mapa de estados de su dominio; por defecto, la genérica del dashboard. */
+export function statusChartRows(
+  data: Record<string, number>,
+  order: readonly string[],
+  label: (status: string) => string = formatStatusLabel,
+): StatusChartRow[] {
   const unknown = Object.keys(data).filter((status) => !order.includes(status));
   return [...order, ...unknown].map((status) => ({
     status,
-    label: formatStatusLabel(status),
+    label: label(status),
     value: data[status] ?? 0,
   }));
 }

@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Truck } from 'lucide-react';
 import { vite } from './helpers/vite.mjs';
 
 const { DashboardPage, DashboardSkeleton } = await vite.ssrLoadModule('/src/features/dashboard/pages/DashboardPage.tsx');
-const { DashboardKpiCard } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardKpiCard.tsx');
-const { DashboardStatusBadge } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusBadge.tsx');
+const { KpiCard } = await vite.ssrLoadModule('/src/components/ui/kpi-card.tsx');
+const { notMeasured, value } = await vite.ssrLoadModule('/src/lib/measured.ts');
+const { StatusBadge } = await vite.ssrLoadModule('/src/components/ui/status-badge.tsx');
 const { DashboardStatusChart } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusChart.tsx');
 
 const dashboard = (overrides = {}) => ({
@@ -25,13 +27,18 @@ const dashboard = (overrides = {}) => ({
 function renderPage(data) {
   const client = new QueryClient();
   client.setQueryData(['dashboard', 'operations'], data);
-  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(DashboardPage)));
+  const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/dashboard'] },
+    createElement(QueryClientProvider, { client }, createElement(DashboardPage))));
   client.clear();
   return html;
 }
 
 const count = (html, pattern) => html.match(new RegExp(pattern, 'g'))?.length ?? 0;
-const kpi = (props) => renderToStaticMarkup(createElement(DashboardKpiCard, { title: 'Mantenimiento', detail: 'Trabajos abiertos', icon: Truck, ...props }));
+// El dashboard pinta sus KPI con la primitiva `KpiCard`: el null del BFF llega como `not_measured`.
+const kpi = ({ value: count, unavailableReason }) => renderToStaticMarkup(createElement(KpiCard, {
+  id: 'open-maintenance', title: 'Mantenimiento', detail: 'Trabajos abiertos', icon: Truck,
+  value: count === null ? notMeasured(unavailableReason) : value(count),
+}));
 
 test('un KPI null se pinta como "—" y "No disponible" con el motivo; un 0 es un 0 normal', () => {
   const unavailable = kpi({ value: null, unavailableReason: 'maintenance-service esta caido' });
@@ -89,25 +96,26 @@ test('la grafica distingue vacio de no disponible y no ocupa 224 px para decirlo
 });
 
 test('HIGH y CRITICAL se distinguen por color, texto e icono; CANCELLED es neutro', () => {
-  const badge = (value) => renderToStaticMarkup(createElement(DashboardStatusBadge, { value }));
+  // El dashboard usa el badge único con el dominio de cada valor (ux-foundations R2.5).
+  const badge = (value, domain = 'incident.severity') => renderToStaticMarkup(createElement(StatusBadge, { domain, value }));
   const high = badge('HIGH');
   const critical = badge('CRITICAL');
-  assert.match(high, /text-red-700/);
+  assert.match(high, /text-status-warning-fg/);
   assert.match(high, /Alta/);
   assert.match(high, /<svg/);
-  assert.match(critical, /text-purple-700/);
+  assert.match(critical, /text-status-critical-fg/);
   assert.match(critical, /Crítica/);
   assert.match(critical, /<svg/);
-  assert.doesNotMatch(badge('CANCELLED'), /red/);
-  assert.match(badge('CANCELLED'), /text-slate-700/);
-  for (const value of ['HIGH', 'CRITICAL', 'MEDIUM', 'OPEN', 'PENDING', 'ESCALATED', 'CANCELLED']) {
-    assert.doesNotMatch(badge(value), /#EF4444|#D97706/i, value);
+  assert.doesNotMatch(badge('CANCELLED', 'route.status'), /critical/);
+  assert.match(badge('CANCELLED', 'route.status'), /text-status-neutral-fg/);
+  for (const [value, domain] of [['HIGH'], ['CRITICAL'], ['MEDIUM'], ['OPEN', 'incident.status'], ['ESCALATED', 'incident.status'], ['CANCELLED', 'route.status']]) {
+    assert.doesNotMatch(badge(value, domain), /#EF4444|#D97706/i, value);
   }
 });
 
 test('el skeleton tiene la misma geometria que el dashboard: 7 KPIs y 5 graficas', () => {
   const html = renderToStaticMarkup(createElement(DashboardSkeleton));
-  assert.match(html, /xl:grid-cols-7/);
+  assert.match(html, /grid-cols-\[repeat\(auto-fit,/);
   assert.equal(count(html, 'h-32'), 7);
   assert.equal(count(html, 'h-72'), 5);
 });

@@ -1,0 +1,70 @@
+{
+  "operations": {
+    "generatedAt": "2026-11-30T10:04:00Z",
+    "fleet": {
+      "totalVehicles": 14,
+      "totalDrivers": 16,
+      "totalRoutes": 12,
+      "vehiclesByStatus": { "OPERATIONAL": 3, "ON_ROUTE": 9, "IN_MAINTENANCE": 2 },
+      "driversByStatus": { "AVAILABLE": 7, "ON_ROUTE": 9 },
+      "routesByStatus": { "COMPLETED": 3, "IN_PROGRESS": 4, "PLANNED": 5 },
+      "activeRoutes": [
+        { "id": 4, "title": "Lima Norte · mañana", "vehicleId": 10, "driverId": 3, "orderIds": [21, 22, 23], "finishedOrderIds": [21], "status": "IN_PROGRESS" }
+      ],
+      "activeRoutesCount": 4,
+      "unassignedRoutesCount": 5,
+      "unassignedRoutes": [
+        { "id": 5, "title": null, "vehicleId": null, "driverId": 6, "orderIds": [31], "finishedOrderIds": [], "status": "PLANNED" },
+        { "id": 6, "title": "Callao · tarde", "vehicleId": 12, "driverId": null, "orderIds": [], "finishedOrderIds": [], "status": "PLANNED" }
+      ]
+    },
+    "deliveries": {
+      "totalOrders": 74,
+      "ordersByStatus": { "DELIVERED": 40, "IN_TRANSIT": 7, "READY_FOR_DISPATCH": 27 },
+      "recentOrders": [
+        { "id": 74, "clientId": 2, "city": "Lima", "country": "Perú", "weightKg": 1250.5, "status": "READY_FOR_DISPATCH" },
+        { "id": 73, "clientId": 2, "city": null, "country": null, "weightKg": null, "status": "CANCELLED" }
+      ]
+    },
+    "incidents": {
+      "totalIncidents": 11,
+      "incidentsByStatus": { "OPEN": 5, "ESCALATED": 1, "IN_PROGRESS": 1, "RESOLVED": 4 },
+      "incidentsBySeverity": { "CRITICAL": 2, "HIGH": 6, "MEDIUM": 2, "LOW": 1 },
+      "openIncidents": [
+        { "id": 8, "incidentId": "9a4e1f72-5c1d-4b52-9f0e-1d2c3b4a5e6f", "type": "MECHANICAL", "severity": "CRITICAL", "status": "ESCALATED", "reportedAt": "2026-11-30T08:10:00Z", "responsibleUserId": null },
+        { "id": 9, "incidentId": "1b2c3d4e-0000-4000-8000-000000000009", "type": "DELAY", "severity": "HIGH", "status": "OPEN", "reportedAt": "2026-11-30T09:30:00Z", "responsibleUserId": 2 }
+      ],
+      "openIncidentsCount": 7
+    },
+    "maintenance": {
+      "totalOpenWork": 3,
+      "ordersByStatus": { "OPEN": 1, "SCHEDULED": 1, "IN_PROGRESS": 1 },
+      "openOrders": [
+        { "id": 34, "vehicleId": 10, "maintenanceType": "CORRECTIVE", "priority": "HIGH", "status": "IN_PROGRESS", "openingOdometer": 120400, "closingOdometer": null, "totalCostAmount": 1450, "totalCostCurrency": "PEN", "technicianId": 5 },
+        { "id": 35, "vehicleId": null, "maintenanceType": null, "priority": null, "status": "OPEN", "openingOdometer": null, "closingOdometer": null, "totalCostAmount": null, "totalCostCurrency": null, "technicianId": null }
+      ]
+    },
+    "degradedSections": []
+  },
+  "routeOverview": {
+    "generatedAt": "2026-11-30T10:05:00Z",
+    "route": { "id": 4, "title": "Lima Norte · mañana", "vehicleId": 10, "driverId": 3, "orderIds": [21, 22], "finishedOrderIds": [21], "status": "IN_PROGRESS" },
+    "driver": { "id": 3, "email": "diego.paz@cobox.pe", "licenceNumber": "Q12345678", "status": "ON_ROUTE" },
+    "vehicle": { "id": 10, "plateNumber": "DMW-219", "capacityKg": 3500, "status": "ON_ROUTE" },
+    "orders": [
+      { "id": 21, "clientId": 2, "city": "Lima", "country": "Perú", "weightKg": 300, "status": "IN_TRANSIT" },
+      { "id": 22, "clientId": 2, "city": "Lima", "country": "Perú", "weightKg": 120, "status": "IN_TRANSIT" }
+    ],
+    "finishedOrderIds": [21],
+    "degradedSections": []
+  },
+  "vehicleHealth": {
+    "generatedAt": "2026-11-30T10:06:00Z",
+    "vehicle": { "id": 10, "plateNumber": "DMW-219", "capacityKg": 3500, "status": "ON_ROUTE" },
+    "openMaintenanceOrders": [
+      { "id": 34, "vehicleId": 10, "maintenanceType": "CORRECTIVE", "priority": "HIGH", "status": "IN_PROGRESS", "openingOdometer": 120400, "closingOdometer": null, "totalCostAmount": 1450, "totalCostCurrency": "PEN", "technicianId": 5 }
+    ],
+    "maintenanceHistory": [],
+    "degradedSections": []
+  }
+}

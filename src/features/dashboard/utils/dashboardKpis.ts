@@ -4,7 +4,7 @@ import { degradedSections } from '../../../utils/smartvision.ts';
 /** Secciones que el BFF degrada por separado (DesktopAggregationQueryServiceImpl.optionalSection). */
 export type DashboardSection = 'fleet' | 'deliveries' | 'incidents' | 'maintenance';
 
-export const MISSING_COUNT_REASON = 'El servidor no envio este conteo.';
+export const MISSING_COUNT_REASON = 'El servidor no envió este conteo.';
 
 const KPI_SECTIONS = {
   totalVehicles: 'fleet',
