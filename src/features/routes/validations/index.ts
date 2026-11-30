@@ -10,6 +10,6 @@ export function validateCreateRoute(payload: CreateRoutePayload): string | null 
 export function validatePositiveId(value: string, label: string): string | null {
   const numericValue = Number(value);
   if (!value) return `${label} es obligatorio.`;
-  if (!Number.isInteger(numericValue) || numericValue <= 0) return `${label} debe ser un numero positivo.`;
+  if (!Number.isInteger(numericValue) || numericValue <= 0) return `${label} debe ser un número positivo.`;
   return null;
 }

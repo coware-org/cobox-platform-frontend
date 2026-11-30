@@ -13,7 +13,7 @@ const STATUS_LABELS: Record<string, string> = {
   INACTIVE: 'Inactivo',
   IN_MAINTENANCE: 'En mantenimiento',
   IN_PROGRESS: 'En progreso',
-  IN_TRANSIT: 'En transito',
+  IN_TRANSIT: 'En tránsito',
   LOW: 'Baja',
   MEDIUM: 'Media',
   ON_BREAK: 'En descanso',

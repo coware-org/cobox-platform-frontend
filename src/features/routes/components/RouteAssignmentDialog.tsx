@@ -72,7 +72,7 @@ function CapacityIndicator({ load }: { load: RouteLoad }) {
     const percent = load.capacityKg > 0 ? Math.min(100, (load.loadKg / load.capacityKg) * 100) : 100;
 
     return (
-      <div className="space-y-1.5" aria-label="Capacidad del vehiculo">
+      <div className="space-y-1.5" aria-label="Capacidad del vehículo">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-text-muted">Carga de la ruta</span>
           <span className={load.exceeded ? 'font-semibold text-status-critical-fg' : 'text-text-muted'}>
@@ -86,7 +86,7 @@ function CapacityIndicator({ load }: { load: RouteLoad }) {
           />
         </div>
         {load.exceeded ? (
-          <p className="text-xs font-medium text-status-critical-fg">La carga supera la capacidad del vehiculo.</p>
+          <p className="text-xs font-medium text-status-critical-fg">La carga supera la capacidad del vehículo.</p>
         ) : null}
       </div>
     );
@@ -96,17 +96,17 @@ function CapacityIndicator({ load }: { load: RouteLoad }) {
     const missing = load.missingWeightOrderIds.map((id) => `#${id}`).join(', ');
 
     return (
-      <div className="rounded-lg border border-status-warning-border bg-status-warning-bg px-3 py-2 text-xs text-status-warning-fg" aria-label="Capacidad del vehiculo">
+      <div className="rounded-lg border border-status-warning-border bg-status-warning-bg px-3 py-2 text-xs text-status-warning-fg" aria-label="Capacidad del vehículo">
         <p className="font-semibold">Capacidad desconocida</p>
-        {load.capacityKg === null ? <p className="mt-0.5">El vehiculo no tiene capacidad registrada.</p> : null}
-        {missing ? <p className="mt-0.5">Ordenes sin peso registrado: {missing}.</p> : null}
+        {load.capacityKg === null ? <p className="mt-0.5">El vehículo no tiene capacidad registrada.</p> : null}
+        {missing ? <p className="mt-0.5">Órdenes sin peso registrado: {missing}.</p> : null}
       </div>
     );
   }
 
   return (
     <p className="text-xs text-text-muted">
-      Carga de la ruta: {load.loadKg === null ? 'peso desconocido' : formatKg(load.loadKg)} · Sin vehiculo asignado.
+      Carga de la ruta: {load.loadKg === null ? 'peso desconocido' : formatKg(load.loadKg)} · Sin vehículo asignado.
     </p>
   );
 }
@@ -364,14 +364,14 @@ export function RouteAssignmentDialog({
             </Select>
             {routeOptions.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-text-muted">
-                No hay rutas disponibles. Crea una ruta en Gestion de rutas antes de asignarla.
+                No hay rutas disponibles. Crea una ruta en Rutas antes de asignarla.
               </p>
             ) : (
-              <p className="text-xs text-text-muted">El conductor y el vehiculo se heredan de la ruta seleccionada.</p>
+              <p className="text-xs text-text-muted">El conductor y el vehículo se heredan de la ruta seleccionada.</p>
             )}
             {isLockedOrderInActiveRoute ? (
               <p className="text-xs text-status-warning-fg">
-                La orden ya esta en una ruta activa. Moverla a otra ruta aun no esta disponible.
+                La orden ya está en una ruta activa. Moverla a otra ruta aún no está disponible.
               </p>
             ) : null}
           </div>
@@ -380,7 +380,7 @@ export function RouteAssignmentDialog({
         <section className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-text">
             <ClipboardList className="h-4 w-4 text-status-info-fg" aria-hidden="true" />
-            Ordenes
+            Órdenes
           </div>
 
           {lockedOrderId ? (
@@ -393,7 +393,7 @@ export function RouteAssignmentDialog({
             </div>
           ) : selectedRoute && !isRouteActive ? (
             <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-muted">
-              Esta ruta ya no admite ordenes.
+              Esta ruta ya no admite órdenes.
             </div>
           ) : (
             <>
@@ -409,7 +409,7 @@ export function RouteAssignmentDialog({
 
               {candidateOrders.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-muted">
-                  No hay ordenes disponibles para esta ruta. Las ordenes deben estar recibidas o listas para despacho y no pertenecer a otra ruta activa.
+                  No hay órdenes disponibles para esta ruta. Las órdenes deben estar recibidas o listas para despacho y no pertenecer a otra ruta activa.
                 </div>
               ) : visibleOrders.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-muted">
@@ -465,7 +465,7 @@ export function RouteAssignmentDialog({
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm font-semibold text-text" htmlFor="route-assignment-vehicle">
               <Truck className="h-4 w-4 text-status-info-fg" aria-hidden="true" />
-              Vehiculo
+              Vehículo
             </label>
             {availability && !availability.canEditVehicle ? (
               <ReadOnlyAssignment
@@ -473,13 +473,13 @@ export function RouteAssignmentDialog({
                   selectedRoute?.vehicleId
                     ? assignedVehicle
                       ? `${assignedVehicle.plateNumber} (${formatVehicleCapacity(assignedVehicle.capacityKg)})`
-                      : `Vehiculo #${selectedRoute.vehicleId}`
-                    : 'Sin vehiculo'
+                      : `Vehículo #${selectedRoute.vehicleId}`
+                    : 'Sin vehículo'
                 }
                 note={
                   selectedRoute?.vehicleId
-                    ? 'Cambiar el vehiculo asignado aun no esta disponible.'
-                    : 'La ruta ya no esta planificada: no admite asignar vehiculo.'
+                    ? 'Cambiar el vehículo asignado aún no está disponible.'
+                    : 'La ruta ya no está planificada: no admite asignar vehículo.'
                 }
               />
             ) : (
@@ -493,7 +493,7 @@ export function RouteAssignmentDialog({
                 className="w-full"
                 disabled={!selectedRoute}
               >
-                <option value="">Selecciona un vehiculo</option>
+                <option value="">Selecciona un vehículo</option>
                 {availableVehicles.map((vehicle) => (
                   <option key={vehicle.id} value={vehicle.id}>
                     {vehicle.plateNumber} ({formatVehicleCapacity(vehicle.capacityKg)})
@@ -519,8 +519,8 @@ export function RouteAssignmentDialog({
                 }
                 note={
                   selectedRoute?.driverId
-                    ? 'Cambiar el conductor asignado aun no esta disponible.'
-                    : 'La ruta ya no esta planificada: no admite asignar conductor.'
+                    ? 'Cambiar el conductor asignado aún no está disponible.'
+                    : 'La ruta ya no está planificada: no admite asignar conductor.'
                 }
               />
             ) : (
@@ -589,7 +589,7 @@ export function RouteAssignmentDialog({
 
         {failure ? (
           <div role="alert" className="rounded-lg border border-status-critical-border bg-status-critical-bg p-3">
-            <p className="text-sm font-semibold text-status-critical-fg">No se pudo completar la asignacion</p>
+            <p className="text-sm font-semibold text-status-critical-fg">No se pudo completar la asignación</p>
             <p className="mt-1 text-xs text-status-warning-fg">{failure.reason}</p>
             {appliedOrderIds.length > 0 ? (
               <p className="mt-1 text-xs text-status-warning-fg">
@@ -611,7 +611,7 @@ export function RouteAssignmentDialog({
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit}>
             <Play className="h-4 w-4" aria-hidden="true" />
-            Guardar asignacion
+            Guardar asignación
           </Button>
         </div>
       </div>

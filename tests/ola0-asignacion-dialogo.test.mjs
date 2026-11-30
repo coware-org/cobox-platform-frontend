@@ -61,9 +61,9 @@ test('con vehiculo y conductor asignados se muestran en solo lectura', () => {
   assert.doesNotMatch(html, /id="route-assignment-vehicle"/);
   assert.doesNotMatch(html, /id="route-assignment-driver"/);
   assert.match(html, /AAA-111/);
-  assert.match(html, /Cambiar el vehiculo asignado aun no esta disponible/);
+  assert.match(html, /Cambiar el vehículo asignado aún no está disponible/);
   assert.match(html, /Ana Ruiz - L3/);
-  assert.match(html, /Cambiar el conductor asignado aun no esta disponible/);
+  assert.match(html, /Cambiar el conductor asignado aún no está disponible/);
   assert.match(html, /Carga de la ruta/);
 });
 
@@ -81,7 +81,7 @@ test('un vehiculo sin capacidad registrada deja la capacidad como desconocida', 
   const html = render({ route: fixed, routes: [fixed], orders: [order('10')] });
 
   assert.match(html, /Capacidad desconocida/);
-  assert.match(html, /El vehiculo no tiene capacidad registrada/);
+  assert.match(html, /El vehículo no tiene capacidad registrada/);
 });
 
 test('en una ruta en progreso solo se ofrecen ordenes y se ocultan las de otra ruta activa', () => {
@@ -89,8 +89,8 @@ test('en una ruta en progreso solo se ofrecen ordenes y se ocultan las de otra r
   const other = route({ id: '2', orderIds: ['20'] });
   const html = render({ route: inProgress, routes: [inProgress, other], orders: [order('10'), order('20')] });
 
-  assert.match(html, /La ruta ya no esta planificada: no admite asignar vehiculo/);
-  assert.match(html, /La ruta ya no esta planificada: no admite asignar conductor/);
+  assert.match(html, /La ruta ya no está planificada: no admite asignar vehículo/);
+  assert.match(html, /La ruta ya no está planificada: no admite asignar conductor/);
   assert.match(html, /Orden #10/);
   assert.doesNotMatch(html, /Orden #20/);
 });
