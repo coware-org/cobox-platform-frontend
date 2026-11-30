@@ -31,6 +31,8 @@ test('un estado de run desconocido no rompe la lista ni la cabecera', () => {
   assert.match(html, /data-status="PENDING"[^>]*>.*?En preparación/);
   assert.match(html, /data-status="FAILED"[^>]*>.*?Fallido/);
   assert.match(html, /Desconocido \(ARCHIVED\)/);
+  // Con el menú, a 1024 px el contenido mide ~702 px: la tabla no debe pedir más (era 720 px).
+  assert.match(html, /<table class="w-full min-w-\[40rem\]/);
 
   const header = routed(createElement(ReportHeader, { run: run(4, 'ARCHIVED'), version: { isCurrent: true, newerRunId: null } }));
   assert.match(header, /Desconocido \(ARCHIVED\)/);

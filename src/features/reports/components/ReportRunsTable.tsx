@@ -13,7 +13,7 @@ const HEADERS = ['Reporte', 'Periodo', 'Origen', 'Estado', 'Generado', 'Versión
 export function ReportRunsTable({ runs }: { runs: ReportRun[] }) {
   return (
     <Card className="overflow-x-auto p-0">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="w-full min-w-[40rem] text-sm">
         <caption className="sr-only">Reportes generados</caption>
         <thead className="bg-surface-muted text-left text-xs uppercase text-text-muted">
           <tr>
