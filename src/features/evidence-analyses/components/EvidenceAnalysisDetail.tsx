@@ -38,7 +38,7 @@ function EvidenceAnalysisResult({
   isLoading = false,
   error = null,
   onRetry,
-  emptyMessage = 'Esta evidencia aun no tiene un analisis de IA registrado.',
+  emptyMessage = 'Esta evidencia aún no tiene un análisis de IA registrado.',
   context = 'evidence',
   alert = null,
 }: EvidenceAnalysisDetailProps) {
@@ -54,8 +54,8 @@ function EvidenceAnalysisResult({
 
   if (error) {
     return (
-      <div className="space-y-3 rounded-lg border border-dashed border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-red-800">{errorMessage(error)}</p>
+      <div className="space-y-3 rounded-lg border border-dashed border-status-critical-border bg-status-critical-bg p-4">
+        <p className="text-sm text-status-critical-fg">{errorMessage(error)}</p>
         {onRetry ? (
           <Button variant="secondary" className="h-8" onClick={onRetry}>
             Reintentar
@@ -67,7 +67,7 @@ function EvidenceAnalysisResult({
 
   if (!analysis) {
     return (
-      <p className="rounded-lg border border-dashed border-[#E5E7EB] p-4 text-sm text-[#6B7280]">
+      <p className="rounded-lg border border-dashed border-border p-4 text-sm text-text-muted">
         {emptyMessage}
       </p>
     );
@@ -81,7 +81,7 @@ export function EvidenceAnalysisDetail(props: EvidenceAnalysisDetailProps) {
   return (
     <div className="space-y-5">
       {evidenceId ? <EvidencePhoto key={evidenceId} evidenceId={evidenceId} /> : null}
-      {props.error && props.analysis ? <p role="alert" className="text-sm text-red-800">No se pudo actualizar el análisis. Se muestran los últimos datos disponibles.</p> : null}
+      {props.error && props.analysis ? <p role="alert" className="text-sm text-status-critical-fg">No se pudo actualizar el análisis. Se muestran los últimos datos disponibles.</p> : null}
       <EvidenceAnalysisResult {...props} error={props.analysis ? null : props.error} />
       {props.onRetry && props.analysis && !props.isLoading ? (
         <Button variant="secondary" onClick={props.onRetry}>Actualizar análisis</Button>

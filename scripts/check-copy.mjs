@@ -64,6 +64,9 @@ export const MIGRATED_FILES = [
   'src/features/smartvision/model/inbox.ts',
   'src/features/alerts/components/AlertDetailDrawer.tsx',
   'src/features/alerts/services/alertDetailState.ts',
+  'src/features/evidence-analyses/components/AiAnalysisCard.tsx',
+  'src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx',
+  'src/features/evidence-analyses/components/EvidencePhoto.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

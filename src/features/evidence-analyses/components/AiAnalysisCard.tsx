@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Info, ServerCrash } from 'lucide-react';
+import { StatusBadge } from '@/components/ui';
 import { cn } from '@/utils';
 import { formatApiDateTime } from '@/utils/dates';
 import { alertMessageText, alertTypeLabel } from '@/utils/smartvisionLabels';
@@ -14,7 +15,6 @@ import {
   type Tone,
 } from '../services/aiAnalysis';
 import type { EvidenceAnalysisDetailView } from '../types';
-import { EvidenceAnalysisStatusBadge } from './EvidenceAnalysisStatusBadge';
 
 /** Alerta que origino la vista, en el contexto `alert`. */
 export type AiAnalysisCardAlert = {
@@ -30,18 +30,19 @@ type AiAnalysisCardProps = {
   alert?: AiAnalysisCardAlert | null;
 };
 
+// Solo tokens (ux-foundations R1.5): el `fill` del tono para la marca y su `bg`/`border` para la caja.
 const toneDot: Record<Tone, string> = {
-  ok: 'bg-green-500',
-  warn: 'bg-amber-500',
-  bad: 'bg-red-500',
-  neutral: 'bg-slate-300',
+  ok: 'bg-status-ok-fill',
+  warn: 'bg-status-warning-fill',
+  bad: 'bg-status-critical-fill',
+  neutral: 'bg-status-neutral-fill',
 };
 
 const toneBox: Record<Tone, string> = {
-  ok: 'border-teal-200 bg-[#F0FBF8]',
-  warn: 'border-amber-200 bg-amber-50',
-  bad: 'border-red-200 bg-red-50',
-  neutral: 'border-[#E5E7EB] bg-slate-50',
+  ok: 'border-status-ok-border bg-status-ok-bg',
+  warn: 'border-status-warning-border bg-status-warning-bg',
+  bad: 'border-status-critical-border bg-status-critical-bg',
+  neutral: 'border-border bg-surface-muted',
 };
 
 /** Un valor medido, o "No medido" / "No aplica" en gris con el motivo debajo. Nunca un 0 inventado. */
@@ -57,9 +58,9 @@ function MeasuredValue<T>({
 }) {
   if (item.kind === 'value') return <>{format(item.value)}</>;
   return (
-    <span className="text-slate-500" data-measured={item.kind}>
+    <span className="text-text-muted" data-measured={item.kind}>
       {item.kind === 'not_measured' && missingLabel ? missingLabel : measuredText(item, () => '')}
-      <span className="mt-0.5 flex items-start gap-1 text-xs font-normal text-slate-500">
+      <span className="mt-0.5 flex items-start gap-1 text-xs font-normal text-text-muted">
         <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
         {item.reason}
       </span>
@@ -70,8 +71,8 @@ function MeasuredValue<T>({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-medium text-gray-500">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-900">{children}</dd>
+      <dt className="text-xs font-medium text-text-muted">{label}</dt>
+      <dd className="mt-1 text-sm text-text">{children}</dd>
     </div>
   );
 }
@@ -80,9 +81,9 @@ function Section({ title, children, emphasis = false }: { title: string; childre
   return (
     <section
       aria-label={title}
-      className={cn('rounded-lg border p-3', emphasis ? 'border-[#0F766E]/40 bg-white' : 'border-[#E5E7EB] bg-white')}
+      className={cn('rounded-lg border p-3', emphasis ? 'border-brand bg-surface' : 'border-border bg-surface')}
     >
-      <h4 className={cn('text-xs uppercase', emphasis ? 'font-semibold text-[#0F766E]' : 'text-[#64748B]')}>{title}</h4>
+      <h4 className={cn('text-xs uppercase', emphasis ? 'font-semibold text-brand' : 'text-text-muted')}>{title}</h4>
       <div className="mt-2 space-y-3">{children}</div>
     </section>
   );
@@ -115,15 +116,15 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
     <article className="space-y-3" data-context={context} aria-label={header.title}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-slate-950">{header.title}</h3>
-          {header.subtitle ? <p className="text-xs text-slate-500">{header.subtitle}</p> : null}
+          <h3 className="text-sm font-semibold text-text">{header.title}</h3>
+          {header.subtitle ? <p className="text-xs text-text-muted">{header.subtitle}</p> : null}
         </div>
-        <EvidenceAnalysisStatusBadge status={view.status} />
+        <StatusBadge domain="analysis.status" value={view.status} size="sm" />
       </header>
 
       <Section title="Conclusión">
         <div className={cn('rounded-md border px-3 py-2', toneBox[view.conclusion.tone])}>
-          <p className={cn('text-gray-900', context === 'incident' ? 'text-sm' : 'text-sm font-medium')}>
+          <p className={cn('text-text', context === 'incident' ? 'text-sm' : 'text-sm font-medium')}>
             {view.conclusion.headline}
           </p>
         </div>
@@ -140,22 +141,22 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
       <Section title="Por qué" emphasis={context === 'alert'}>
         {alert ? (
           <div>
-            <p className="text-xs font-medium text-gray-500">Alerta</p>
-            <p className="mt-1 text-sm font-medium text-gray-900">
+            <p className="text-xs font-medium text-text-muted">Alerta</p>
+            <p className="mt-1 text-sm font-medium text-text">
               {alertTypeLabel(alert.type, alert.message, alert.messageCode)}
             </p>
-            {alertMessage ? <p className="mt-1 text-sm text-gray-700">{alertMessage}</p> : null}
+            {alertMessage ? <p className="mt-1 text-sm text-text">{alertMessage}</p> : null}
           </div>
         ) : null}
 
         {view.reasons.length > 0 ? (
           <ul className="space-y-1.5">
             {view.reasons.map((reason) => (
-              <li key={reason.code} className="text-xs text-slate-700">
+              <li key={reason.code} className="text-xs text-text">
                 <span
                   className={cn(
                     'mr-1 inline-flex items-center rounded-full px-2 py-0.5 font-medium',
-                    reason.known ? 'bg-slate-100 text-slate-800' : 'border border-dashed border-[#E5E7EB] bg-white text-slate-700',
+                    reason.known ? 'bg-surface-muted text-text' : 'border border-dashed border-border bg-surface text-text',
                   )}
                 >
                   {reason.label}
@@ -167,27 +168,27 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
         ) : null}
 
         {view.notice ? (
-          <p role="note" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p role="note" className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2 text-xs text-status-warning-fg">
             {view.notice}
           </p>
         ) : null}
 
         {view.degradations.length > 0 || view.failure ? (
-          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-            <p className="flex items-center gap-1 text-xs font-medium text-slate-700">
+          <div className="rounded-md border border-border bg-surface-muted px-3 py-2">
+            <p className="flex items-center gap-1 text-xs font-medium text-text">
               <ServerCrash className="h-3.5 w-3.5" aria-hidden="true" />
               Fallos del sistema: no son culpa del conductor
             </p>
             <ul className="mt-1.5 space-y-1">
               {view.failure ? (
-                <li className="text-xs text-slate-700">
-                  <span className="font-medium text-slate-900">{view.failure.label}</span>
-                  {view.failure.code ? <span className="ml-1 font-mono text-[11px] text-slate-500">({view.failure.code})</span> : null}
+                <li className="text-xs text-text">
+                  <span className="font-medium text-text">{view.failure.label}</span>
+                  {view.failure.code ? <span className="ml-1 font-mono text-xs text-text-muted">({view.failure.code})</span> : null}
                 </li>
               ) : null}
               {view.degradations.map((item) => (
-                <li key={item.code} className="text-xs text-slate-700">
-                  <span className="font-medium text-slate-900">{item.label}.</span>
+                <li key={item.code} className="text-xs text-text">
+                  <span className="font-medium text-text">{item.label}.</span>
                   {item.explanation ? ` ${item.explanation}` : null}
                 </li>
               ))}
@@ -196,15 +197,15 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
         ) : null}
 
         {!alert && view.reasons.length === 0 && view.degradations.length === 0 && !view.failure && !view.notice ? (
-          <p className="text-xs text-slate-500">El análisis no señala ningún motivo.</p>
+          <p className="text-xs text-text-muted">El análisis no señala ningún motivo.</p>
         ) : null}
       </Section>
 
       <Section title="Tres dimensiones">
         {notApplicable ? (
-          <p className="text-sm text-slate-500" data-measured="not_applicable">
+          <p className="text-sm text-text-muted" data-measured="not_applicable">
             No aplica a las tres dimensiones ni a la certeza visual
-            <span className="mt-0.5 flex items-start gap-1 text-xs font-normal text-slate-500">
+            <span className="mt-0.5 flex items-start gap-1 text-xs font-normal text-text-muted">
               <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
               {notApplicable}
             </span>
@@ -217,9 +218,9 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
                 ['Geográfica', view.dimensions.geographic],
                 ['Contextual', view.dimensions.context],
               ] as const).map(([label, item]) => (
-                <div key={label} className="rounded-md border border-[#E5E7EB] p-2.5">
-                  <p className="text-xs font-medium text-gray-500">{label}</p>
-                  <div className="mt-1 text-sm font-medium text-gray-900">
+                <div key={label} className="rounded-md border border-border p-2.5">
+                  <p className="text-xs font-medium text-text-muted">{label}</p>
+                  <div className="mt-1 text-sm font-medium text-text">
                     <MeasuredValue
                       item={item}
                       format={(dimension) => (
@@ -248,11 +249,11 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
           missingLabel={analysis.fraudRisk === 'NOT_EVALUATED' ? 'No evaluado' : undefined}
           format={(risk) => (
             <span className="block">
-              <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
+              <span className="flex items-center gap-2 text-sm font-medium text-text">
                 <span className={cn('h-2.5 w-2.5 rounded-full', toneDot[risk.tone])} aria-hidden="true" />
                 {risk.label}
               </span>
-              <span className="mt-0.5 block text-xs text-slate-600">{risk.explanation}</span>
+              <span className="mt-0.5 block text-xs text-text-muted">{risk.explanation}</span>
             </span>
           )}
         />
@@ -274,14 +275,14 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
           <dl className="grid gap-3 sm:grid-cols-2">
             <Field label="Conductor">{analysis.driverName ?? (analysis.driverId ? `Conductor #${analysis.driverId}` : '-')}</Field>
             <Field label="Ruta">{analysis.routeTitle ?? (analysis.routeId ? `Ruta #${analysis.routeId}` : '-')}</Field>
-            <Field label="Vehiculo">{analysis.vehiclePlate ?? (analysis.vehicleId ? `Vehiculo #${analysis.vehicleId}` : '-')}</Field>
+            <Field label="Vehículo">{analysis.vehiclePlate ?? (analysis.vehicleId ? `Vehículo #${analysis.vehicleId}` : '-')}</Field>
             <Field label="Orden">{analysis.orderLabel ?? (analysis.orderId ? `Orden #${analysis.orderId}` : '-')}</Field>
           </dl>
         </Section>
       ) : null}
 
-      <details className="rounded-lg border border-[#E5E7EB] bg-white p-3" open={context === 'evidence'}>
-        <summary className="cursor-pointer text-xs uppercase text-[#64748B]">Detalles técnicos</summary>
+      <details className="rounded-lg border border-border bg-surface p-3" open={context === 'evidence'}>
+        <summary className="cursor-pointer text-xs uppercase text-text-muted">Detalles técnicos</summary>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Servicios de visión invocados">
             <MeasuredValue
@@ -308,16 +309,16 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
         </dl>
 
         <div className="mt-3">
-          <p className="text-xs font-medium text-gray-500">Etiquetas detectadas</p>
+          <p className="text-xs font-medium text-text-muted">Etiquetas detectadas</p>
           <div className="mt-1 text-sm">
             <MeasuredValue
               item={technical.labels}
               format={(labels) => (
                 <span className="flex flex-wrap gap-1">
                   {labels.map((label) => (
-                    <span key={label.name} className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                    <span key={label.name} className="inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-text">
                       {label.name}
-                      {label.confidence !== null ? <span className="ml-1 text-slate-500">{formatPercent100(label.confidence)}</span> : null}
+                      {label.confidence !== null ? <span className="ml-1 text-text-muted">{formatPercent100(label.confidence)}</span> : null}
                     </span>
                   ))}
                 </span>
@@ -328,20 +329,20 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
 
         {technical.backendSummary ? (
           <div className="mt-3">
-            <p className="text-xs font-medium text-gray-500">Resumen del backend</p>
-            <p className="mt-1 whitespace-pre-wrap text-xs text-gray-700">{technical.backendSummary}</p>
+            <p className="text-xs font-medium text-text-muted">Resumen del backend</p>
+            <p className="mt-1 whitespace-pre-wrap text-xs text-text">{technical.backendSummary}</p>
           </div>
         ) : null}
         {technical.failureDetail ? (
           <div className="mt-3">
-            <p className="text-xs font-medium text-gray-500">Detalle del fallo</p>
-            <p className="mt-1 whitespace-pre-wrap font-mono text-xs text-gray-700">{technical.failureDetail}</p>
+            <p className="text-xs font-medium text-text-muted">Detalle del fallo</p>
+            <p className="mt-1 whitespace-pre-wrap font-mono text-xs text-text">{technical.failureDetail}</p>
           </div>
         ) : null}
         {technical.ocrText ? (
           <div className="mt-3">
-            <p className="text-xs font-medium text-gray-500">Texto detectado</p>
-            <p className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap text-sm text-gray-900">{technical.ocrText}</p>
+            <p className="text-xs font-medium text-text-muted">Texto detectado</p>
+            <p className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap text-sm text-text">{technical.ocrText}</p>
           </div>
         ) : null}
       </details>

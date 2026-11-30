@@ -125,7 +125,7 @@ test('sin evaluacion dimensional las dimensiones son no medidas y el resto del d
   assert.match(html, /Tres dimensiones/);
   assert.match(html, /No medido/);
   assert.match(html, /anterior a la validación dimensional/);
-  assert.match(html, /Completada/);
+  assert.match(html, /data-status="COMPLETED"[^>]*>(?:<svg.*?<\/svg>)?<span[^>]*>Completado</, 'el análisis es masculino: el glosario de los estados');
   assert.match(html, /Entrega validada/);
 });
 
