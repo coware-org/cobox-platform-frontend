@@ -57,6 +57,7 @@ export const MIGRATED_FILES = [
   // PR 4: tabla y estado en la URL.
   'src/components/ui/data-table.tsx',
   'src/components/ui/data-table-layout.ts',
+  'src/lib/urlState.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
