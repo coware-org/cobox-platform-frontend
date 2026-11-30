@@ -25,6 +25,7 @@ import { useIncidentBySourceAlert } from '@/features/incidents/hooks';
 import { apiErrorMessage } from '@/utils/apiError';
 import { alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
+import { mergeAlertDetail } from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
   useAlertDetail,
@@ -100,7 +101,10 @@ export function AlertDetailDrawer({
 
   const detailQuery = useAlertDetail(alertId);
   const detail = detailQuery.data;
-  const alert = detail ?? fallbackAlert ?? null;
+  // El detalle (ai-validation) no trae conductor/vehiculo/ruta/orden: se fusiona
+  // con la fila del listado (BFF) en lugar de sustituirla.
+  const mergedDetail = detail ? mergeAlertDetail(fallbackAlert, detail) : null;
+  const alert = mergedDetail ?? fallbackAlert ?? null;
   const evidenceId = detail?.evidenceId ?? fallbackAlert?.evidenceId ?? null;
 
   const evidenceQuery = useEvidenceAnalysisDetail(evidenceId);
@@ -125,7 +129,7 @@ export function AlertDetailDrawer({
     vehiclePlate: evidenceQuery.data.vehiclePlate ?? alert?.vehiclePlate ?? null,
     orderLabel: evidenceQuery.data.orderLabel ?? alert?.orderLabel ?? null,
     degradedSections: fallbackAlert?.degradedSections,
-  } : detail ? toAlertEvidenceView(detail) : null;
+  } : mergedDetail ? toAlertEvidenceView(mergedDetail) : null;
 
   const goToIncident = () => {
     navigate(`/incidents?sourceAlertId=${encodeURIComponent(alertId)}`);
@@ -308,9 +312,9 @@ export function AlertDetailDrawer({
                 <DetailField label="Mensaje">{alert.message}</DetailField>
               ) : null}
 
-              {detail?.resolutionNotes ? (
-                <DetailField label="Notas de resolucion">
-                  {detail.resolutionNotes}
+              {mergedDetail?.resolutionNotes ? (
+                <DetailField label="Notas de resolución">
+                  {mergedDetail.resolutionNotes}
                 </DetailField>
               ) : null}
             </>

@@ -4,11 +4,19 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import fixtures from './fixtures/smartvision.json' with { type: 'json' };
 import { vite } from './helpers/vite.mjs';
 
+const { AlertDetailDrawer } = await vite.ssrLoadModule('/src/features/alerts/components/AlertDetailDrawer.tsx');
+const { mapAlerts, toAlertDetail } = await vite.ssrLoadModule('/src/features/alerts/services/alertMappers.ts');
 const { EvidenceAnalysisStatusBadge } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisStatusBadge.tsx');
+const { toAiEvidenceAnalysisView } = await vite.ssrLoadModule('/src/features/evidence-analyses/services/evidenceMappers.ts');
 const { IncidentDetailPanel } = await vite.ssrLoadModule('/src/features/incidents/components/IncidentDetailPanel.tsx');
 const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
+
+const alertResource = fixtures.alerts[0].alert;
+const alertId = alertResource.alertId;
+const evidenceId = alertResource.clientEvidenceId;
 
 function render(element, seed = () => {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -21,6 +29,31 @@ function render(element, seed = () => {}) {
   client.clear();
   return html;
 }
+
+const degradedAnalysis = {
+  clientEvidenceId: evidenceId, driverId: 7, routeId: 11, orderId: 19,
+  evidenceType: 'DELIVERY_PHOTO', status: 'DEGRADED', provider: 'AWS_TEXTRACT_REKOGNITION',
+  confidenceScore: 93.5, fraudScore: 0, visualAssessment: 'COMPATIBLE', visualConfidence: 0.8275,
+  validationSummary: 'Telemetry is absent, so validation is degraded', createdAt: '2026-10-05T15:00:00Z',
+};
+
+function renderResolvedDrawer() {
+  const row = mapAlerts({ alerts: fixtures.alerts }).alerts[0];
+  return render(createElement(AlertDetailDrawer, { alertId, fallbackAlert: row, onClose: () => {} }), (client) => {
+    client.setQueryData(['alerts', 'detail', alertId], toAlertDetail({ ...alertResource, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z' }));
+    client.setQueryData(['incidents', 'source', 'ai-alert', alertId], null);
+    client.setQueryData(['evidence-analyses', 'detail', evidenceId], toAiEvidenceAnalysisView(degradedAnalysis));
+  });
+}
+
+test('el detalle de alerta conserva conductor, vehiculo, ruta y orden de la fila tras cargar', () => {
+  const html = renderResolvedDrawer();
+  assert.match(html, /Resuelta/);
+  assert.match(html, /driver@example\.test/);
+  assert.match(html, /ABC-123/);
+  assert.match(html, /Ruta Lima/);
+  assert.doesNotMatch(html, />EVIDENCE_REVIEW_REQUIRED</, 'el tipo de alerta no se pinta crudo');
+});
 
 test('el estado degradado se explica en lugar de mostrarse como codigo', () => {
   const html = renderToStaticMarkup(createElement(EvidenceAnalysisStatusBadge, { status: 'DEGRADED' }));
