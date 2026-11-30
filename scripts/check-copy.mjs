@@ -92,6 +92,17 @@ export const MIGRATED_FILES = [
   'src/features/evidence-analyses/model/history.ts',
   'src/features/evidence-analyses/components/EvidenceRelations.tsx',
   'src/features/evidence-analyses/components/AnalysisInsightsPanel.tsx',
+  // PR 8: Mantenimiento.
+  'src/features/maintenance/pages/MaintenancePage.tsx',
+  'src/features/maintenance/model/workOrders.ts',
+  'src/features/maintenance/components/MaintenancePlansView.tsx',
+  'src/features/maintenance/components/MaintenancePlanDialog.tsx',
+  'src/features/maintenance/components/WorkOrderDialog.tsx',
+  'src/features/maintenance/components/WorkOrderDrawer.tsx',
+  'src/features/maintenance/services/orderDialogPayloads.ts',
+  'src/features/maintenance/services/ruleDrafts.ts',
+  'src/features/maintenance/validations/maintenanceSchema.ts',
+  'src/lib/domain/statuses.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
