@@ -1,9 +1,8 @@
 import { FilePlus2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { EmptyState, PageHeader } from '@/components/common';
-import { ApiErrorState } from '@/components/shared';
-import { Button, Select, Skeleton } from '@/components/ui';
+import { ApiErrorState, Button, DataBoundary, EmptyState, PageHeader, Select, Skeleton } from '@/components/ui';
+import { queryView } from '@/lib/queryView';
 import { GenerateReportDialog, ReportRunsTable } from '../components';
 import { isStatus, useReportRuns, useReportTemplates } from '../hooks';
 import type { ReportTemplateCode } from '../types';
@@ -17,41 +16,48 @@ export function ReportsPage() {
   const forbidden = isStatus(runs.error, 403) || isStatus(templates.error, 403);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <PageHeader
-          title="Reportes"
-          description="Reportes congelados por periodo: cada uno muestra siempre los mismos numeros."
-        />
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Select
-            aria-label="Filtrar por plantilla"
-            value={template}
-            onChange={(event) => setTemplate(event.target.value as ReportTemplateCode | '')}
-          >
-            <option value="">Todas las plantillas</option>
-            {(templates.data ?? []).map((item) => <option key={item.code} value={item.code}>{item.title}</option>)}
-          </Select>
-          <Button onClick={() => setDialogOpen(true)} disabled={!templates.data?.length}>
-            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-            Generar reporte
-          </Button>
-        </div>
-      </div>
+    <section className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Reportes"
+        description="Reportes congelados por periodo: cada uno muestra siempre los mismos números."
+        actions={(
+          <>
+            <Select
+              aria-label="Filtrar por plantilla"
+              value={template}
+              onChange={(event) => setTemplate(event.target.value as ReportTemplateCode | '')}
+            >
+              <option value="">Todas las plantillas</option>
+              {(templates.data ?? []).map((item) => <option key={item.code} value={item.code}>{item.title}</option>)}
+            </Select>
+            <Button onClick={() => setDialogOpen(true)} disabled={!templates.data?.length}>
+              <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              Generar reporte
+            </Button>
+          </>
+        )}
+      />
 
       {forbidden ? (
-        <ApiErrorState title="Sin acceso" message="Esta seccion es solo para gestion." />
-      ) : runs.isError ? (
-        <ApiErrorState title="No se pudieron cargar los reportes" onRetry={() => void runs.refetch()} />
-      ) : runs.isLoading ? (
-        <Skeleton className="h-64" />
-      ) : (runs.data ?? []).length === 0 ? (
-        <EmptyState
-          title="Todavia no hay reportes"
-          description="El semanal aparece cada lunes y los mensuales el dia 1. Tambien puedes generar uno de cualquier periodo cerrado."
-        />
+        <ApiErrorState title="Sin acceso" message="Esta sección es solo para gestión." />
       ) : (
-        <ReportRunsTable runs={runs.data ?? []} />
+        <DataBoundary
+          view={queryView(runs)}
+          what="los reportes"
+          skeleton={<Skeleton className="h-64" />}
+          empty={template ? (
+            <EmptyState variant="filtered" title="Ningún reporte de esta plantilla" action={{ onClick: () => setTemplate('') }} />
+          ) : (
+            <EmptyState
+              variant="no-data"
+              title="Todavía no hay reportes"
+              description="El semanal aparece cada lunes y los mensuales el día 1. También puedes generar uno de cualquier periodo cerrado."
+            />
+          )}
+          onRetry={() => void runs.refetch()}
+        >
+          {(data) => <ReportRunsTable runs={data} />}
+        </DataBoundary>
       )}
 
       <GenerateReportDialog
@@ -63,6 +69,6 @@ export function ReportsPage() {
           navigate(`/reports/${run.id}`);
         }}
       />
-    </div>
+    </section>
   );
 }

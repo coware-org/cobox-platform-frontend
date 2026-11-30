@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { vite } from './helpers/vite.mjs';
 
 // ux-foundations PR 12 (tarea 51): Reportes sobre las primitivas, sin cambiar su comportamiento
@@ -10,6 +11,8 @@ import { vite } from './helpers/vite.mjs';
 
 const { ReportRunsTable } = await vite.ssrLoadModule('/src/features/reports/components/ReportRunsTable.tsx');
 const { ReportHeader } = await vite.ssrLoadModule('/src/features/reports/components/ReportHeader.tsx');
+const { ReportsPage } = await vite.ssrLoadModule('/src/features/reports/pages/ReportsPage.tsx');
+const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 const { KpiGrid } = await vite.ssrLoadModule('/src/features/reports/components/KpiGrid.tsx');
 
 const run = (id, status, extra = {}) => ({
@@ -63,4 +66,39 @@ test('un run fallido explica el motivo sin la jerga de report-service', () => {
   const html = routed(createElement(ReportRunsTable, { runs: [run(11, 'FAILED', { failureReason })] }));
   assert.match(html, /todavía no están consolidados/);
   assert.doesNotMatch(html, /gold|analytics/i);
+});
+
+async function renderReports(state) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false, staleTime: Infinity } } });
+  client.setQueryData(['report-templates'], [{ code: 'WEEKLY_OPERATIONS', title: 'Operación semanal', periodType: 'WEEK', previousPeriods: 1 }]);
+  if (state === 'offline') onlineManager.setOnline(false);
+  if (state === 503) {
+    const error = Object.assign(new Error('Service Unavailable'), { isAxiosError: true, response: { status: 503, data: {} } });
+    await client.prefetchQuery({ queryKey: ['report-runs', 'all'], queryFn: () => Promise.reject(error) });
+  }
+  if (Array.isArray(state)) client.setQueryData(['report-runs', 'all'], state);
+  try {
+    return renderToStaticMarkup(createElement(MemoryRouter, null,
+      createElement(QueryClientProvider, { client },
+        createElement(ToastContext.Provider, { value: { toast: () => {} } }, createElement(ReportsPage)))));
+  } finally {
+    onlineManager.setOnline(true);
+    client.clear();
+  }
+}
+
+for (const state of ['offline', 503]) {
+  test(`Reportes (${state}): no dice que no hay reportes si no pudo consultarlos`, async () => {
+    const html = await renderReports(state);
+    assert.match(html, /<h1[^>]*>Reportes<\/h1>/);
+    assert.match(html, /Reintentar/);
+    assert.doesNotMatch(html, /Todav[ií]a no hay reportes/);
+  });
+}
+
+test('Reportes: lista vacía y con datos', async () => {
+  assert.match(await renderReports([]), /Todavía no hay reportes/);
+  const html = await renderReports([run(7, 'COMPLETED')]);
+  assert.match(html, /href="\/reports\/7"/);
+  assert.match(html, /Vigente/);
 });
