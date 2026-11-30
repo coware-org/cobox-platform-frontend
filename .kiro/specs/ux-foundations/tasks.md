@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **BORRADOR (2026-11-30).** No se implementa nada hasta que el usuario apruebe el spec y resuelva [D1]–[D4].
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -26,12 +26,12 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
 | R14 Verificación | todos; cierre en 13 |
 
 ## PR 1 — Fundamentos sin cambio visible (`feat(ui)`)
-- [ ] 1. Tokens en el `@theme` de `src/styles/index.css` y el mismo objeto en `src/lib/tokens.ts`, con `tests/ux-tokens.test.ts`: paridad CSS ↔ objeto, ratios de R1.2 e informe de daltonismo (R1.1–R1.4).
-- [ ] 2. `src/lib/measured.ts` con `Measured<T>`, movido desde `aiAnalysis.ts`, que lo reexporta sin cambiar su API (R5.3).
-- [ ] 3. `src/lib/domain/statuses.ts` con el mapa de Design y `tests/ux-statuses.test.ts`: exhaustividad por tipo, desconocido, null y severidad por valor (R2.1–R2.4, R2.6, [D2]).
-- [ ] 4. `src/lib/domain/glossary.ts`: términos, tipos de incidente y de OT y etiquetas de Rekognition. `incidentTypeLabel` de `smartvisionLabels.ts` pasa a delegar en él (R3.1, R3.2).
-- [ ] 5. `src/lib/format.ts` sobre el parser del fix, con `tests/ux-format.test.ts` lanzado con `TZ=Asia/Tokyo` (R4.1–R4.4, [D3]).
-- [ ] 6. `scripts/check-copy.mjs` y `tests/ux-copy.test.ts`, con la lista de archivos migrados todavía vacía (R3.5).
+- [x] 1. Tokens en el `@theme` de `src/styles/index.css` y el mismo objeto en `src/lib/tokens.ts`, con `tests/ux-tokens.test.ts`: paridad CSS ↔ objeto, ratios de R1.2 e informe de daltonismo (R1.1–R1.4).
+- [x] 2. `src/lib/measured.ts` con `Measured<T>`, movido desde `aiAnalysis.ts`, que lo reexporta sin cambiar su API (R5.3).
+- [x] 3. `src/lib/domain/statuses.ts` con el mapa de Design y `tests/ux-statuses.test.ts`: exhaustividad por tipo, desconocido, null y severidad por valor (R2.1–R2.4, R2.6, [D2]).
+- [x] 4. `src/lib/domain/glossary.ts`: términos, tipos de incidente y de OT y etiquetas de Rekognition. `incidentTypeLabel` de `smartvisionLabels.ts` pasa a delegar en él (R3.1, R3.2).
+- [x] 5. `src/lib/format.ts` sobre el parser del fix, con `tests/ux-format.test.ts` lanzado con `TZ=Asia/Tokyo` (R4.1–R4.4, [D3]).
+- [x] 6. `scripts/check-copy.mjs` y `tests/ux-copy.test.ts`, con la lista de archivos migrados todavía vacía (R3.5).
 
 ## PR 2 — Primitivas de presentación y de estado (`feat(ui)`)
 - [ ] 7. `src/lib/queryView.ts` (`queryView`, `measuredFrom`) con `tests/ux-query-view.test.ts` como tabla de verdad (R5.1, R5.3).
