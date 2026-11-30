@@ -166,6 +166,9 @@ const columns = [
 ];
 
 /** Un filtro por nombre (conductor, ruta u orden), nunca por un ID tecleado (U13, R11.4). */
+/** Pistas cortas: el campo es estrecho y la etiqueta ya dice qué se busca. */
+const FILTER_PLACEHOLDER = { driver: 'Nombre o correo', route: 'Título', order: 'Dirección' } as const;
+
 function EntityFilter({ id, label, kind, value, onChange }: {
   id: string;
   label: string;
@@ -174,7 +177,7 @@ function EntityFilter({ id, label, kind, value, onChange }: {
   onChange: (next: number) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-text-muted">
         {label}
       </label>
@@ -183,7 +186,7 @@ function EntityFilter({ id, label, kind, value, onChange }: {
         kind={kind}
         value={value > 0 ? String(value) : null}
         onChange={(next) => onChange(next ? Number(next) || 0 : 0)}
-        className="w-60"
+        placeholder={FILTER_PLACEHOLDER[kind]}
       />
     </div>
   );
@@ -232,8 +235,9 @@ export function EvidenceAnalysesPage() {
         <h2 id="evidence-filters-title" className="sr-only">
           Filtros
         </h2>
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          <div className="flex flex-col gap-1">
+        {/* Cuatro filtros en una fila desde 1280 px; en dos por debajo. `minmax(0,1fr)`: nunca empujan la página. */}
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-end gap-x-4 gap-y-3 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+          <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor="evidence-status" className="text-sm font-medium text-text-muted">
               Estado
             </label>
@@ -241,7 +245,6 @@ export function EvidenceAnalysesPage() {
               id="evidence-status"
               value={filters.status}
               onChange={(event) => setFilters({ status: event.target.value as StatusFilter })}
-              className="w-52"
             >
               {STATUS_FILTERS.map((status) => (
                 <option key={status} value={status}>
@@ -253,7 +256,7 @@ export function EvidenceAnalysesPage() {
           <EntityFilter id="evidence-driver" label="Conductor" kind="driver" value={filters.driverId} onChange={(driverId) => setFilters({ driverId })} />
           <EntityFilter id="evidence-route" label="Ruta" kind="route" value={filters.routeId} onChange={(routeId) => setFilters({ routeId })} />
           <EntityFilter id="evidence-order" label="Orden" kind="order" value={filters.orderId} onChange={(orderId) => setFilters({ orderId })} />
-          <Button variant="ghost" onClick={clearFilters} disabled={!filtered}>
+          <Button variant="ghost" onClick={clearFilters} disabled={!filtered} className="justify-self-start">
             Limpiar filtros
           </Button>
         </div>

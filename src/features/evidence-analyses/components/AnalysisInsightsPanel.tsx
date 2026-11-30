@@ -124,7 +124,7 @@ export function AnalysisInsightsPanel({ analyses, filters, disabled = false }: A
             {analyses.length > MAX_INSIGHT_ROWS ? ` de ${analyses.length}` : ''}) junto con las incidencias y métricas registradas.
           </p>
         </div>
-        <Button onClick={generate} disabled={disabled || mutation.isPending || analyses.length === 0}>
+        <Button onClick={generate} disabled={disabled || mutation.isPending || analyses.length === 0} className="shrink-0 self-start whitespace-nowrap">
           {mutation.isPending ? 'Generando…' : insights ? 'Regenerar conclusiones' : 'Generar conclusiones'}
         </Button>
       </div>

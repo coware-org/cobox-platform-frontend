@@ -234,3 +234,10 @@ test('sin modelo, las conclusiones dicen que salen de reglas; y avisan si los fi
   assert.match(html, /Regenera para actualizar las conclusiones/);
   assert.doesNotMatch(html, /Hallazgos/);
 });
+
+test('a 1024 px los filtros van de dos en dos y "Generar conclusiones" no se parte', async () => {
+  const html = await renderPage('/evidence-analyses', 200);
+  assert.match(html, /class="grid grid-cols-\[repeat\(2,minmax\(0,1fr\)\)\][^"]*xl:grid-cols-\[repeat\(4,minmax\(0,1fr\)\)_auto\]"/);
+  assert.match(html, /class="[^"]*whitespace-nowrap[^"]*">Generar conclusiones<\/button>/);
+  for (const placeholder of ['Nombre o correo', 'Título', 'Dirección']) assert.match(html, new RegExp(`placeholder="${placeholder}"`));
+});
