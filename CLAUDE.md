@@ -8,6 +8,8 @@ Guidance for Claude Code when working in this repository.
   - Spec: `.kiro/specs/simplify-route-assignment/`
 - `report-snapshots-web` — Reemplazar las 6 pestanas de Reportes (contadores de eventos) por reportes congelados por plantilla y periodo, leidos solo de `GET /api/v1/reports/runs/{id}`. Solo consume los 4 endpoints de reportes de coware-org/cobox-platform-backend#43.
   - Spec: `.kiro/specs/report-snapshots-web/`
+- `report-pdf-web` — PDF de los reportes congelados: ruta `/print/reports` (sin sesion ni red, dibuja el documento que inyecta el renderer) y visor PDF.js con descarga en el reporte.
+  - Spec: `.kiro/specs/report-pdf-web/`
 
 ## Workflow
 

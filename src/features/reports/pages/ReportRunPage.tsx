@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiErrorState } from '@/components/shared';
 import { Card, Skeleton } from '@/components/ui';
 import { useToast } from '@/components/ui/toast-context';
-import { MonthlyServiceView, ReportHeader, SystemAiView, WeeklyOperationsView } from '../components';
+import { MonthlyServiceView, ReportHeader, ReportPdfPanel, SystemAiView, WeeklyOperationsView } from '../components';
 import { isStatus, shouldPoll, useReportRun, useReportRuns } from '../hooks';
 import { versionInfo } from '../model/versions';
 import type { ReportRunDetail } from '../types';
@@ -71,7 +71,10 @@ export function ReportRunPage() {
       ) : run.status === 'FAILED' ? (
         <ApiErrorState title="No se pudo generar el reporte" message={run.failureReason ?? 'Motivo desconocido.'} />
       ) : (
-        <TemplateBody detail={detail} />
+        <>
+          <ReportPdfPanel runId={run.id} />
+          <TemplateBody detail={detail} />
+        </>
       )}
     </div>
   );

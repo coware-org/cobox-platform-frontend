@@ -17,9 +17,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function WeeklyOperationsView({ values }: { values: ReportValue[] }) {
+type ViewProps = { values: ReportValue[]; driverNames?: Map<string, string> };
+
+export function WeeklyOperationsView({ values, driverNames }: ViewProps) {
   const view = useMemo(() => buildWeeklyOperations(values), [values]);
-  const names = useDriverNames(view.drivers.length > 0);
+  // En impresion los nombres llegan inyectados y no se consulta nada.
+  const names = useDriverNames(view.drivers.length > 0 && !driverNames);
   return (
     <div className="space-y-6">
       <Section title="Semana">
@@ -32,7 +35,7 @@ export function WeeklyOperationsView({ values }: { values: ReportValue[] }) {
         </div>
       </Section>
       <Section title="Conductores">
-        <DriverTable rows={view.drivers} names={names.data ?? new Map()} />
+        <DriverTable rows={view.drivers} names={driverNames ?? names.data ?? new Map()} />
       </Section>
     </div>
   );
@@ -48,7 +51,7 @@ export function MonthlyServiceView({ values }: { values: ReportValue[] }) {
       <Section title="Mes">
         <KpiGrid kpis={view.kpis} previousLabel={view.hasPrevious ? 'mes anterior' : null} />
       </Section>
-      <Card className="bg-slate-50 p-4 text-sm text-slate-600">
+      <Card className="report-print-block bg-slate-50 p-4 text-sm text-slate-600">
         Un pedido llega a tiempo si se entrego antes del fin estimado de la ruta que lo llevo. Los pedidos de rutas
         sin fin estimado no entran en la tasa. Graves son los incidentes de severidad alta o critica.
       </Card>

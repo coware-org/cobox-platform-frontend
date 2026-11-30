@@ -1,14 +1,16 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card } from '@/components/ui';
+import { usePrintMode } from './printMode';
 import type { BreakdownRow } from '../model/templates';
 
 type BreakdownChartProps = { title: string; rows: BreakdownRow[]; emptyMessage: string; color?: string };
 
 export function BreakdownChart({ title, rows, emptyMessage, color = '#0F766E' }: BreakdownChartProps) {
+  const print = usePrintMode();
   const data = rows.map((row) => ({ label: row.label, value: row.value ?? 0 }));
   const hasData = data.some((row) => row.value > 0);
   return (
-    <Card className="p-4">
+    <Card className="report-print-block p-4">
       <h3 className="mb-4 text-sm font-semibold text-slate-950">{title}</h3>
       {hasData ? (
         <div style={{ height: Math.max(160, data.length * 36) }}>
@@ -22,7 +24,7 @@ export function BreakdownChart({ title, rows, emptyMessage, color = '#0F766E' }:
                 contentStyle={{ border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }}
                 formatter={(value) => [Number(value).toLocaleString('es-PE'), 'Total']}
               />
-              <Bar dataKey="value" fill={color} radius={[0, 6, 6, 0]} />
+              <Bar isAnimationActive={!print} dataKey="value" fill={color} radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
