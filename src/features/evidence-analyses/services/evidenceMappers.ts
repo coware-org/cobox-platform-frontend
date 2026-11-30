@@ -1,4 +1,4 @@
-import { degradedSections, numberField, operationalContext, record, resourceList, textField, uniqueDegradedSections } from '../../../utils/smartvision.ts';
+import { degradedSections, numberField, operationalContext, record, resourceList, rowDegradedSections, textField, uniqueDegradedSections } from '../../../utils/smartvision.ts';
 import type { EvidenceAnalysis, EvidenceAnalysisDetailView, EvidenceAnalysesSummary } from '../types';
 import { mergeDimensional, toDimensionalValidation } from './dimensional.ts';
 
@@ -39,7 +39,7 @@ export function toEvidenceAnalysis(data: unknown): EvidenceAnalysis {
     ...view,
     ...operationalContext(outer, source),
     clientEvidenceId: view.evidenceId,
-    degradedSections: degradedSections(outer),
+    degradedSections: rowDegradedSections(outer),
   };
 }
 

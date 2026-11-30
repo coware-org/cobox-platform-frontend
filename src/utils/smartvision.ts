@@ -39,21 +39,36 @@ export function resourceList(data: unknown, key: string): unknown[] {
   throw new Error('La respuesta del listado de SmartVision tiene un formato inválido.');
 }
 
+/**
+ * Conductor, ruta, vehiculo y pedido de una fila o detalle. Lee primero `context`
+ * (`OperationalContextResource`, el mismo objeto en alerta, analisis e incidente) y despues los
+ * campos `driver`/`route`/`vehicle`/`order` que el BFF mantiene por compatibilidad.
+ */
 export function operationalContext(outer: Record<string, unknown>, source: Record<string, unknown>) {
+  const context = record(outer.context);
+  const contextDriver = record(context.driver);
+  const contextRoute = record(context.route);
+  const contextVehicle = record(context.vehicle);
+  const contextOrder = record(context.order);
   const driver = record(outer.driver);
   const route = record(outer.route);
   const vehicle = record(outer.vehicle);
   const order = record(outer.order);
   return {
-    driverId: numberField(source, 'driverId') ?? numberField(driver, 'id'),
-    driverName: textField(driver, 'fullName', 'email') ?? textField(source, 'driverName'),
-    routeId: numberField(source, 'routeId') ?? numberField(route, 'id'),
-    routeTitle: textField(route, 'title') ?? textField(source, 'routeTitle'),
-    vehicleId: numberField(vehicle, 'id') ?? numberField(route, 'vehicleId') ?? numberField(source, 'vehicleId'),
-    vehiclePlate: textField(vehicle, 'plateNumber', 'plate') ?? textField(source, 'vehiclePlate'),
-    orderId: numberField(source, 'orderId') ?? numberField(order, 'id'),
-    orderLabel: textField(source, 'orderLabel') ?? textField(order, 'addressLine'),
+    driverId: numberField(contextDriver, 'id') ?? numberField(source, 'driverId') ?? numberField(driver, 'id'),
+    driverName: textField(contextDriver, 'displayName', 'email') ?? textField(driver, 'fullName', 'email') ?? textField(source, 'driverName'),
+    routeId: numberField(contextRoute, 'id') ?? numberField(source, 'routeId') ?? numberField(route, 'id'),
+    routeTitle: textField(contextRoute, 'title') ?? textField(route, 'title') ?? textField(source, 'routeTitle'),
+    vehicleId: numberField(contextVehicle, 'id') ?? numberField(vehicle, 'id') ?? numberField(route, 'vehicleId') ?? numberField(source, 'vehicleId'),
+    vehiclePlate: textField(contextVehicle, 'plateNumber') ?? textField(vehicle, 'plateNumber', 'plate') ?? textField(source, 'vehiclePlate'),
+    orderId: numberField(contextOrder, 'id') ?? numberField(source, 'orderId') ?? numberField(order, 'id'),
+    orderLabel: textField(contextOrder, 'label') ?? textField(source, 'orderLabel') ?? textField(order, 'addressLine'),
   };
+}
+
+/** Secciones degradadas de la fila mas las de su `context`, sin repetir. */
+export function rowDegradedSections(outer: Record<string, unknown>): DegradedSection[] {
+  return uniqueDegradedSections([...degradedSections(outer), ...degradedSections(outer.context)]);
 }
 
 export function uniqueDegradedSections(sections: DegradedSection[]): DegradedSection[] {

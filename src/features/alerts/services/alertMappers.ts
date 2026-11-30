@@ -1,4 +1,4 @@
-import { degradedSections, numberField, operationalContext, record, resourceList, textField, uniqueDegradedSections } from '../../../utils/smartvision.ts';
+import { degradedSections, numberField, operationalContext, record, resourceList, rowDegradedSections, textField, uniqueDegradedSections } from '../../../utils/smartvision.ts';
 import type { Alert, AlertDetail, AlertStatus, AlertsSummary } from '../types';
 
 export function toAlert(data: unknown): Alert {
@@ -21,7 +21,7 @@ export function toAlert(data: unknown): Alert {
     acknowledgedAt: textField(source, 'acknowledgedAt'),
     resolvedAt: textField(source, 'resolvedAt'),
     linkedIncidentId: textField(source, 'linkedIncidentId', 'linkedIncidentUuid'),
-    degradedSections: degradedSections(outer),
+    degradedSections: rowDegradedSections(outer),
   };
 }
 
