@@ -1,0 +1,25 @@
+{
+  "orders": [
+    { "id": 3, "clientId": 70, "addressLine": "Av. Grau 520", "city": "Lima", "country": "PE", "postalCode": "15001", "referenceLatitude": -12.05, "referenceLongitude": -77.03, "notes": "", "weightKg": 12.5, "orderStatus": "DELIVERED", "evidences": [], "createdAt": "2026-11-29T14:10:00Z" },
+    { "id": 27, "clientId": 70, "addressLine": "Jr. Ucayali 310", "city": "Lima", "country": "PE", "postalCode": "15001", "referenceLatitude": -12.04, "referenceLongitude": -77.02, "notes": "Tocar el timbre dos veces", "weightKg": 40, "orderStatus": "IN_TRANSIT", "evidences": [], "createdAt": "2026-11-30T08:30:00Z" },
+    { "id": 61, "clientId": 71, "addressLine": "Av. Perú 1200", "city": "Rímac", "country": "PE", "postalCode": "15093", "referenceLatitude": -12.03, "referenceLongitude": -77.04, "notes": "", "weightKg": 25, "orderStatus": "READY_FOR_DISPATCH", "evidences": [], "createdAt": "2026-11-30T15:05:00Z" },
+    { "id": 62, "clientId": 71, "addressLine": "Jr. Trujillo 455", "city": "Rímac", "country": "PE", "postalCode": "15093", "referenceLatitude": -12.03, "referenceLongitude": -77.03, "notes": "", "weightKg": 18, "orderStatus": "READY_FOR_DISPATCH", "evidences": [], "createdAt": "2026-11-30T15:20:00Z" },
+    { "id": 80, "clientId": 70, "addressLine": "Calle Las Begonias 415", "city": "San Isidro", "country": "PE", "postalCode": "15046", "referenceLatitude": -12.09, "referenceLongitude": -77.02, "notes": "", "weightKg": 6, "orderStatus": "RECEIVED", "evidences": [], "createdAt": "2026-11-30T16:45:00Z" },
+    { "id": 81, "clientId": 72, "addressLine": "Av. Arequipa 3010", "city": "Lince", "country": "PE", "postalCode": "15073", "referenceLatitude": -12.08, "referenceLongitude": -77.03, "notes": "", "weightKg": 9, "orderStatus": "CANCELLED", "evidences": [] }
+  ],
+  "routes": [
+    { "id": 4, "title": "Miraflores - Barranco", "routeStatus": "IN_PROGRESS", "driverId": 9, "vehicleId": 14, "ordersIds": [{ "orderId": 27 }], "finishedOrderIds": [{ "orderId": 3 }] },
+    { "id": 20, "title": "Mañana Rímac", "routeStatus": "PLANNED", "driverId": null, "vehicleId": null, "ordersIds": [{ "orderId": 61 }, { "orderId": 62 }], "finishedOrderIds": [] }
+  ],
+  "drivers": [
+    { "id": 9, "email": "miguel.rojas@example.test", "licenceNumber": "Q12345678", "driverStatus": "ON_ROUTE" }
+  ],
+  "vehicles": [
+    { "id": 14, "plateNumber": "BTS-641", "capacityKg": 1200, "vehicleStatus": "ON_ROUTE" }
+  ],
+  "users": [
+    { "id": 70, "email": "bodega.centro@example.test", "firstName": "Bodega", "lastName": "Centro", "roles": ["ROLE_CLIENT"] },
+    { "id": 71, "email": "ferreteria.rimac@example.test", "firstName": "Ferretería", "lastName": "Rímac", "roles": ["ROLE_CLIENT"] },
+    { "id": 90, "email": "MIGUEL.ROJAS@example.test", "firstName": "Miguel", "lastName": "Rojas", "roles": ["ROLE_DRIVER"] }
+  ]
+}

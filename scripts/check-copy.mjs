@@ -116,6 +116,11 @@ export const MIGRATED_FILES = [
   'src/features/drivers/pages/DriversPage.tsx',
   'src/features/drivers/components/DriverDrawer.tsx',
   'src/features/routes/components/AssignDriverToRouteDialog.tsx',
+  // PR 10: Órdenes.
+  'src/features/orders/pages/OrdersPage.tsx',
+  'src/features/orders/model/orderList.ts',
+  'src/features/orders/components/OrderDrawer.tsx',
+  'src/features/orders/components/OrderTraceability.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

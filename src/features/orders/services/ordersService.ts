@@ -73,6 +73,7 @@ function toOrder(backend: BackendOrderResource): Order {
     notes: backend.notes,
     weightKg: backend.weightKg,
     status: backend.orderStatus,
+    createdAt: backend.createdAt ?? null,
     assignment: toAssignment(backend),
   };
 }
