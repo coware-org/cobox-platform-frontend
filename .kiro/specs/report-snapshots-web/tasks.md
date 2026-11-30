@@ -1,0 +1,22 @@
+# Implementation Plan
+
+- [x] 1. Modelo puro y tests (TDD)
+  - [x] 1.1 Tipos de reportes en `src/features/reports/types` (templates, runs, values, unidades)
+  - [x] 1.2 `model/periods.ts`: periodos cerrados y formato _Requisitos: 2.1, 1.2, 9.1_
+  - [x] 1.3 `model/values.ts`, `model/delta.ts`, `model/format.ts` _Requisitos: 3.6, 3.7, 3.8, 4.2_
+  - [x] 1.4 `model/versions.ts` _Requisitos: 1.4, 3.4, 3.5_
+  - [x] 1.5 `model/driverNames.ts` _Requisitos: 4.5, 4.6, 4.7_
+  - [x] 1.6 `model/templates.ts` con los tres builders _Requisitos: 4.1-4.4, 5.1-5.3, 6.1, 6.2_
+  - [x] 1.7 `tests/report-snapshots.test.ts` cubriendo 1.2 a 1.6 _Requisitos: 9.2_
+- [x] 2. Servicios y hooks
+  - [x] 2.1 `reportRunsService` (4 endpoints) y `reportUsersService` _Requisitos: 1, 2, 3, 4.5_
+  - [x] 2.2 Hooks con polling de 3 s y tope de 2 min _Requisitos: 2.3, 2.7_
+- [x] 3. Componentes y paginas
+  - [x] 3.1 `ReportsPage` con tabla, filtro, estado vacio y `GenerateReportDialog` _Requisitos: 1, 2_
+  - [x] 3.2 `ReportRunPage`, `ReportHeader` y estados PENDING, FAILED y 404 _Requisitos: 3, 8_
+  - [x] 3.3 Vistas `WeeklyOperationsView`, `MonthlyServiceView` y `SystemAiView` _Requisitos: 4, 5, 6_
+  - [x] 3.4 Ruta `/reports/:runId` _Requisitos: 3_
+- [x] 4. Retiro de las metricas de eventos
+  - [x] 4.1 Quitar las 6 pestanas, `useReportMetrics`, `ReportChart` y los metodos antiguos del servicio _Requisitos: 7_
+- [x] 5. Verificacion
+  - [x] 5.1 `npm run test`, `npm run lint` y `npm run build`; prueba visual de la pagina con datos simulados _Requisitos: 9.3_

@@ -12,7 +12,7 @@ import { OrdersPage } from '@/features/orders';
 import { RoutesPage } from '@/features/routes';
 import { IncidentsPage } from '@/features/incidents';
 import { MaintenancePage } from '@/features/maintenance';
-import { ReportsPage } from '@/features/reports';
+import { ReportRunPage, ReportsPage } from '@/features/reports';
 import { ProfilePage } from '@/features/profile';
 import { SettingsPage } from '@/features/settings';
 import { SupportPage, TicketDetailPage } from '@/modules/support';
@@ -64,6 +64,7 @@ export function AppRoutes() {
         <Route path="/incidents" element={<IncidentsPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/reports/:runId" element={<ReportRunPage />} />
         <Route path="/support" element={<SupportPage />} />
         <Route path="/support/:id" element={<TicketDetailPage />} />
         <Route path="/profile" element={<ProfilePage />} />
