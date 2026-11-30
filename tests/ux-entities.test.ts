@@ -166,3 +166,45 @@ test('usuarios de iam: id como texto, subject y nombre; acepta el arreglo o { da
   assert.deepEqual(toUserSources(null), []);
   assert.deepEqual(toUserSources([null, { email: 'sin-id@cobox.pe' }]), []);
 });
+
+// R11.4 — teclado del combobox de EntitySelect (patrón combobox de ARIA 1.2 con lista).
+
+import { CLOSED, comboboxStep } from '../src/components/ui/entity-select-state.ts';
+
+test('combobox: escribir abre la lista con la primera opción activa', () => {
+  assert.deepEqual(comboboxStep(CLOSED, { type: 'type', query: 'dm', count: 3 }), {
+    state: { open: true, dirty: true, query: 'dm', active: 0 }, handled: true,
+  });
+  assert.equal(comboboxStep(CLOSED, { type: 'type', query: 'zz', count: 0 }).state.active, -1);
+});
+
+test('combobox: flechas abren y recorren en círculo; Enter elige la activa y cierra', () => {
+  const down = comboboxStep(CLOSED, { type: 'key', key: 'ArrowDown', count: 3 });
+  assert.deepEqual(down, { state: { open: true, dirty: false, query: '', active: 0 }, handled: true });
+  const up = comboboxStep(CLOSED, { type: 'key', key: 'ArrowUp', count: 3 });
+  assert.equal(up.state.active, 2);
+  let state = down.state;
+  for (const expected of [1, 2, 0]) {
+    state = comboboxStep(state, { type: 'key', key: 'ArrowDown', count: 3 }).state;
+    assert.equal(state.active, expected);
+  }
+  assert.equal(comboboxStep({ ...state, active: 0 }, { type: 'key', key: 'ArrowUp', count: 3 }).state.active, 2);
+  assert.deepEqual(comboboxStep({ ...state, active: 1 }, { type: 'key', key: 'Enter', count: 3 }), {
+    state: CLOSED, select: 1, handled: true,
+  });
+});
+
+test('combobox: Escape cierra la lista; con la lista cerrada no se lo queda (cierra el diálogo)', () => {
+  const open = { open: true, dirty: true, query: 'dm', active: 0 };
+  assert.deepEqual(comboboxStep(open, { type: 'key', key: 'Escape', count: 3 }), { state: CLOSED, handled: true });
+  assert.deepEqual(comboboxStep(CLOSED, { type: 'key', key: 'Escape', count: 3 }), { state: CLOSED, handled: false });
+  assert.deepEqual(comboboxStep(CLOSED, { type: 'key', key: 'Enter', count: 3 }), { state: CLOSED, handled: false });
+  assert.deepEqual(comboboxStep(open, { type: 'key', key: 'Tab', count: 3 }), { state: CLOSED, handled: false });
+  assert.deepEqual(comboboxStep(open, { type: 'close' }), { state: CLOSED, handled: false });
+});
+
+test('combobox: el botón abre o cierra; una lista vacía no deja opción activa', () => {
+  assert.deepEqual(comboboxStep(CLOSED, { type: 'toggle', count: 2 }).state, { open: true, dirty: false, query: '', active: -1 });
+  assert.deepEqual(comboboxStep({ open: true, dirty: false, query: '', active: -1 }, { type: 'toggle', count: 2 }).state, CLOSED);
+  assert.equal(comboboxStep(CLOSED, { type: 'key', key: 'ArrowDown', count: 0 }).state.active, -1);
+});

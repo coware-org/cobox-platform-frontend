@@ -9,6 +9,8 @@ import { vite } from './helpers/vite.mjs';
 
 const { useEntityName, ENTITY_QUERY_KEYS } = await vite.ssrLoadModule('/src/lib/domain/useEntityName.ts');
 const { EntityLink, EntityName } = await vite.ssrLoadModule('/src/components/ui/entity-link.tsx');
+const { EntitySelect, EntitySelectPopup } = await vite.ssrLoadModule('/src/components/ui/entity-select.tsx');
+const { FormField } = await vite.ssrLoadModule('/src/components/ui/form-field.tsx');
 const { MemoryRouter } = await import('react-router-dom');
 const { readFileSync } = await import('node:fs');
 const { MIGRATED_FILES, checkFiles } = await import('../scripts/check-copy.mjs');
@@ -140,10 +142,74 @@ test('EntityName: un actor de sistema enlaza a su incidente; sin referencia, "�
   client.clear();
 });
 
-test('EntityLink y EntityName solo usan tokens y están en el grep de copy', () => {
-  const file = 'src/components/ui/entity-link.tsx';
-  const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-  assert.deepEqual(source.split('\n').filter((line) => RAW_PALETTE.test(line)), []);
-  assert.ok(MIGRATED_FILES.includes(file));
-  assert.deepEqual(checkFiles([file]), []);
+// R11.4 — EntitySelect: combobox ARIA 1.2 por nombre humano en lugar de un ID tecleado.
+
+test('EntitySelect: combobox con lista, nombre accesible y el nombre del valor elegido', () => {
+  const client = seed(newClient());
+  const html = view(client, createElement(EntitySelect, { kind: 'vehicle', value: '10', onChange: () => {}, 'aria-label': 'Vehículo' }));
+  const input = html.match(/<input[^>]*>/)?.[0] ?? '';
+  assert.match(input, /role="combobox"/);
+  assert.match(input, /aria-label="Vehículo"/);
+  assert.match(input, /aria-expanded="false"/);
+  assert.match(input, /aria-autocomplete="list"/);
+  assert.match(input, /value="DMW-219"/);
+  const controls = input.match(/aria-controls="([^"]+)"/)?.[1];
+  assert.ok(controls);
+  assert.match(html, new RegExp(`<ul[^>]*id="${controls}"[^>]*role="listbox"|<ul[^>]*role="listbox"[^>]*id="${controls}"`));
+  assert.match(html, /<button[^>]*aria-label="Quitar la selección"/);
+  assert.doesNotMatch(input, /aria-activedescendant/);
+  client.clear();
+});
+
+test('EntitySelect dentro de FormField: etiqueta, ayuda y error enlazados (R8.4)', () => {
+  const client = seed(newClient());
+  const html = view(client, createElement(FormField, { label: 'Vehículo', error: 'Elige un vehículo', required: true },
+    (field) => createElement(EntitySelect, { kind: 'vehicle', value: null, onChange: () => {}, ...field })));
+  const id = html.match(/<label for="([^"]+)"/)?.[1];
+  const input = html.match(/<input[^>]*>/)?.[0] ?? '';
+  assert.match(input, new RegExp(`id="${id}"`));
+  assert.match(input, /aria-invalid="true"/);
+  assert.match(input, /aria-required="true"/);
+  assert.match(input, /aria-describedby="[^"]+-error"/);
+  assert.match(input, /value=""/);
+  assert.doesNotMatch(html, /Quitar la selección/);
+  client.clear();
+});
+
+test('EntitySelect: un valor que ya no existe se nombra con su último recurso (U13: el vehículo 999)', () => {
+  const client = seed(newClient());
+  const html = view(client, createElement(EntitySelect, { kind: 'vehicle', value: '999', onChange: () => {}, 'aria-label': 'Vehículo' }));
+  assert.match(html, /value="Vehículo 999 \(sin placa\)"/);
+  client.clear();
+});
+
+test('EntitySelectPopup: opciones con aria-selected, la activa marcada y los estados fuera de la lista', () => {
+  const options = [
+    { id: '1', name: 'Ana Rojas', secondary: 'ana@cobox.pe', search: 'anarojas' },
+    { id: '2', name: 'Luis Paz', search: 'luispaz' },
+  ];
+  const html = renderToStaticMarkup(createElement(EntitySelectPopup, {
+    listId: 'l', label: 'Conductores', open: true, options, activeIndex: 1, value: '1', loading: false, error: false, onPick: () => {},
+  }));
+  assert.match(html, /<ul id="l" role="listbox" aria-label="Conductores"/);
+  assert.equal(html.match(/role="option"/g)?.length, 2);
+  assert.match(html, /<li id="l-1" role="option" aria-selected="true"[^>]*>.*Ana Rojas.*ana@cobox\.pe/);
+  assert.match(html, /<li id="l-2" role="option" aria-selected="false"[^>]*data-active="true"/);
+
+  const status = (props) => renderToStaticMarkup(createElement(EntitySelectPopup, {
+    listId: 'l', label: 'Conductores', open: true, options: [], activeIndex: -1, value: null, loading: false, error: false, onPick: () => {}, ...props,
+  }));
+  assert.match(status({ loading: true }), /role="status"[^>]*>Cargando…</);
+  assert.match(status({ error: true }), /role="status"[^>]*>No se pudo cargar la lista\. Inténtalo en unos minutos\.</);
+  assert.match(status({}), /role="status"[^>]*>Sin resultados</);
+  assert.match(status({ open: false }), /<ul[^>]*role="listbox"[^>]*hidden=""/);
+});
+
+test('EntityLink, EntityName y EntitySelect solo usan tokens y están en el grep de copy', () => {
+  for (const file of ['src/components/ui/entity-link.tsx', 'src/components/ui/entity-select.tsx', 'src/components/ui/entity-select-state.ts']) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.deepEqual(source.split('\n').filter((line) => RAW_PALETTE.test(line)), [], file);
+    assert.ok(MIGRATED_FILES.includes(file), file);
+    assert.deepEqual(checkFiles([file]), [], file);
+  }
 });

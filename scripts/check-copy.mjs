@@ -74,6 +74,8 @@ export const MIGRATED_FILES = [
   'src/lib/domain/entities.ts',
   'src/lib/domain/useEntityName.ts',
   'src/components/ui/entity-link.tsx',
+  'src/components/ui/entity-select.tsx',
+  'src/components/ui/entity-select-state.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

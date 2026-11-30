@@ -22,3 +22,4 @@ export * from './confirm-note';
 export * from './detail-list';
 export * from './data-table';
 export * from './entity-link';
+export * from './entity-select';
