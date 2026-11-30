@@ -21,6 +21,7 @@ import {
   entityOptions,
   filterEntityOptions,
   resolveEntityName,
+  toUserSources,
   type EntitySources,
 } from '../src/lib/domain/entities.ts';
 
@@ -152,4 +153,16 @@ test('opciones de EntitySelect: nombre humano, ordenadas y buscables por placa, 
   assert.deepEqual(filterEntityOptions(entityOptions('vehicle', sources), 'dmw219').map((option) => option.id), ['10']);
   const users = entityOptions('user', sources);
   assert.ok(users.every((option) => !option.name.includes('|') && !option.search.includes('|')));
+});
+
+test('usuarios de iam: id como texto, subject y nombre; acepta el arreglo o { data }', () => {
+  const raw = [{ id: 41, auth0Subject: SUBJECT, email: 'ana@cobox.pe', firstName: 'Ana', lastName: 'Rojas', roles: [] }, { id: 42 }];
+  const expected = [
+    { id: '41', auth0Subject: SUBJECT, email: 'ana@cobox.pe', firstName: 'Ana', lastName: 'Rojas' },
+    { id: '42', auth0Subject: null, email: null, firstName: null, lastName: null },
+  ];
+  assert.deepEqual(toUserSources(raw), expected);
+  assert.deepEqual(toUserSources({ data: raw }), expected);
+  assert.deepEqual(toUserSources(null), []);
+  assert.deepEqual(toUserSources([null, { email: 'sin-id@cobox.pe' }]), []);
 });

@@ -219,3 +219,25 @@ export function filterEntityOptions(options: EntityOption[], query: string): Ent
   const key = searchKey(query);
   return key ? options.filter((option) => option.search.includes(key)) : options;
 }
+
+// --- Usuarios de iam (`GET /api/v1/users`) ---
+
+type BackendUser = { id?: number | string | null; auth0Subject?: string | null; email?: string | null; firstName?: string | null; lastName?: string | null };
+
+/** `UserResource` de iam (`id`, `auth0Subject`, `email`, `firstName`, `lastName`) en arreglo o en `{ data }`. */
+export function toUserSources(data: unknown): UserSource[] {
+  const list = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object' && 'data' in data && Array.isArray(data.data)
+      ? data.data
+      : [];
+  return (list as (BackendUser | null)[])
+    .filter((user): user is BackendUser => user != null && user.id != null && String(user.id).trim() !== '')
+    .map((user) => ({
+      id: String(user.id),
+      auth0Subject: user.auth0Subject ?? null,
+      email: user.email ?? null,
+      firstName: user.firstName ?? null,
+      lastName: user.lastName ?? null,
+    }));
+}
