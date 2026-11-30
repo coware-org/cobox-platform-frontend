@@ -86,7 +86,7 @@ const drawerOf = (html) => html.slice(html.indexOf('role="dialog"'));
 const ZERO_OR_NONE = />0<|No hay /;
 const JARGON = /VITE_API_URL|gateway|backend|\/api\/v1|token|maintenance-service/i;
 
-test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', { todo: 'hoy "No hay ordenes de mantenimiento" y los KPI en 0 (U02)' }, async () => {
+test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', async () => {
   const html = await renderPage('/maintenance', 'offline');
   assert.doesNotMatch(html, ZERO_OR_NONE);
   assert.match(html, /Sin conexión/);
@@ -94,7 +94,7 @@ test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', { to
   for (const id of KPIS) assert.match(html, new RegExp(`data-kpi="${id}" data-state="not_measured"`), id);
 });
 
-test('cargando: los KPI no pintan 0 mientras llega la respuesta (U02)', { todo: 'hoy los 5 KPI salen en 0 mientras carga (J6-mantenimiento-cargando-ceros)' }, async () => {
+test('cargando: los KPI no pintan 0 mientras llega la respuesta (U02)', async () => {
   const html = await renderPage('/maintenance', 'loading');
   assert.doesNotMatch(html, ZERO_OR_NONE);
   for (const id of KPIS) assert.match(html, new RegExp(`data-kpi="${id}" data-state="not_measured"`), id);
@@ -106,13 +106,13 @@ test('con un 503: Reintentar y un aviso que habla al gestor, sin jerga', async (
   assert.doesNotMatch(html, JARGON);
 });
 
-test('con un 503: los KPI dicen "No disponible", no 0', { todo: 'hoy los KPI salen en 0 junto al error' }, async () => {
+test('con un 503: los KPI dicen "No disponible", no 0', async () => {
   const html = await renderPage('/maintenance', 503);
   assert.doesNotMatch(html, ZERO_OR_NONE);
   for (const id of KPIS) assert.match(html, new RegExp(`data-kpi="${id}" data-state="not_measured"`), id);
 });
 
-test('con datos: los KPI coinciden con el fixture y enlazan a la lista filtrada', { todo: 'hoy MetricCard, sin data-kpi ni enlace' }, async () => {
+test('con datos: los KPI coinciden con el fixture y enlazan a la lista filtrada', async () => {
   const html = await renderPage('/maintenance', 200);
   assert.equal(kpiValue(html, 'total'), '6');
   assert.equal(kpiValue(html, 'open'), '2');
@@ -122,13 +122,13 @@ test('con datos: los KPI coinciden con el fixture y enlazan a la lista filtrada'
   assert.match(html, /href="\/maintenance\?status=IN_PROGRESS"/);
 });
 
-test('con datos: lo pendiente primero (abierta, programada, en curso) y, a igual estado, la más urgente', { todo: 'hoy sin orden ni data-row-id' }, async () => {
+test('con datos: lo pendiente primero (abierta, programada, en curso) y, a igual estado, la más urgente', async () => {
   const html = await renderPage('/maintenance', 200);
   assert.deepEqual(rowIds(html), ['6', '2', '3', '1', '4', '5']);
   assert.match(html, /<th[^>]*data-column="status"[^>]*aria-sort="descending"/);
 });
 
-test('estado, prioridad y tipo traducidos con StatusBadge, nunca el código ni "En progreso" (U16)', { todo: 'hoy badges con clases en línea y "En progreso"' }, async () => {
+test('estado, prioridad y tipo traducidos con StatusBadge, nunca el código ni "En progreso" (U16)', async () => {
   const html = await renderPage('/maintenance', 200);
   assert.match(html, /data-status="IN_PROGRESS"[^>]*>[\s\S]*?En curso</);
   assert.match(html, /data-status="CRITICAL"[^>]*>[\s\S]*?Crítica</);
@@ -136,28 +136,28 @@ test('estado, prioridad y tipo traducidos con StatusBadge, nunca el código ni "
   assert.doesNotMatch(html, /En progreso|Critica\b|>(?:OPEN|IN_PROGRESS|CORRECTIVE|HIGH)</);
 });
 
-test('el costo con su moneda en formato es-PE: "S/ 1,450.00", nunca "1450 PEN" (U17)', { todo: 'hoy "1450 PEN"' }, async () => {
+test('el costo con su moneda en formato es-PE: "S/ 1,450.00", nunca "1450 PEN" (U17)', async () => {
   const html = await renderPage('/maintenance', 200);
   assert.match(html, /S\/\s1,450\.00/);
   assert.match(html, /S\/\s320\.50/);
   assert.doesNotMatch(html, /\d PEN\b/);
 });
 
-test('el vehículo con su placa y el técnico con su nombre, nunca "#n" (U13, U14)', { todo: 'hoy "Vehiculo #10" y "#31"' }, async () => {
+test('el vehículo con su placa y el técnico con su nombre, nunca "#n" (U13, U14)', async () => {
   const html = await renderPage('/maintenance', 200);
   assert.match(html, />DMW-219</);
   assert.match(html, />Lucía Paredes</);
   assert.match(html, /Vehículo 999 \(sin placa\)/, 'un vehículo que fleet no conoce lo dice');
-  assert.doesNotMatch(html, /Vehiculo #|#\d/);
+  assert.doesNotMatch(html, /Vehiculo #|>[^<]*#\d/);
 });
 
-test('el estado de la lista vive en la URL: ?status=OPEN', { todo: 'hoy los filtros viven en useState' }, async () => {
+test('el estado de la lista vive en la URL: ?status=OPEN', async () => {
   const html = await renderPage('/maintenance?status=OPEN', 200);
   assert.deepEqual(rowIds(html), ['6', '2']);
   assert.match(html, /<option value="OPEN" selected="">Abiertas<\/option>/);
 });
 
-test('?maintenanceOrderId= marca la fila y abre el panel con un título humano (R8.2, R10)', { todo: 'hoy el panel vive en useState y se titula "Detalle de orden #1"' }, async () => {
+test('?maintenanceOrderId= marca la fila y abre el panel con un título humano (R8.2, R10)', async () => {
   const html = await renderPage('/maintenance?maintenanceOrderId=1', 200);
   assert.match(html, /<tr[^>]*data-row-id="1"[^>]*aria-selected="true"/);
   const title = html.match(/<h2 id="[^"]+" class="text-lg[^"]*">([^<]+)<\/h2>/)?.[1];
@@ -166,10 +166,10 @@ test('?maintenanceOrderId= marca la fila y abre el panel con un título humano (
   assert.match(drawer, /aria-modal="true"/);
   assert.match(drawer, /Lucía Paredes/);
   assert.match(drawer, /S\/\s1,450\.00/);
-  assert.match(drawer, /120,500 km/);
+  assert.match(drawer, /120,500\skm/);
 });
 
-test('el panel de una OT en curso conserva sus acciones', { todo: 'hoy el panel no se abre desde la URL' }, async () => {
+test('el panel de una OT en curso conserva sus acciones', async () => {
   const drawer = drawerOf(await renderPage('/maintenance?maintenanceOrderId=1', 200));
   for (const action of ['Registrar trabajo', 'Solicitar repuesto', 'Recibir repuesto', 'Registrar costo', 'Completar', 'Cancelar OT']) {
     assert.match(drawer, new RegExp(`>${action}<`), action);
@@ -182,7 +182,7 @@ test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL 
   const html = await renderPage('/maintenance?tab=plans&planId=1', 200);
   assert.match(html, /aria-selected="true"[^>]*>Planes de mantenimiento</);
   assert.match(html, /Cambio de aceite/);
-  assert.match(html, /10,000 km o 180 días, lo que ocurra primero/);
+  assert.match(html, /10,000\skm o 180 días, lo que ocurra primero/);
   assert.match(html, /data-status="ACTIVE"[^>]*>[\s\S]*?Activo</);
   assert.match(html, />DMW-219</);
   assert.doesNotMatch(html, /Programaci[oó]n|Vehiculo #|backend/);

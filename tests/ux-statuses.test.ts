@@ -22,6 +22,7 @@ const EXPECTED: Record<StatusDomain, string[]> = {
   'maintenance.status': ['OPEN', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'],
   'maintenance.priority': ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],
   'maintenance.type': ['PREVENTIVE', 'CORRECTIVE', 'PREDICTIVE'],
+  'maintenance.part': ['REQUESTED', 'RECEIVED'],
   'report.run': ['PENDING', 'COMPLETED', 'FAILED'],
   'ticket.status': ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'],
   'ticket.priority': ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],

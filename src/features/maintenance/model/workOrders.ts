@@ -1,0 +1,111 @@
+/**
+ * Cifras, filtros y orden de la lista de órdenes de trabajo (ux-foundations R2.6, R7, R10). Lógica
+ * pura con imports relativos: la página la pinta y `node:test` la importa sin Vite.
+ */
+import { statusSpec, type StatusDomain } from '../../../lib/domain/statuses.ts';
+import { formatDistance, formatNumber } from '../../../lib/format.ts';
+import type {
+  MaintenanceOrder,
+  MaintenanceOrderStatus,
+  MaintenancePriority,
+  MaintenanceRule,
+  MaintenanceType,
+} from '../types/index.ts';
+
+/** En el orden del mapa de estados: lo pendiente primero. */
+export const WORK_ORDER_STATUSES = ['OPEN', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const satisfies readonly MaintenanceOrderStatus[];
+export const WORK_ORDER_PRIORITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const satisfies readonly MaintenancePriority[];
+export const WORK_ORDER_TYPES = ['PREVENTIVE', 'CORRECTIVE', 'PREDICTIVE'] as const satisfies readonly MaintenanceType[];
+
+/** Cerrada: ya no queda nada por hacer en el taller. */
+export const CLOSED_STATUSES: readonly MaintenanceOrderStatus[] = ['COMPLETED', 'CANCELLED'];
+
+/** El filtro de estado: todas (por defecto), las cerradas o un estado concreto. */
+export const STATUS_FILTERS = ['all', 'closed', ...WORK_ORDER_STATUSES] as const;
+export type WorkOrderStatusFilter = (typeof STATUS_FILTERS)[number];
+export const TYPE_FILTERS = ['all', ...WORK_ORDER_TYPES] as const;
+export type WorkOrderTypeFilter = (typeof TYPE_FILTERS)[number];
+export const PRIORITY_FILTERS = ['all', ...WORK_ORDER_PRIORITIES] as const;
+export type WorkOrderPriorityFilter = (typeof PRIORITY_FILTERS)[number];
+
+export type WorkOrderCounts = { total: number; open: number; scheduled: number; inProgress: number; closed: number };
+
+export function workOrderCounts(orders: MaintenanceOrder[]): WorkOrderCounts {
+  const counts: WorkOrderCounts = { total: orders.length, open: 0, scheduled: 0, inProgress: 0, closed: 0 };
+  for (const order of orders) {
+    if (order.status === 'OPEN') counts.open += 1;
+    else if (order.status === 'SCHEDULED') counts.scheduled += 1;
+    else if (order.status === 'IN_PROGRESS') counts.inProgress += 1;
+    else if (CLOSED_STATUSES.includes(order.status)) counts.closed += 1;
+  }
+  return counts;
+}
+
+/**
+ * Ascendente por el orden semántico del mapa de estados: del último estado al primero, o de la
+ * prioridad más baja a la más alta. Desc da "abierta primero" y "más urgente primero".
+ */
+export function compareByStatusOrder(domain: StatusDomain, left: string, right: string): number {
+  return statusSpec(domain, right).order - statusSpec(domain, left).order;
+}
+
+export type WorkOrderFilters = {
+  status: WorkOrderStatusFilter;
+  type: WorkOrderTypeFilter;
+  priority: WorkOrderPriorityFilter;
+  q: string;
+};
+
+function matchesStatus(status: MaintenanceOrderStatus, filter: WorkOrderStatusFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'closed') return CLOSED_STATUSES.includes(status);
+  return status === filter;
+}
+
+const fold = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/**
+ * Filtra por estado, tipo, prioridad y texto. El texto se busca sin distinguir mayúsculas ni
+ * tildes en el número de la OT ("OT 3"), la placa del vehículo (`vehicleName`), el tipo y el motivo.
+ */
+export function filterWorkOrders(
+  orders: MaintenanceOrder[],
+  filters: WorkOrderFilters,
+  vehicleName: (vehicleId: number) => string = (vehicleId) => String(vehicleId),
+): MaintenanceOrder[] {
+  const term = fold(filters.q.trim());
+  return orders.filter((order) => {
+    if (!matchesStatus(order.status, filters.status)) return false;
+    if (filters.type !== 'all' && order.maintenanceType !== filters.type) return false;
+    if (filters.priority !== 'all' && order.priority !== filters.priority) return false;
+    if (!term) return true;
+    const haystack = [
+      `OT ${order.id}`,
+      vehicleName(order.vehicleId),
+      statusSpec('maintenance.type', order.maintenanceType).label,
+      REASON_LABELS[order.reason] ?? order.reason ?? '',
+    ].join(' ');
+    return fold(haystack).includes(term);
+  });
+}
+
+export function hasExtraFilters(filters: WorkOrderFilters): boolean {
+  return filters.type !== 'all' || filters.priority !== 'all' || filters.q.trim() !== '';
+}
+
+/** El motivo con que se abrió la OT. No es un estado: no lleva tono. */
+export const REASON_LABELS: Record<MaintenanceOrder['reason'], string> = {
+  SCHEDULED: 'Programado',
+  BREAKDOWN: 'Avería',
+  INSPECTION: 'Inspección',
+  OTHER: 'Otro',
+};
+
+/** "10,000 km o 180 días, lo que ocurra primero". Un umbral null no aplica, nunca es 0. */
+export function formatRuleThresholds(rule: MaintenanceRule): string {
+  const parts = [
+    rule.thresholdKm == null ? null : formatDistance(rule.thresholdKm),
+    rule.thresholdDays == null ? null : `${formatNumber(rule.thresholdDays)} ${rule.thresholdDays === 1 ? 'día' : 'días'}`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(' o ')}, lo que ocurra primero` : 'Sin umbral definido';
+}
