@@ -114,7 +114,7 @@ export function candidateOrdersForRoute<T extends OrderCandidate>(
   return orders.filter((order) => !assignedOrderIds.has(order.id) && isAssignableStatus(order.status));
 }
 
-export function assignableVehicles<T extends { id: string; status: string }>(
+export function assignableVehicles<T extends { id: string; status: string | null }>(
   vehicles: readonly T[],
   route: RouteAssignmentSnapshot,
 ): T[] {

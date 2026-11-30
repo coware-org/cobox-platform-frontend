@@ -12,6 +12,7 @@ import {
   vehicleStatusLabels,
 } from '../components';
 import { useCreateVehicle, useUpdateVehicleStatus, useVehicles } from '../hooks';
+import { formatVehicleCapacity } from '../services/vehicleMapper';
 import type { CreateVehiclePayload, UpdateVehicleStatusPayload, Vehicle, VehicleStatus } from '../types';
 
 const statusOptions: { value: 'all' | VehicleStatus; label: string }[] = [
@@ -22,9 +23,6 @@ const statusOptions: { value: 'all' | VehicleStatus; label: string }[] = [
   { value: 'OUT_OF_SERVICE', label: vehicleStatusLabels.OUT_OF_SERVICE },
 ];
 
-function formatCapacity(value: number) {
-  return `${value.toLocaleString('es-PE')} kg`;
-}
 
 function getApiErrorMessage(error: unknown, fallback: string) {
   if (!isAxiosError(error)) return fallback;
@@ -60,7 +58,8 @@ export function VehiclesPage() {
     const operational = vehicles.filter((vehicle) => vehicle.status === 'OPERATIONAL');
     const onRoute = vehicles.filter((vehicle) => vehicle.status === 'ON_ROUTE');
     const unavailable = vehicles.filter((vehicle) => vehicle.status === 'IN_MAINTENANCE' || vehicle.status === 'OUT_OF_SERVICE');
-    const operationalCapacity = operational.reduce((sum, vehicle) => sum + vehicle.capacityKg, 0);
+    // Solo suma capacidades registradas: una capacidad nula no es 0.
+    const operationalCapacity = operational.reduce((sum, vehicle) => sum + (vehicle.capacityKg ?? 0), 0);
 
     return {
       total: vehicles.length,
@@ -78,7 +77,7 @@ export function VehiclesPage() {
 
   const openStatusDialog = (vehicle: Vehicle) => {
     setStatusVehicle(vehicle);
-    setSelectedStatus(vehicle.status === 'ON_ROUTE' ? '' : (vehicle.status as UpdateVehicleStatusPayload['vehicleStatus']));
+    setSelectedStatus(vehicle.status === 'ON_ROUTE' || vehicle.status === null ? '' : vehicle.status);
   };
 
   const handleCreateVehicle = (payload: CreateVehiclePayload) => {
@@ -123,7 +122,7 @@ export function VehiclesPage() {
         <MetricCard title="Operativos" value={metrics.operational} icon={<Truck className="h-5 w-5" />} tone="green" />
         <MetricCard title="En ruta" value={metrics.onRoute} icon={<Truck className="h-5 w-5" />} tone="blue" />
         <MetricCard title="No disponibles" value={metrics.unavailable} icon={<Wrench className="h-5 w-5" />} tone="amber" />
-        <MetricCard title="Capacidad operativa" value={formatCapacity(metrics.operationalCapacity)} icon={<Package className="h-5 w-5" />} tone="blue" />
+        <MetricCard title="Capacidad operativa" value={formatVehicleCapacity(metrics.operationalCapacity)} icon={<Package className="h-5 w-5" />} tone="blue" />
       </div>
 
       <Card className="grid gap-4 p-5 lg:grid-cols-[1fr_220px]">
@@ -177,7 +176,7 @@ export function VehiclesPage() {
                       <span className="font-semibold text-slate-950">{vehicle.plateNumber}</span>
                       <span className="mt-1 block text-xs text-slate-500">ID #{vehicle.id}</span>
                     </td>
-                    <td className="px-6 py-4 text-slate-600">{formatCapacity(vehicle.capacityKg)}</td>
+                    <td className="px-6 py-4 text-slate-600">{formatVehicleCapacity(vehicle.capacityKg)}</td>
                     <td className="px-6 py-4">
                       <VehicleStatusBadge status={vehicle.status} />
                     </td>

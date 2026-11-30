@@ -1,12 +1,16 @@
 import { Badge } from '@/components/ui';
 import type { VehicleStatus } from '../types';
-import { vehicleStatusClasses, vehicleStatusLabels } from './vehicleStatus';
+import { getVehicleStatusLabel, vehicleStatusClasses } from './vehicleStatus';
 
 type VehicleStatusBadgeProps = {
-  status: VehicleStatus;
+  status: VehicleStatus | null;
 };
 
 export function VehicleStatusBadge({ status }: VehicleStatusBadgeProps) {
-  return <Badge className={vehicleStatusClasses[status]}>{vehicleStatusLabels[status]}</Badge>;
+  return (
+    <Badge className={status ? vehicleStatusClasses[status] : 'bg-slate-100 text-[#64748B]'}>
+      {getVehicleStatusLabel(status)}
+    </Badge>
+  );
 }
 

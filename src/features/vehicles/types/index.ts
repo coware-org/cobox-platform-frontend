@@ -15,8 +15,10 @@ export type BackendVehicleResource = {
 export type Vehicle = {
   id: string;
   plateNumber: string;
-  capacityKg: number;
-  status: VehicleStatus;
+  /** `null` cuando fleet no tiene capacidad registrada. */
+  capacityKg: number | null;
+  /** `null` cuando fleet no tiene estado registrado: no es operativo. */
+  status: VehicleStatus | null;
 };
 
 export type CreateVehiclePayload = {

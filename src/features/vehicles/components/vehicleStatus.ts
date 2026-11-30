@@ -7,6 +7,10 @@ export const vehicleStatusLabels: Record<VehicleStatus, string> = {
   OUT_OF_SERVICE: 'Fuera de servicio',
 };
 
+export function getVehicleStatusLabel(status: VehicleStatus | null): string {
+  return status ? (vehicleStatusLabels[status] ?? status) : 'Sin estado';
+}
+
 export const vehicleStatusClasses: Record<VehicleStatus, string> = {
   OPERATIONAL: 'bg-[#DFF6F1] text-[#0F766E]',
   ON_ROUTE: 'bg-blue-50 text-[#2563EB]',
