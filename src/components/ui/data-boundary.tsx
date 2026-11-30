@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DegradedSection, QueryView } from '@/lib/queryView';
+import { loadErrorReason } from '@/lib/errors/apiError';
 import { QUERY_REASONS } from '@/lib/queryView';
 import { cn } from '@/utils';
 import { DegradedNotice } from './degraded-notice';
@@ -67,7 +68,7 @@ export function DataBoundary<T>({
         <EmptyState
           variant="unavailable"
           title={offline ? 'Sin conexión' : `No pudimos cargar ${what}`}
-          reason={offline ? `No pudimos cargar ${what}. Revisa tu conexión: se reintentará al volver la red.` : QUERY_REASONS.error}
+          reason={offline ? `No pudimos cargar ${what}. Revisa tu conexión: se reintentará al volver la red.` : loadErrorReason(view.error, QUERY_REASONS.error)}
           action={retry}
         />,
       );

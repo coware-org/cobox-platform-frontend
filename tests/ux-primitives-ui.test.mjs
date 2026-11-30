@@ -19,6 +19,9 @@ const { DegradedNotice } = await vite.ssrLoadModule('/src/components/ui/degraded
 const { queryView } = await vite.ssrLoadModule('/src/lib/queryView.ts');
 const { ToastProvider, ToastViewport } = await vite.ssrLoadModule('/src/components/ui/toast.tsx');
 const { toastDuration, TOAST_MIN_MS, TOAST_MAX_MS } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
+const { ApiErrorState } = await vite.ssrLoadModule('/src/components/ui/api-error-state.tsx');
+const shared = await vite.ssrLoadModule('/src/components/shared/ApiErrorState.tsx');
+const { AxiosError } = await import('axios');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 
@@ -37,6 +40,7 @@ const PRIMITIVE_FILES = [
   'src/components/ui/degraded-notice.tsx',
   'src/components/ui/data-boundary.tsx',
   'src/components/ui/toast.tsx',
+  'src/components/ui/api-error-state.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -388,4 +392,35 @@ test('Toast: la duración depende del texto, entre 4 s y 10 s', () => {
   assert.equal(toastDuration({ title: 'Guardado' }), 4_000 + 60 * 8);
   assert.equal(toastDuration({ title: 'x'.repeat(10), details: ['y'.repeat(10)] }), 4_000 + 60 * 20);
   assert.equal(toastDuration({ title: 'x'.repeat(500) }), TOAST_MAX_MS);
+});
+
+const http = (status) => new AxiosError('Request failed', 'ERR_BAD_RESPONSE', undefined, undefined,
+  { status, data: {}, statusText: '', headers: {}, config: {} });
+
+test('ApiErrorState: qué no se cargó y qué hacer, sin texto para desarrolladores (R9.5)', () => {
+  const html = render(ApiErrorState, { what: 'los incidentes', onRetry: () => {} });
+  assert.match(html, /No pudimos cargar los incidentes/);
+  assert.match(html, /Revisa tu conexión o inténtalo en unos minutos\./);
+  assert.match(html, /Reintentar<\/button>/);
+  assert.doesNotMatch(html, /backend|VITE_API_URL|informacion\b/);
+
+  const withError = render(ApiErrorState, { what: 'el reporte', error: http(503) });
+  assert.match(withError, /No pudimos cargar el reporte/);
+  assert.match(withError, /El servicio no está disponible en este momento/);
+  assert.doesNotMatch(withError, /<button/);
+
+  const legacyDefaults = render(shared.ApiErrorState, {});
+  assert.equal(shared.ApiErrorState, ApiErrorState);
+  assert.match(legacyDefaults, /No se pudo cargar la información/);
+  assert.match(render(shared.ApiErrorState, { title: 'Sin acceso', message: 'Solo para gestión.' }), /Sin acceso[\s\S]*Solo para gestión\./);
+});
+
+test('DataBoundary con un error HTTP explica el motivo con apiErrorMessage', () => {
+  const view = queryView({ status: 'error', fetchStatus: 'idle', data: undefined, error: http(503), dataUpdatedAt: 0 });
+  const html = routed(createElement(DataBoundary, {
+    view, what: 'las alertas', skeleton: null, empty: null, children: () => null,
+  }));
+  assert.match(html, /No pudimos cargar las alertas/);
+  assert.match(html, /El servicio no está disponible en este momento/);
+  assert.doesNotMatch(html, /Reintentar/, 'sin onRetry no hay botón');
 });

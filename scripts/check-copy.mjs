@@ -38,6 +38,12 @@ export const MIGRATED_FILES = [
   'src/components/ui/data-boundary.tsx',
   'src/components/ui/toast.tsx',
   'src/components/ui/toast-context.ts',
+  'src/lib/errors/catalog.ts',
+  'src/lib/errors/apiError.ts',
+  'src/lib/errors/toast.ts',
+  'src/utils/apiError.ts',
+  'src/components/ui/api-error-state.tsx',
+  'src/components/shared/ApiErrorState.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

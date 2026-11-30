@@ -14,3 +14,4 @@ export * from './empty-state';
 export * from './stale-notice';
 export * from './degraded-notice';
 export * from './data-boundary';
+export * from './api-error-state';
