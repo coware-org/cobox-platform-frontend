@@ -42,7 +42,7 @@ export function GenerateReportDialog({ open, templates, onClose, onRequested }: 
     <Dialog open={open} title="Generar reporte" onClose={close}>
       <div className="space-y-4">
         <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Plantilla</span>
+          <span className="font-medium text-text-muted">Plantilla</span>
           <Select aria-label="Plantilla"
             value={template?.code ?? ''}
             onChange={(event) => { setTemplateCode(event.target.value as ReportTemplateCode); setPeriodStart(''); }}
@@ -51,7 +51,7 @@ export function GenerateReportDialog({ open, templates, onClose, onRequested }: 
           </Select>
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Periodo (solo periodos cerrados)</span>
+          <span className="font-medium text-text-muted">Periodo (solo periodos cerrados)</span>
           <Select aria-label="Periodo (solo periodos cerrados)" value={selectedStart} onChange={(event) => setPeriodStart(event.target.value)}>
             {periods.map((period) => (
               <option key={period.start} value={period.start}>{formatPeriod(period.start, period.end)}</option>
@@ -59,7 +59,7 @@ export function GenerateReportDialog({ open, templates, onClose, onRequested }: 
           </Select>
         </label>
         {request.isError ? (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-[#DC2626]">
+          <p className="rounded-lg bg-status-critical-bg p-3 text-sm text-status-critical-fg">
             {errorMessage(request.error) ?? 'No se pudo pedir el reporte. Inténtalo de nuevo.'}
           </p>
         ) : null}

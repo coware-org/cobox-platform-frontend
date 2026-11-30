@@ -48,10 +48,10 @@ export function ReportPdfPanel({ runId }: { runId: string }) {
     <Card className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm">
-          <FileText className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
-          <span className="font-semibold text-slate-950">PDF del reporte</span>
+          <FileText className="h-4 w-4 text-brand" aria-hidden="true" />
+          <span className="font-semibold text-text">PDF del reporte</span>
           {state === 'rendered' && documentQuery.data?.renderedAt ? (
-            <span className="text-slate-500">Generado {formatDateTime(documentQuery.data.renderedAt)}</span>
+            <span className="text-text-muted">Generado {formatDateTime(documentQuery.data.renderedAt)}</span>
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -74,15 +74,15 @@ export function ReportPdfPanel({ runId }: { runId: string }) {
       </div>
 
       {state === 'pending' ? (
-        <p className="flex items-center gap-2 text-sm text-slate-600">
-          <Loader2 className="h-4 w-4 animate-spin text-[#0F766E]" aria-hidden="true" /> Generando PDF...
+        <p className="flex items-center gap-2 text-sm text-text-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-brand" aria-hidden="true" /> Generando PDF...
         </p>
       ) : null}
       {state === 'failed' ? (
-        <p className="text-sm text-[#DC2626]">{documentQuery.data?.lastError ?? 'No se pudo generar el PDF.'}</p>
+        <p className="text-sm text-status-critical-fg">{documentQuery.data?.lastError ?? 'No se pudo generar el PDF.'}</p>
       ) : null}
-      {request.isError ? <p className="text-sm text-[#DC2626]">{errorMessage(request.error) ?? 'No se pudo pedir el PDF.'}</p> : null}
-      {loadError ? <p className="text-sm text-[#DC2626]">{loadError}</p> : null}
+      {request.isError ? <p className="text-sm text-status-critical-fg">{errorMessage(request.error) ?? 'No se pudo pedir el PDF.'}</p> : null}
+      {loadError ? <p className="text-sm text-status-critical-fg">{loadError}</p> : null}
       {viewing && pdf ? <PdfViewer bytes={pdf.bytes} /> : null}
     </Card>
   );
