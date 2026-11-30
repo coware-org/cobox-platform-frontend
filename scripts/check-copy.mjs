@@ -44,6 +44,8 @@ export const MIGRATED_FILES = [
   'src/utils/apiError.ts',
   'src/components/ui/api-error-state.tsx',
   'src/components/shared/ApiErrorState.tsx',
+  // PR 3: diálogos, panel lateral y formularios.
+  'src/components/ui/dialog.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

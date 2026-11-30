@@ -26,6 +26,7 @@ const { measuredFrom } = await vite.ssrLoadModule('/src/lib/queryView.ts');
 const { MIGRATED_FILES } = await import('../scripts/check-copy.mjs');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
+const { Dialog } = await vite.ssrLoadModule('/src/components/ui/dialog.tsx');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
 const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
@@ -43,6 +44,8 @@ const PRIMITIVE_FILES = [
   'src/components/ui/data-boundary.tsx',
   'src/components/ui/toast.tsx',
   'src/components/ui/api-error-state.tsx',
+  // PR 3: diálogos, panel lateral y formularios.
+  'src/components/ui/dialog.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -493,6 +496,54 @@ test('con datos: los data-kpi coinciden con el fixture', () => {
   assert.match(html, /<li>Choque<\/li><li>Robo<\/li>/);
 });
 
-test('las primitivas del PR 2 están en la lista de archivos migrados de check-copy', () => {
+test('las primitivas están en la lista de archivos migrados de check-copy', () => {
   for (const file of PRIMITIVE_FILES) assert.ok(MIGRATED_FILES.includes(file), file);
+});
+
+// PR 3 — Diálogos, panel lateral y formularios (R8).
+
+/** El elemento con `aria-labelledby` apunta a un id que existe y que contiene `text`. */
+function assertLabelledBy(html, text) {
+  const id = html.match(/aria-labelledby="([^"]+)"/)?.[1];
+  assert.ok(id, 'sin aria-labelledby');
+  const labelled = html.match(new RegExp(`id="${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>([^<]*)<`));
+  assert.ok(labelled, `aria-labelledby="${id}" no apunta a ningún elemento`);
+  assert.equal(labelled[1], text);
+}
+
+const dialog = (props, ...children) => render(Dialog, { open: true, title: 'Resolver alerta', onClose: () => {}, ...props }, ...children);
+
+test('Dialog cerrado no pinta nada', () => {
+  assert.equal(dialog({ open: false }, 'contenido'), '');
+});
+
+test('Dialog: role, aria-modal y aria-labelledby a su h2; Cerrar con un solo texto (R8.1)', () => {
+  const html = dialog({}, 'contenido');
+  assert.match(html, /^<div class="fixed inset-0[^"]*bg-text\/40/);
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /aria-modal="true"/);
+  assert.match(html, /tabindex="-1"/, 'el panel recibe el foco al abrirse');
+  assertLabelledBy(html, 'Resolver alerta');
+  assert.match(html, /<h2[^>]*>Resolver alerta<\/h2>/);
+  assert.doesNotMatch(html, /aria-label="Resolver alerta"|aria-describedby/);
+  assert.match(html, /<button type="button"[^>]*aria-label="Cerrar"/);
+  assert.doesNotMatch(html, /Cerrar modal/);
+  assert.match(html, /contenido/);
+  assert.match(html, /max-w-3xl/, 'lg por defecto, el más parecido a los 42 rem de antes');
+});
+
+test('Dialog: descripción enlazada, tamaños, pie fijo y alertdialog', () => {
+  const html = dialog({
+    description: 'La alerta pasa a resuelta.',
+    size: 'sm',
+    role: 'alertdialog',
+    footer: createElement('button', { type: 'button' }, 'Resolver'),
+  }, 'cuerpo');
+  assert.match(html, /role="alertdialog"/);
+  const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
+  assert.ok(describedBy);
+  assert.ok(html.includes(`id="${describedBy}" class="mt-1 text-sm text-text-muted">La alerta pasa a resuelta.<`));
+  assert.match(html, /max-w-md/);
+  assert.match(html, /overflow-y-auto p-6">cuerpo<\/div><div class="[^"]*border-t border-border[^"]*"><button type="button">Resolver<\/button><\/div>/);
+  assert.match(dialog({ size: 'md' }), /max-w-xl/);
 });
