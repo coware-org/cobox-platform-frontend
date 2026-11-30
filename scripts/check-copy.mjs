@@ -23,7 +23,10 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
  * Pantallas ya migradas a ux-foundations, relativas a la raíz del repo. Cada PR de pantalla
  * añade las suyas; el PR 13 cambia el valor por defecto a todo `src/`.
  */
-export const MIGRATED_FILES = [];
+export const MIGRATED_FILES = [
+  // PR 2: primitivas de presentación y de estado.
+  'src/lib/queryView.ts',
+];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
 const WORDS = [

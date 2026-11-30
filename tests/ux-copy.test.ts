@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { MIGRATED_FILES, checkFiles, findCopyIssues } from '../scripts/check-copy.mjs';
@@ -34,9 +35,13 @@ test('// copy-ok silencia un falso positivo en su línea', () => {
   assert.deepEqual(words("const code = 'analisis'; // copy-ok: valor de la API"), []);
 });
 
-test('mientras dure la migración solo se revisan los archivos migrados, que hoy no tienen avisos', () => {
+test('mientras dure la migración solo se revisan los archivos migrados, que no tienen avisos', () => {
   assert.ok(Array.isArray(MIGRATED_FILES));
-  assert.deepEqual(MIGRATED_FILES, []);
+  for (const file of MIGRATED_FILES) {
+    assert.match(file, /^src\/.+\.tsx?$/);
+    assert.ok(existsSync(fileURLToPath(new URL(`../${file}`, import.meta.url))), `${file} existe`);
+  }
+  assert.equal(new Set(MIGRATED_FILES).size, MIGRATED_FILES.length, 'sin duplicados');
   assert.deepEqual(checkFiles(MIGRATED_FILES), []);
 });
 
