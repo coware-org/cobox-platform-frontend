@@ -10,6 +10,7 @@ import { vite } from './helpers/vite.mjs';
 
 const { AssignResponsibleDialog } = await vite.ssrLoadModule('/src/features/incidents/components/AssignResponsibleDialog.tsx');
 const { CreateIncidentDialog } = await vite.ssrLoadModule('/src/features/incidents/components/CreateIncidentDialog.tsx');
+const { UpdateIncidentStatusDialog } = await vite.ssrLoadModule('/src/features/incidents/components/UpdateIncidentStatusDialog.tsx');
 const { responsibleUserId } = await vite.ssrLoadModule('/src/features/incidents/components/responsible.ts');
 
 const USERS = [
@@ -57,4 +58,20 @@ test('el responsable elegido se envía como el número que espera incident-servi
   assert.equal(responsibleUserId('  ').ok, false);
   assert.equal(responsibleUserId('auth0|x').ok, false, 'un id que no es numérico no se envía');
   assert.equal(responsibleUserId('0').ok, false);
+});
+
+test('cambiar estado: el estado actual con su badge y solo las transiciones válidas, en el glosario', () => {
+  const html = render(createElement(UpdateIncidentStatusDialog, { open: true, isSubmitting: false, currentStatus: 'OPEN', onClose: noop, onSubmit: noop }));
+  assert.match(html, /Cambiar estado del incidente/);
+  assert.match(html, /data-status="OPEN"/);
+  assert.deepEqual([...html.matchAll(/<option value="([A-Z_]+)">([^<]+)</g)].map((match) => `${match[1]}:${match[2]}`), [
+    'IN_PROGRESS:En curso', 'ESCALATED:Escalado', 'CLOSED:Cerrado',
+  ]);
+  assert.doesNotMatch(html, /[Ii]ncidencia|En Progreso|Actualizar Estado|bg-blue/);
+});
+
+test('cambiar estado de un incidente cerrado: lo dice y no ofrece transiciones', () => {
+  const html = render(createElement(UpdateIncidentStatusDialog, { open: true, isSubmitting: false, currentStatus: 'CLOSED', onClose: noop, onSubmit: noop }));
+  assert.match(html, /su estado ya no puede cambiar/);
+  assert.doesNotMatch(html, /<select/);
 });
