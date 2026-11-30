@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AxiosError } from 'axios';
 import fixtures from './fixtures/smartvision.json' with { type: 'json' };
-import { mapAlerts, toAlertDetail } from '../src/features/alerts/services/alertMappers.ts';
-import { createIncidentAction, mergeAlertDetail } from '../src/features/alerts/services/alertDetailState.ts';
+import { createIncidentAction, resolvedByLabel } from '../src/features/alerts/services/alertDetailState.ts';
 import { formatProviderSignal, fraudScoreDisplay } from '../src/features/evidence-analyses/services/scores.ts';
 import { incidentSourceLabel } from '../src/features/incidents/labels.ts';
 import {
@@ -28,38 +27,14 @@ function axiosError(status: number | null, data?: unknown) {
   );
 }
 
-// F0.1 — fusion fila (BFF) + detalle (ai-validation)
+// F0.1 — la fusion fila + detalle se retiro: el detalle del BFF ya trae el contexto
+// (tests/alert-detail-bff.test.ts fija que la fila es un subconjunto del detalle).
 
-test('el detalle fresco actualiza estado y fechas sin borrar el contexto operativo de la fila', () => {
-  const row = mapAlerts({ alerts: fixtures.alerts }).alerts[0];
-  const detail = toAlertDetail({
-    ...fixtures.alerts[0].alert,
-    status: 'RESOLVED',
-    resolvedAt: '2026-10-05T16:00:00Z',
-    resolutionNotes: 'Revisado con el conductor',
-  });
-  assert.equal(detail.driverName, null, 'precondicion: el detalle no trae contexto');
-
-  const merged = mergeAlertDetail(row, detail);
-  assert.equal(merged.status, 'RESOLVED');
-  assert.equal(merged.resolvedAt, '2026-10-05T16:00:00Z');
-  assert.equal(merged.resolutionNotes, 'Revisado con el conductor');
-  assert.equal(merged.driverName, 'driver@example.test');
-  assert.equal(merged.vehiclePlate, 'ABC-123');
-  assert.equal(merged.routeTitle, 'Ruta Lima');
-  assert.equal(merged.orderId, 19);
-  assert.equal(merged.analysisSummary, 'AI result is ambiguous');
-  assert.equal(merged.createdAt, row.createdAt);
-});
-
-test('la fusion tolera la ausencia de fila o de detalle', () => {
-  const row = mapAlerts({ alerts: fixtures.alerts }).alerts[0];
-  const detail = toAlertDetail(fixtures.alerts[0].alert);
-  assert.equal(mergeAlertDetail(null, detail), detail);
-  assert.equal(mergeAlertDetail(row, undefined), row);
-  assert.equal(mergeAlertDetail(null, undefined), null);
-  const other = toAlertDetail({ ...fixtures.alerts[0].alert, alertId: '00000000-0000-4000-8000-000000000000' });
-  assert.equal(mergeAlertDetail(row, other).driverName, null, 'no mezcla contexto de otra alerta');
+test('la auditoria de resolucion distingue al gestor del incidente que cerro la alerta', () => {
+  assert.equal(resolvedByLabel('incident:9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31'), 'Cerrada por el incidente 9a4e1f72');
+  assert.equal(resolvedByLabel('auth0|6650c0f1'), 'Por auth0|6650c0f1');
+  assert.equal(resolvedByLabel(null), null);
+  assert.equal(resolvedByLabel(' '), null);
 });
 
 // F0.3 — crear incidente desde una alerta resuelta

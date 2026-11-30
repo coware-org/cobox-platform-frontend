@@ -41,18 +41,21 @@ const degradedAnalysis = {
 function renderResolvedDrawer() {
   const row = mapAlerts({ alerts: fixtures.alerts }).alerts[0];
   return render(createElement(AlertDetailDrawer, { alertId, fallbackAlert: row, onClose: () => {} }), (client) => {
-    client.setQueryData(['alerts', 'detail', alertId], toAlertDetail({ ...alertResource, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z' }));
-    client.setQueryData(['incidents', 'source', 'ai-alert', alertId], null);
-    client.setQueryData(['evidence-analyses', 'detail', evidenceId], toAiEvidenceAnalysisView(degradedAnalysis));
+    client.setQueryData(['alerts', 'detail', alertId], toAlertDetail({
+      ...fixtures.alertDetail,
+      alert: { ...fixtures.alertDetail.alert, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z', linkedIncidentId: null },
+      incident: null,
+    }));
   });
 }
 
-test('el detalle de alerta conserva conductor, vehiculo, ruta y orden de la fila tras cargar', () => {
+test('el detalle de alerta muestra conductor, vehiculo, ruta y orden del contexto del BFF', () => {
   const html = renderResolvedDrawer();
   assert.match(html, /Resuelta/);
   assert.match(html, /driver@example\.test/);
   assert.match(html, /ABC-123/);
   assert.match(html, /Ruta Lima/);
+  assert.match(html, /Av\. Arequipa 100, Lima/);
   assert.doesNotMatch(html, />EVIDENCE_REVIEW_REQUIRED</, 'el tipo de alerta no se pinta crudo');
 });
 

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { incidentsKeys } from '@/features/incidents/hooks';
 import { alertsService } from '../services/alertsService';
 import type {
@@ -24,8 +24,8 @@ export function useAlerts(status?: AlertStatus) {
 }
 
 /**
- * Detalle de la alerta (ai-validation): evidencia, analisis, resolucion e
- * incidente vinculado. Se carga solo al abrir el detalle integrado.
+ * Detalle de la alerta desde el BFF: alerta, analisis, incidente vinculado y
+ * contexto operativo. Se carga solo al abrir el detalle integrado.
  */
 export function useAlertDetail(alertId?: string | null) {
   return useQuery({
@@ -36,17 +36,20 @@ export function useAlertDetail(alertId?: string | null) {
 }
 
 /**
- * Refresca la alerta en la vista detalle y en la bandeja, y despues invalida
- * todas las claves de alertas (listados filtrados + detalle).
+ * Tras una mutacion (reconocer, resolver, reabrir, crear incidente), con exito o con 409, se
+ * vuelve a pedir el detalle al BFF y se invalida la bandeja. La respuesta de la mutacion viene de
+ * ai-validation, sin contexto ni incidente: nunca se escribe en la cache del detalle.
  */
+export async function refreshAlertQueries(queryClient: QueryClient, alertId: string) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: alertsKeys.detail(alertId) }),
+    queryClient.invalidateQueries({ queryKey: alertsKeys.all }),
+  ]);
+}
+
 function useAlertMutationCache() {
   const queryClient = useQueryClient();
-
-  return async () => {
-    // La respuesta de una mutación es plana: invalidar conserva el contexto del BFF
-    // hasta que llegue el listado actualizado, sin sobrescribirlo con campos null.
-    await queryClient.invalidateQueries({ queryKey: alertsKeys.all });
-  };
+  return (alertId: string) => refreshAlertQueries(queryClient, alertId);
 }
 
 export function useAcknowledgeAlert() {
@@ -55,7 +58,7 @@ export function useAcknowledgeAlert() {
   return useMutation({
     mutationFn: (alertId: string) => alertsService.acknowledgeAlert(alertId),
     // Tambien tras un 409: el estado cambio en el servidor y el detalle debe reflejarlo.
-    onSettled: () => refreshAlert(),
+    onSettled: (_result, _error, alertId) => refreshAlert(alertId),
   });
 }
 
@@ -70,7 +73,7 @@ export function useResolveAlert() {
       alertId: string;
       payload: ResolveAlertPayload;
     }) => alertsService.resolveAlert(alertId, payload),
-    onSettled: () => refreshAlert(),
+    onSettled: (_result, _error, { alertId }) => refreshAlert(alertId),
   });
 }
 
@@ -84,12 +87,12 @@ export function useCreateIncidentFromAlert() {
     onSuccess: async (_result, alertId) => {
       // Crear el incidente modifica la alerta (linkedIncidentId) y agrega un
       // registro en la bandeja de incidentes.
-      await refreshAlert();
+      await refreshAlert(alertId);
       await queryClient.invalidateQueries({ queryKey: incidentsKeys.all });
       await queryClient.invalidateQueries({
         queryKey: incidentsKeys.bySourceAlert(alertId),
       });
     },
-    onError: () => refreshAlert(),
+    onError: (_error, alertId) => refreshAlert(alertId),
   });
 }

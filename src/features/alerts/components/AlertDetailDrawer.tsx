@@ -15,17 +15,17 @@ import {
 } from '@/components/common';
 import { Button, Skeleton, useToast } from '@/components/ui';
 import { EvidenceAnalysisDetail } from '@/features/evidence-analyses/components';
-import { useEvidenceAnalysisDetail } from '@/features/evidence-analyses/hooks';
-import type { EvidenceAnalysisDetailView } from '@/features/evidence-analyses/types';
 import {
   IncidentSeverityBadge,
   IncidentStatusBadge,
 } from '@/features/incidents/components';
-import { useIncidentBySourceAlert } from '@/features/incidents/hooks';
+import { incidentPath } from '@/features/incidents/navigation';
+import type { IncidentSeverity, IncidentStatus } from '@/features/incidents/types';
+import type { DegradedSection } from '@/types';
 import { apiErrorMessage } from '@/utils/apiError';
-import { alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
+import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
-import { createIncidentAction, mergeAlertDetail } from '../services/alertDetailState';
+import { createIncidentAction, resolvedByLabel } from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
   useAlertDetail,
@@ -54,38 +54,12 @@ function formatDate(value?: string | null) {
   }).format(date);
 }
 
-/**
- * Vista de evidencia construida desde el propio detalle de la alerta, para
- * mostrar lo que sabemos cuando ai-validation aun no expone el analisis.
- */
-function toAlertEvidenceView(alert: AlertDetail): EvidenceAnalysisDetailView {
-  return {
-    analysisId: alert.analysisId,
-    evidenceId: alert.evidenceId,
-    evidenceUrl: alert.evidenceUrl,
-    thumbnailUrl: null,
-    objectKey: null,
-    evidenceType: null,
-    status: null,
-    provider: null,
-    driverId: alert.driverId,
-    driverName: alert.driverName,
-    routeId: alert.routeId,
-    routeTitle: alert.routeTitle,
-    vehicleId: alert.vehicleId,
-    vehiclePlate: alert.vehiclePlate,
-    orderId: alert.orderId,
-    orderLabel: alert.orderLabel,
-    confidence: alert.aiConfidence,
-    fraudScore: null,
-    summary: alert.analysisSummary,
-    failureReason: null,
-    detectedLabels: null,
-    analysisData: alert.analysisData,
-    dimensional: null,
-    createdAt: alert.createdAt,
-    processedAt: null,
-  };
+function sectionReason(sections: DegradedSection[] | undefined, section: string): string | null {
+  return sections?.find((item) => item.section === section)?.reason ?? null;
+}
+
+function contextValue(text: string | null, id: number | null, prefix: string) {
+  return text ?? (id ? `${prefix} #${id}` : '-');
 }
 
 export function AlertDetailDrawer({
@@ -99,17 +73,16 @@ export function AlertDetailDrawer({
   const { toast } = useToast();
   const navigate = useNavigate();
 
+  // El detalle del BFF lleva todo lo de la fila (mismo context) mas el
+  // analisis y el incidente: la fila solo se usa mientras carga.
   const detailQuery = useAlertDetail(alertId);
-  const detail = detailQuery.data;
-  // El detalle (ai-validation) no trae conductor/vehiculo/ruta/orden: se fusiona
-  // con la fila del listado (BFF) en lugar de sustituirla.
-  const mergedDetail = detail ? mergeAlertDetail(fallbackAlert, detail) : null;
-  const alert = mergedDetail ?? fallbackAlert ?? null;
-  const evidenceId = detail?.evidenceId ?? fallbackAlert?.evidenceId ?? null;
-
-  const evidenceQuery = useEvidenceAnalysisDetail(evidenceId);
-  const incidentQuery = useIncidentBySourceAlert(alertId);
-  const incident = incidentQuery.data ?? null;
+  const detail: AlertDetail | null = detailQuery.data ?? null;
+  const alert: Alert | AlertDetail | null = detail ?? fallbackAlert ?? null;
+  const evidenceId = alert?.evidenceId ?? null;
+  const incident = detail?.incident ?? null;
+  const degraded = detail?.degradedSections ?? [];
+  const analysisReason = sectionReason(degraded, 'smartvision.analysis');
+  const incidentReason = sectionReason(degraded, 'incident');
 
   const acknowledgeMutation = useAcknowledgeAlert();
   const resolveMutation = useResolveAlert();
@@ -121,18 +94,10 @@ export function AlertDetailDrawer({
     createIncidentMutation.isPending;
 
   const isAlertMissing = isAxiosError(detailQuery.error) && detailQuery.error.response?.status === 404;
-  const evidenceView = evidenceQuery.data ? {
-    ...evidenceQuery.data,
-    driverName: evidenceQuery.data.driverName ?? alert?.driverName ?? null,
-    routeTitle: evidenceQuery.data.routeTitle ?? alert?.routeTitle ?? null,
-    vehicleId: evidenceQuery.data.vehicleId ?? alert?.vehicleId ?? null,
-    vehiclePlate: evidenceQuery.data.vehiclePlate ?? alert?.vehiclePlate ?? null,
-    orderLabel: evidenceQuery.data.orderLabel ?? alert?.orderLabel ?? null,
-    degradedSections: fallbackAlert?.degradedSections,
-  } : mergedDetail ? toAlertEvidenceView(mergedDetail) : null;
+  const linkedIncidentId = incident?.incidentId ?? alert?.linkedIncidentId ?? null;
 
-  const goToIncident = () => {
-    navigate(`/incidents?sourceAlertId=${encodeURIComponent(alertId)}`);
+  const goToIncident = (incidentId: string | null) => {
+    navigate(incidentId ? incidentPath(incidentId) : `/incidents?sourceAlertId=${encodeURIComponent(alertId)}`);
   };
 
   const handleAcknowledge = async () => {
@@ -164,9 +129,9 @@ export function AlertDetailDrawer({
   };
 
   const handleCreateIncident = async () => {
-    if (incident || alert?.linkedIncidentId) {
+    if (linkedIncidentId) {
       setIsCreateIncidentOpen(false);
-      goToIncident();
+      goToIncident(linkedIncidentId);
       return;
     }
 
@@ -179,7 +144,7 @@ export function AlertDetailDrawer({
           : 'La alerta ya tenía un incidente vinculado',
         type: 'success',
       });
-      goToIncident();
+      goToIncident(result.incidentUuid || null);
     } catch (error) {
       toast({
         title: apiErrorMessage(error, 'Error al crear el incidente desde la alerta'),
@@ -188,10 +153,12 @@ export function AlertDetailDrawer({
     }
   };
 
-  const hasIncident = Boolean(incident || alert?.linkedIncidentId);
+  const hasIncident = Boolean(linkedIncidentId);
   const canAcknowledge = alert?.status === 'OPEN';
   const canResolve = alert?.status !== 'RESOLVED';
   const incidentAction = createIncidentAction(alert?.status, hasIncident);
+  const message = alert ? alertMessageText(alert.messageCode, alert.messageParams, alert.message) : null;
+  const resolvedBy = resolvedByLabel(detail?.resolvedBy);
 
   return (
     <>
@@ -288,42 +255,55 @@ export function AlertDetailDrawer({
               <dl className="grid gap-4 sm:grid-cols-2">
                 <DetailField label="Tipo de alerta">
                   <span title={alert.type ?? undefined}>
-                    {alertTypeLabel(alert.type, alert.message)}
+                    {alertTypeLabel(alert.type, alert.message, alert.messageCode)}
                   </span>
                 </DetailField>
                 <DetailField label="Fecha">{formatDate(alert.createdAt)}</DetailField>
                 <DetailField label="Conductor">
-                  {alert.driverName ??
-                    (alert.driverId ? `Conductor #${alert.driverId}` : '-')}
+                  {contextValue(alert.driverName, alert.driverId, 'Conductor')}
                 </DetailField>
                 <DetailField label="Vehiculo">
-                  {alert.vehiclePlate ??
-                    (alert.vehicleId ? `Vehiculo #${alert.vehicleId}` : '-')}
+                  {contextValue(alert.vehiclePlate, alert.vehicleId, 'Vehiculo')}
                 </DetailField>
                 <DetailField label="Ruta">
-                  {alert.routeTitle ??
-                    (alert.routeId ? `Ruta #${alert.routeId}` : '-')}
+                  {contextValue(alert.routeTitle, alert.routeId, 'Ruta')}
                 </DetailField>
                 <DetailField label="Orden">
-                  {alert.orderLabel ??
-                    (alert.orderId ? `Orden #${alert.orderId}` : '-')}
+                  {contextValue(alert.orderLabel, alert.orderId, 'Orden')}
                 </DetailField>
                 <DetailField label="Reconocida">
                   {formatDate(alert.acknowledgedAt)}
                 </DetailField>
                 <DetailField label="Resuelta">
                   {formatDate(alert.resolvedAt)}
+                  {resolvedBy ? <span className="block text-xs text-gray-500">{resolvedBy}</span> : null}
                 </DetailField>
               </dl>
 
-              {alert.message && alert.message !== alert.analysisSummary ? (
-                <DetailField label="Mensaje">{alert.message}</DetailField>
+              {message ? (
+                <DetailField label="Mensaje">{message}</DetailField>
               ) : null}
 
-              {mergedDetail?.resolutionNotes ? (
+              {detail?.resolutionNotes ? (
                 <DetailField label="Notas de resolución">
-                  {mergedDetail.resolutionNotes}
+                  {detail.resolutionNotes}
                 </DetailField>
+              ) : null}
+
+              {detail?.reopenedAt ? (
+                <DetailField label={`Reabierta el ${formatDate(detail.reopenedAt)}`}>
+                  {detail.reopenNotes ?? 'Sin nota registrada.'}
+                </DetailField>
+              ) : null}
+
+              {degraded.length > 0 ? (
+                <ul role="note" className="space-y-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  {degraded.map((section) => (
+                    <li key={`${section.section}:${section.reason}`}>
+                      No se pudo completar «{section.section}»: {section.reason}
+                    </li>
+                  ))}
+                </ul>
               ) : null}
             </>
           ) : null}
@@ -357,10 +337,15 @@ export function AlertDetailDrawer({
           ) : (
             <EvidenceAnalysisDetail
               evidenceId={evidenceId}
-              analysis={evidenceView}
-              isLoading={evidenceQuery.isLoading}
-              error={evidenceQuery.error}
-              onRetry={() => void evidenceQuery.refetch()}
+              analysis={detail?.analysis ?? null}
+              isLoading={detailQuery.isLoading}
+              error={detail ? null : detailQuery.error}
+              onRetry={() => void detailQuery.refetch()}
+              emptyMessage={
+                analysisReason
+                  ? `No se pudo leer el análisis de esta evidencia: ${analysisReason}`
+                  : 'Esta evidencia aun no tiene un analisis de IA registrado.'
+              }
             />
           )}
         </DetailSection>
@@ -370,35 +355,24 @@ export function AlertDetailDrawer({
           title="Incidente vinculado"
           description="Estado propio del incidente, independiente de la alerta"
         >
-          {incidentQuery.isLoading ? (
+          {detailQuery.isLoading ? (
             <div className="space-y-3">
               <Skeleton className="h-5 w-32" />
               <Skeleton className="h-20" />
             </div>
           ) : null}
 
-          {incidentQuery.isError ? (
-            <div className="space-y-3 rounded-lg border border-dashed border-red-200 bg-red-50 p-4">
-              <p className="text-sm text-red-800">
-                No se pudo consultar el incidente de esta alerta.
-              </p>
-              <Button
-                variant="secondary"
-                className="h-8"
-                onClick={() => void incidentQuery.refetch()}
-              >
-                Reintentar
-              </Button>
-            </div>
-          ) : null}
-
-          {!incidentQuery.isLoading && !incidentQuery.isError && incident ? (
+          {incident ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-gray-500">Estado</span>
-                <IncidentStatusBadge status={incident.status} />
-                <span className="text-xs font-medium text-gray-500">Severidad</span>
-                <IncidentSeverityBadge severity={incident.severity} />
+                <IncidentStatusBadge status={incident.status as IncidentStatus} />
+                {incident.severity ? (
+                  <>
+                    <span className="text-xs font-medium text-gray-500">Severidad</span>
+                    <IncidentSeverityBadge severity={incident.severity as IncidentSeverity} />
+                  </>
+                ) : null}
               </div>
               <dl className="grid gap-4 sm:grid-cols-2">
                 <DetailField label="Tipo de incidente">
@@ -407,23 +381,33 @@ export function AlertDetailDrawer({
                 <DetailField label="Reportado">
                   {formatDate(incident.reportedAt)}
                 </DetailField>
-                <DetailField label="Responsable">
-                  {incident.responsibleUserId
-                    ? `Usuario #${incident.responsibleUserId}`
-                    : 'Sin asignar'}
+                <DetailField label="Resuelto">
+                  {formatDate(incident.resolvedAt)}
                 </DetailField>
               </dl>
-              <DetailField label="Descripcion">
-                {incident.description}
-              </DetailField>
-              <Button variant="secondary" className="w-full" onClick={goToIncident}>
+              <Button variant="secondary" className="w-full" onClick={() => goToIncident(incident.incidentId)}>
                 <BrainCircuit className="h-4 w-4" />
                 Ir al incidente
               </Button>
             </>
           ) : null}
 
-          {!incidentQuery.isLoading && !incidentQuery.isError && !incident ? (
+          {!detailQuery.isLoading && !incident && incidentReason ? (
+            <div className="space-y-3 rounded-lg border border-dashed border-red-200 bg-red-50 p-4">
+              <p className="text-sm text-red-800">
+                No se pudo consultar el incidente de esta alerta: {incidentReason}
+              </p>
+              <Button
+                variant="secondary"
+                className="h-8"
+                onClick={() => void detailQuery.refetch()}
+              >
+                Reintentar
+              </Button>
+            </div>
+          ) : null}
+
+          {!detailQuery.isLoading && !incident && !incidentReason ? (
             <p className="rounded-lg border border-dashed border-[#E5E7EB] p-3 text-sm text-gray-500">
               Esta alerta todavia no tiene un incidente vinculado.
             </p>
@@ -442,7 +426,7 @@ export function AlertDetailDrawer({
         open={isCreateIncidentOpen}
         isSubmitting={createIncidentMutation.isPending}
         alreadyLinked={hasIncident}
-        linkedIncidentId={incident?.incidentId ?? alert?.linkedIncidentId ?? null}
+        linkedIncidentId={linkedIncidentId}
         onClose={() => setIsCreateIncidentOpen(false)}
         onConfirm={handleCreateIncident}
       />

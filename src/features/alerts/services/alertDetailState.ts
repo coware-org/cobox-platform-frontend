@@ -1,31 +1,15 @@
-import type { Alert, AlertDetail, AlertStatus } from '../types';
-
-function isMissing(value: unknown): boolean {
-  return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
-}
+import type { AlertStatus } from '../types';
 
 /**
- * Fusiona la fila del listado (BFF, con conductor/vehiculo/ruta/orden) con el
- * detalle de ai-validation (sin contexto operativo). Los campos definidos del
- * detalle son mas frescos (estado, fechas, notas) y ganan; lo que el detalle no
- * trae se conserva de la fila.
+ * Quien resolvio la alerta (R8.1): el subject del JWT del gestor o `incident:<id>` cuando la cerro
+ * su incidente al resolverse (R7.2). null si no consta.
  */
-export function mergeAlertDetail(row: Alert | null | undefined, detail: AlertDetail): AlertDetail;
-export function mergeAlertDetail(
-  row: Alert | null | undefined,
-  detail: AlertDetail | null | undefined,
-): Alert | AlertDetail | null;
-export function mergeAlertDetail(
-  row: Alert | null | undefined,
-  detail: AlertDetail | null | undefined,
-): Alert | AlertDetail | null {
-  if (!detail) return row ?? null;
-  if (!row || row.alertId !== detail.alertId) return detail;
-  const merged: Record<string, unknown> = { ...detail };
-  for (const [key, value] of Object.entries(row)) {
-    if (isMissing(merged[key]) && !isMissing(value)) merged[key] = value;
+export function resolvedByLabel(resolvedBy: string | null | undefined): string | null {
+  if (!resolvedBy || !resolvedBy.trim()) return null;
+  if (resolvedBy.startsWith('incident:')) {
+    return `Cerrada por el incidente ${resolvedBy.slice('incident:'.length).slice(0, 8)}`;
   }
-  return merged as AlertDetail;
+  return `Por ${resolvedBy}`;
 }
 
 export type CreateIncidentAction = {
@@ -35,7 +19,7 @@ export type CreateIncidentAction = {
 };
 
 /**
- * ai-validation rechaza (400) crear un incidente desde una alerta resuelta;
+ * ai-validation rechaza (409 ALERT_INVALID_TRANSITION) crear un incidente desde una alerta resuelta;
  * navegar a un incidente ya vinculado sigue permitido.
  */
 export function createIncidentAction(

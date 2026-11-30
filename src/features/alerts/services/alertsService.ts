@@ -9,7 +9,7 @@ import type {
   ResolveAlertPayload,
 } from '../types';
 
-import { mapAlerts, toAlertDetail } from './alertMappers';
+import { mapAlerts, toAlert, toAlertDetail } from './alertMappers';
 
 function unwrapResource(data: unknown, keys: string[]): Record<string, unknown> | null {
   return unwrapBffResource(data, keys);
@@ -24,13 +24,17 @@ export const alertsService = {
     return mapAlerts(data);
   },
 
+  /**
+   * Detalle de la alerta desde el BFF (R1.5): alerta, analisis, incidente vinculado y el mismo
+   * `context` que la fila del listado. Las mutaciones siguen yendo a ai-validation.
+   */
   async getAlertDetail(alertId: string): Promise<AlertDetail> {
     const { data } = await fleetApi.get<unknown>(
-      `/api/v1/ai-validation/alerts/${alertId}`,
+      `/api/v1/desktop/smartvision/alerts/${encodeURIComponent(alertId)}`,
     );
-    const resource = unwrapResource(data, ['value', 'data', 'alert', 'resource']);
+    const resource = unwrapBffResource(data);
 
-    if (!resource) {
+    if (!resource || resource.alert == null) {
       throw new Error(
         'El detalle de la alerta llego vacio o con un formato no reconocido.',
       );
@@ -44,7 +48,7 @@ export const alertsService = {
       `/api/v1/ai-validation/alerts/${alertId}/acknowledge`,
     );
     const resource = unwrapResource(data, ['value', 'data', 'alert', 'resource']);
-    return toAlertDetail(resource ?? { alertId, status: 'ACKNOWLEDGED' });
+    return toAlert(resource ?? { alertId, status: 'ACKNOWLEDGED' });
   },
 
   async resolveAlert(
@@ -56,7 +60,7 @@ export const alertsService = {
       { notes: payload.resolutionNotes },
     );
     const resource = unwrapResource(data, ['value', 'data', 'alert', 'resource']);
-    return toAlertDetail(resource ?? { alertId, status: 'RESOLVED' });
+    return toAlert(resource ?? { alertId, status: 'RESOLVED' });
   },
 
   async createIncidentFromAlert(
