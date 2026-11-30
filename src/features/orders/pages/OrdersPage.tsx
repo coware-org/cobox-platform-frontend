@@ -292,7 +292,7 @@ export function OrdersPage() {
       <Card className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-          <Input
+          <Input aria-label="Buscar órdenes"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por ID o dirección..."

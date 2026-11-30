@@ -5,6 +5,8 @@ type FilterDropdownProps<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   options: Option<T>[];
+  /** Nombre accesible del filtro ("Estado", "Prioridad"…): un select sin nombre no compila. */
+  label: string;
   className?: string;
 };
 
@@ -12,10 +14,11 @@ export function FilterDropdown<T extends string>({
   value,
   onChange,
   options,
+  label,
   className,
 }: FilterDropdownProps<T>) {
   return (
-    <Select
+    <Select aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value as T)}
       className={className}

@@ -65,11 +65,11 @@ export function DriversPage() {
       <Card className="grid gap-4 p-5 xl:grid-cols-[1fr_auto]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o licencia..." className="pl-9" />
+          <Input aria-label="Buscar conductores" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o licencia..." className="pl-9" />
         </div>
         <div className="grid gap-3 sm:grid-cols-4 xl:w-[720px]">
-          <Input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nombre" />
-          <Input value={form.license} onChange={(event) => setForm((current) => ({ ...current, license: event.target.value }))} placeholder="Licencia" />
+          <Input aria-label="Nombre" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nombre" />
+          <Input aria-label="Licencia" value={form.license} onChange={(event) => setForm((current) => ({ ...current, license: event.target.value }))} placeholder="Licencia" />
           <select
             value={form.status}
             onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as DriverStatus }))}

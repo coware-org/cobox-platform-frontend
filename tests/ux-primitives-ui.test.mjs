@@ -28,6 +28,9 @@ const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 const { Dialog } = await vite.ssrLoadModule('/src/components/ui/dialog.tsx');
 const { Drawer, DrawerSection } = await vite.ssrLoadModule('/src/components/ui/drawer.tsx');
+const { FormField } = await vite.ssrLoadModule('/src/components/ui/form-field.tsx');
+const { Input } = await vite.ssrLoadModule('/src/components/ui/input.tsx');
+const { Select } = await vite.ssrLoadModule('/src/components/ui/select.tsx');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
 const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
@@ -48,6 +51,9 @@ const PRIMITIVE_FILES = [
   // PR 3: diálogos, panel lateral y formularios.
   'src/components/ui/dialog.tsx',
   'src/components/ui/drawer.tsx',
+  'src/components/ui/form-field.tsx',
+  'src/components/ui/input.tsx',
+  'src/components/ui/select.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -592,4 +598,52 @@ test('DrawerSection: título de sección con tokens, descripción y acciones', (
   assert.match(html, /<h3 class="[^"]*text-brand">Contexto<\/h3>/);
   assert.match(html, /Ruta y conductor/);
   assert.match(html, /<a href="#x">Ver<\/a>/);
+});
+
+const field = (props, control = Input) => render(FormField, {
+  label: 'Placa',
+  ...props,
+  children: (ids) => createElement(control, { ...ids, defaultValue: '' }),
+});
+const attr = (html, tag, name) => html.match(new RegExp(`<${tag}[^>]*\\s${name}="([^"]*)"`))?.[1];
+
+test('FormField: la etiqueta nombra al control con htmlFor (R8.4)', () => {
+  const html = field({});
+  const id = attr(html, 'input', 'id');
+  assert.ok(id);
+  assert.equal(attr(html, 'label', 'for'), id);
+  assert.match(html, /<label[^>]*>Placa<\/label>/);
+  assert.doesNotMatch(html, /aria-describedby|aria-invalid|aria-required/);
+});
+
+test('FormField: ayuda y error enlazados con aria-describedby; el error va debajo del control (U34)', () => {
+  const html = field({ help: 'Como figura en la tarjeta.', error: 'La placa ya existe.', required: true }, Select);
+  const id = attr(html, 'select', 'id');
+  assert.equal(attr(html, 'label', 'for'), id);
+  assert.match(html, /<select[^>]*aria-invalid="true"/);
+  assert.match(html, /<select[^>]*aria-required="true"/);
+  assert.match(html, /<span class="text-status-critical-fg" aria-hidden="true"> \*<\/span>/);
+  const describedBy = attr(html, 'select', 'aria-describedby').split(' ');
+  assert.equal(describedBy.length, 2);
+  const [help, error] = describedBy.map((ref) => html.indexOf(`id="${ref}"`));
+  assert.ok(html.indexOf('<select') < help && help < error, 'etiqueta, control, ayuda y error, en ese orden');
+  assert.match(html.slice(help), /^id="[^"]+" class="text-xs text-text-muted">Como figura en la tarjeta\.</);
+  assert.match(html.slice(error), /^id="[^"]+" class="[^"]*text-status-critical-fg"><svg[^>]*aria-hidden="true"[\s\S]*?<span>La placa ya existe\.<\/span>/);
+});
+
+test('Input y Select: controles con tokens, borde de control y estado inválido', () => {
+  const input = render(Input, { 'aria-label': 'Buscar alertas', placeholder: 'Buscar…' });
+  assert.match(input, /^<input class="[^"]*border-border-control[^"]*w-full" aria-label="Buscar alertas" placeholder="Buscar…"\/>$/);
+  assert.match(input, /aria-\[invalid=true\]:border-status-critical-fill/);
+  const select = render(Select, { 'aria-label': 'Filtrar por estado', className: 'w-48' }, createElement('option', { value: 'all' }, 'Todos'));
+  assert.match(select, /^<select class="[^"]*focus:ring-brand-subtle[^"]*w-48" aria-label="Filtrar por estado"><option value="all">Todos<\/option><\/select>$/);
+});
+
+test('Input y Select exigen nombre accesible por tipo (R8.5): lo comprueba tsc', () => {
+  const source = readFileSync(new URL('../src/components/ui/accessible-name.type-test.tsx', import.meta.url), 'utf8');
+  assert.equal(count(source, '@ts-expect-error -- sin nombre'), 2);
+  for (const file of ['input.tsx', 'select.tsx']) {
+    const control = readFileSync(new URL(`../src/components/ui/${file}`, import.meta.url), 'utf8');
+    assert.match(control, /HTMLAttributes<HTML\w+Element> & AccessibleName/, file);
+  }
 });

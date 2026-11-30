@@ -128,14 +128,14 @@ export function VehiclesPage() {
       <Card className="grid gap-4 p-5 lg:grid-cols-[1fr_220px]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
-          <Input
+          <Input aria-label="Buscar vehículos"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por placa o ID..."
             className="pl-9"
           />
         </div>
-        <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | VehicleStatus)}>
+        <Select aria-label="Filtrar por estado" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | VehicleStatus)}>
           {statusOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

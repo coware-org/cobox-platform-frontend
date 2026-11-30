@@ -80,3 +80,6 @@ export const CLOSE_LABEL = 'Cerrar';
 
 /** Botón de cerrar (solo icono) de la cabecera de un diálogo o panel. */
 export const CLOSE_BUTTON = `inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text ${FOCUS_RING}`;
+
+/** Campo de formulario (`Input`, `Select`, la nota de `ConfirmDialog`): borde de control 3:1 y error en rojo. */
+export const CONTROL = 'h-10 rounded-lg border border-border-control bg-surface px-3 text-sm text-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-subtle aria-[invalid=true]:border-status-critical-fill disabled:cursor-not-allowed disabled:bg-surface-muted';

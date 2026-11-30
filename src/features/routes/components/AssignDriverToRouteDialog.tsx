@@ -42,7 +42,7 @@ export function AssignDriverToRouteDialog({
               No hay rutas candidatas para asignar.
             </div>
           ) : (
-            <Select value={selectedRouteId ?? ''} onChange={(event) => onSelectedRouteChange?.(event.target.value)} className="w-full">
+            <Select aria-label="Ruta" value={selectedRouteId ?? ''} onChange={(event) => onSelectedRouteChange?.(event.target.value)} className="w-full">
               <option value="">Selecciona una ruta</option>
               {routes.map((candidate) => (
                 <option key={candidate.id} value={candidate.id}>
@@ -61,7 +61,7 @@ export function AssignDriverToRouteDialog({
             No hay conductores disponibles.
           </div>
         ) : (
-          <Select value={selectedDriverId} onChange={(event) => onSelectedDriverChange(event.target.value)} className="w-full">
+          <Select aria-label="Conductor" value={selectedDriverId} onChange={(event) => onSelectedDriverChange(event.target.value)} className="w-full">
             <option value="">Selecciona un conductor</option>
             {drivers.map((driver) => (
               <option key={driver.id} value={driver.id}>

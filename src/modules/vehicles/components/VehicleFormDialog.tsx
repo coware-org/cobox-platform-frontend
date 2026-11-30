@@ -82,14 +82,14 @@ export function VehicleFormDialog({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-medium text-slate-700">
           Matricula
-          <Input
+          <Input aria-label="Matricula"
             value={form.plate}
             onChange={(event) => updateField("plate", event.target.value)}
           />
         </label>
         <label className="space-y-1 text-sm font-medium text-slate-700">
           Capacidad
-          <Input
+          <Input aria-label="Capacidad"
             type="number"
             value={form.capacity}
             onChange={(event) => updateField("capacity", event.target.value)}
@@ -97,7 +97,7 @@ export function VehicleFormDialog({
         </label>
         <label className="space-y-1 text-sm font-medium text-slate-700">
           Estado
-          <Select
+          <Select aria-label="Estado"
             value={form.status}
             onChange={(event) => updateField("status", event.target.value as VehicleFormValues["status"])}
           >
@@ -108,7 +108,7 @@ export function VehicleFormDialog({
         </label>
         <label className="space-y-1 text-sm font-medium text-slate-700 sm:col-span-2">
           Modelo
-          <Input
+          <Input aria-label="Modelo"
             value={form.model}
             onChange={(event) => updateField("model", event.target.value)}
           />

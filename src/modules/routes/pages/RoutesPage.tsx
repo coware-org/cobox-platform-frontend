@@ -384,7 +384,7 @@ export function RoutesPage() {
 
       <Dialog open={Boolean(vehicleRoute)} title="Asignar vehículo a ruta" onClose={() => setVehicleRoute(null)}>
         <div className="space-y-4">
-          <Select value={selectedVehicleId} onChange={(event) => setSelectedVehicleId(event.target.value)} className="w-full">
+          <Select aria-label="Vehículo" value={selectedVehicleId} onChange={(event) => setSelectedVehicleId(event.target.value)} className="w-full">
             {availableVehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
                 {vehicle.plate} ({vehicle.capacity.toLocaleString('es-PE')} kg)
@@ -404,7 +404,7 @@ export function RoutesPage() {
 
       <Dialog open={Boolean(driverRoute)} title="Asignar conductor a ruta" onClose={() => setDriverRoute(null)}>
         <div className="space-y-4">
-          <Select value={selectedDriverId} onChange={(event) => setSelectedDriverId(event.target.value)} className="w-full">
+          <Select aria-label="Conductor" value={selectedDriverId} onChange={(event) => setSelectedDriverId(event.target.value)} className="w-full">
             {availableDrivers.map((driver) => (
               <option key={driver.id} value={driver.id}>
                 {driver.name} - {driver.license}

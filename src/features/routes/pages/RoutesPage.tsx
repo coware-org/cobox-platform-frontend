@@ -143,14 +143,14 @@ export function RoutesPage() {
       <Card className="grid gap-4 p-5 lg:grid-cols-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
-          <Input
+          <Input aria-label="Buscar rutas"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar ruta, conductor o vehiculo..."
             className="pl-9"
           />
         </div>
-        <Select value={driverFilter} onChange={(event) => setDriverFilter(event.target.value)}>
+        <Select aria-label="Filtrar por conductor" value={driverFilter} onChange={(event) => setDriverFilter(event.target.value)}>
           <option value="all">Todos los conductores</option>
           {drivers.map((driver) => (
             <option key={driver.id} value={driver.id}>
@@ -158,7 +158,7 @@ export function RoutesPage() {
             </option>
           ))}
         </Select>
-        <Select value={vehicleFilter} onChange={(event) => setVehicleFilter(event.target.value)}>
+        <Select aria-label="Filtrar por vehículo" value={vehicleFilter} onChange={(event) => setVehicleFilter(event.target.value)}>
           <option value="all">Todos los vehiculos</option>
           {vehicles.map((vehicle) => (
             <option key={vehicle.id} value={vehicle.id}>
@@ -166,7 +166,7 @@ export function RoutesPage() {
             </option>
           ))}
         </Select>
-        <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | RouteStatus)}>
+        <Select aria-label="Filtrar por estado" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | RouteStatus)}>
           {statusOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

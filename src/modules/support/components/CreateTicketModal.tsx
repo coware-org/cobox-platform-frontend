@@ -54,7 +54,7 @@ export function CreateTicketModal({ open, onClose }: CreateTicketModalProps) {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <label className="block space-y-1 text-sm font-medium text-slate-700">
           Título
-          <Input placeholder="Ej: Error al iniciar sesión" {...register('title')} />
+          <Input aria-label="Título" placeholder="Ej: Error al iniciar sesión" {...register('title')} />
           {errors.title ? <p className="text-xs font-medium text-[#EF4444]">{errors.title.message}</p> : null}
         </label>
 
@@ -74,7 +74,7 @@ export function CreateTicketModal({ open, onClose }: CreateTicketModalProps) {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             Categoría
-            <Select {...register('category')}>
+            <Select aria-label="Categoría" {...register('category')}>
               {categoryOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -85,7 +85,7 @@ export function CreateTicketModal({ open, onClose }: CreateTicketModalProps) {
 
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             Prioridad
-            <Select {...register('priority')}>
+            <Select aria-label="Prioridad" {...register('priority')}>
               {priorityOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}

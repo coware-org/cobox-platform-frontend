@@ -48,6 +48,9 @@ export const MIGRATED_FILES = [
   'src/components/ui/dialog.tsx',
   'src/components/ui/drawer.tsx',
   'src/components/common/DetailDrawer.tsx',
+  'src/components/ui/form-field.tsx',
+  'src/components/ui/input.tsx',
+  'src/components/ui/select.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
