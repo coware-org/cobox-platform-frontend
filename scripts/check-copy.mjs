@@ -58,6 +58,12 @@ export const MIGRATED_FILES = [
   'src/components/ui/data-table.tsx',
   'src/components/ui/data-table-layout.ts',
   'src/lib/urlState.ts',
+  // PR 4: Alertas IA.
+  'src/features/smartvision/pages/SmartVisionPage.tsx',
+  'src/features/smartvision/components/CategoryProgress.tsx',
+  'src/features/smartvision/model/inbox.ts',
+  'src/features/alerts/components/AlertDetailDrawer.tsx',
+  'src/features/alerts/services/alertDetailState.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

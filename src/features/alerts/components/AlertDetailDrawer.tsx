@@ -1,33 +1,34 @@
 import { useState } from 'react';
 import { isAxiosError } from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, CheckCheck, History, Inbox, Plus, RotateCcw } from 'lucide-react';
 import {
-  BrainCircuit,
-  CheckCheck,
-  History,
-  Inbox,
-  Plus,
-  RotateCcw,
-} from 'lucide-react';
-import {
-  DetailDrawer,
-  DetailField,
-  DetailSection,
-} from '@/components/common';
-import { Button, Skeleton, useToast } from '@/components/ui';
+  Button,
+  ConfirmDialog,
+  DegradedNotice,
+  DetailList,
+  Drawer,
+  DrawerSection,
+  EmptyState,
+  StatusBadge,
+  useToast,
+} from '@/components/ui';
 import { EvidenceAnalysisDetail } from '@/features/evidence-analyses/components';
-import {
-  IncidentSeverityBadge,
-  IncidentStatusBadge,
-} from '@/features/incidents/components';
 import { incidentPath } from '@/features/incidents/navigation';
-import type { IncidentSeverity, IncidentStatus } from '@/features/incidents/types';
+import { formatDateTime } from '@/lib/format';
 import type { DegradedSection } from '@/types';
 import { apiErrorMessage, conflictIncidentId } from '@/utils/apiError';
-import { formatApiDateTime } from '@/utils/dates';
 import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
-import { alertActions, createIncidentAction, createIncidentOutcome, resolvedByLabel } from '../services/alertDetailState';
+import {
+  ALERT_NOTE_MAX,
+  ALERT_NOTE_MIN,
+  alertActions,
+  alertContextLabels,
+  createIncidentAction,
+  createIncidentOutcome,
+  resolvedByLabel,
+} from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
   useAlertDetail,
@@ -35,11 +36,6 @@ import {
   useReopenAlert,
   useResolveAlert,
 } from '../hooks';
-import { AlertSeverityBadge } from './AlertSeverityBadge';
-import { AlertStatusBadge } from './AlertStatusBadge';
-import { CreateIncidentFromAlertDialog } from './CreateIncidentFromAlertDialog';
-import { ReopenAlertDialog } from './ReopenAlertDialog';
-import { ResolveAlertDialog } from './ResolveAlertDialog';
 
 type AlertDetailDrawerProps = {
   alertId: string;
@@ -48,28 +44,43 @@ type AlertDetailDrawerProps = {
   onClose: () => void;
 };
 
+const SECTION_LABELS: Record<string, string> = {
+  'smartvision.analysis': 'Análisis de la evidencia',
+  incident: 'Incidente vinculado',
+  context: 'Conductor, vehículo, ruta y orden',
+};
+
+const NOTE = { required: true, minLength: ALERT_NOTE_MIN, maxLength: ALERT_NOTE_MAX } as const;
+
+const TEXT_LINK =
+  'inline-flex items-center gap-1 rounded text-sm font-medium text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+
 function sectionReason(sections: DegradedSection[] | undefined, section: string): string | null {
   return sections?.find((item) => item.section === section)?.reason ?? null;
 }
 
-function contextValue(text: string | null, id: number | null, prefix: string) {
-  return text ?? (id ? `${prefix} #${id}` : '-');
+function SkeletonLines({ count = 2 }: { count?: number }) {
+  return (
+    <div className="space-y-3" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="h-6 animate-pulse rounded-md bg-surface-muted" />
+      ))}
+    </div>
+  );
 }
 
-export function AlertDetailDrawer({
-  alertId,
-  fallbackAlert,
-  onClose,
-}: AlertDetailDrawerProps) {
-  const [isResolveOpen, setIsResolveOpen] = useState(false);
-  const [isCreateIncidentOpen, setIsCreateIncidentOpen] = useState(false);
-  const [isReopenOpen, setIsReopenOpen] = useState(false);
+/**
+ * Detalle de una alerta en el panel lateral único (ux-foundations R8.2): el título es el tipo de
+ * alerta, nunca su UUID, que queda en "Detalles técnicos". Lee el detalle del BFF; la fila del
+ * listado solo se usa mientras carga.
+ */
+export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDetailDrawerProps) {
+  const [dialog, setDialog] = useState<'resolve' | 'reopen' | 'incident' | null>(null);
+  const closeDialog = () => setDialog(null);
 
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  // El detalle del BFF lleva todo lo de la fila (mismo context) mas el
-  // analisis y el incidente: la fila solo se usa mientras carga.
   const detailQuery = useAlertDetail(alertId);
   const detail: AlertDetail | null = detailQuery.data ?? null;
   const alert: Alert | AlertDetail | null = detail ?? fallbackAlert ?? null;
@@ -102,63 +113,48 @@ export function AlertDetailDrawer({
       await acknowledgeMutation.mutateAsync(alertId);
       toast({ title: 'Alerta reconocida', type: 'success' });
     } catch (error) {
-      toast({
-        title: apiErrorMessage(error, 'Error al reconocer la alerta'),
-        type: 'error',
-      });
+      toast({ title: apiErrorMessage(error, 'No se pudo reconocer la alerta'), type: 'error' });
     }
   };
 
-  const handleResolve = async (notes: string) => {
+  const handleResolve = async (notes?: string) => {
     try {
-      await resolveMutation.mutateAsync({
-        alertId,
-        payload: { resolutionNotes: notes },
-      });
-      setIsResolveOpen(false);
-      toast({ title: 'Alerta resuelta correctamente', type: 'success' });
+      await resolveMutation.mutateAsync({ alertId, payload: { resolutionNotes: notes ?? '' } });
+      closeDialog();
+      toast({ title: 'Alerta resuelta', type: 'success' });
     } catch (error) {
-      toast({
-        title: apiErrorMessage(error, 'Error al resolver la alerta'),
-        type: 'error',
-      });
+      toast({ title: apiErrorMessage(error, 'No se pudo resolver la alerta'), type: 'error' });
     }
   };
 
-  const handleReopen = async (notes: string) => {
+  const handleReopen = async (notes?: string) => {
     try {
-      await reopenMutation.mutateAsync({ alertId, payload: { notes } });
-      setIsReopenOpen(false);
+      await reopenMutation.mutateAsync({ alertId, payload: { notes: notes ?? '' } });
+      closeDialog();
       toast({ title: 'Alerta reabierta', type: 'success' });
     } catch (error) {
-      toast({
-        title: apiErrorMessage(error, 'Error al reabrir la alerta'),
-        type: 'error',
-      });
+      toast({ title: apiErrorMessage(error, 'No se pudo reabrir la alerta'), type: 'error' });
     }
   };
 
   const handleCreateIncident = async () => {
     if (linkedIncidentId) {
-      setIsCreateIncidentOpen(false);
+      closeDialog();
       goToIncident(linkedIncidentId);
       return;
     }
 
     try {
       const outcome = createIncidentOutcome(await createIncidentMutation.mutateAsync(alertId));
-      setIsCreateIncidentOpen(false);
+      closeDialog();
       toast({ title: outcome.title, type: 'success' });
       goToIncident(outcome.incidentId);
     } catch (error) {
-      toast({
-        title: apiErrorMessage(error, 'Error al crear el incidente desde la alerta'),
-        type: 'error',
-      });
+      toast({ title: apiErrorMessage(error, 'No se pudo crear el incidente desde la alerta'), type: 'error' });
       // Un 409 con el incidente existente en el cuerpo lleva a ese incidente.
       const existing = conflictIncidentId(error);
       if (existing) {
-        setIsCreateIncidentOpen(false);
+        closeDialog();
         goToIncident(existing);
       }
     }
@@ -169,69 +165,76 @@ export function AlertDetailDrawer({
   const incidentAction = createIncidentAction(alert?.status, hasIncident);
   const message = alert ? alertMessageText(alert.messageCode, alert.messageParams, alert.message) : null;
   const resolvedBy = resolvedByLabel(detail?.resolvedBy);
+  const context = alert ? alertContextLabels(alert) : null;
+  const title = alert ? alertTypeLabel(alert.type, alert.message, alert.messageCode) : 'Alerta';
+  // El "por qué" de la tarjeta de IA ya repite el mensaje; aquí solo si no hay análisis que mostrar.
+  const showsAnalysis = Boolean(evidenceId && detail?.analysis);
 
   return (
     <>
-      <DetailDrawer
-        title="Detalle de alerta"
-        subtitle={
-          <span className="font-mono break-all">{alertId}</span>
-        }
+      <Drawer
+        open
+        title={title}
         onClose={onClose}
+        subtitle={
+          alert ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <StatusBadge domain="alert.status" value={alert.status} size="sm" />
+              <StatusBadge domain="alert.severity" value={alert.severity} size="sm" />
+              <span>Recibida el {formatDateTime(alert.createdAt)}</span>
+            </span>
+          ) : null
+        }
         footer={
           alert ? (
             <div className="space-y-2">
-              <p className="text-xs text-gray-500">
-                Las acciones modifican el estado de la alerta. El analisis de
-                evidencia y el incidente conservan su estado propio.
+              <p className="text-xs text-text-muted">
+                Las acciones cambian el estado de la alerta. El análisis de la evidencia y el incidente conservan
+                su estado propio.
               </p>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
-                  className="w-full"
+                  className="flex-auto whitespace-nowrap"
                   disabled={!canAcknowledge || isMutating}
                   onClick={handleAcknowledge}
                 >
-                  {acknowledgeMutation.isPending ? 'Reconociendo...' : 'Reconocer'}
+                  {acknowledgeMutation.isPending ? 'Reconociendo…' : 'Reconocer'}
                 </Button>
                 {canReopen ? (
                   <Button
                     variant="secondary"
-                    className="w-full"
+                    className="flex-auto whitespace-nowrap"
                     disabled={isMutating}
-                    onClick={() => setIsReopenOpen(true)}
+                    onClick={() => setDialog('reopen')}
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
                     Reabrir
                   </Button>
                 ) : (
                   <Button
                     variant="secondary"
-                    className="w-full"
+                    className="flex-auto whitespace-nowrap"
                     disabled={!canResolve || isMutating}
-                    onClick={() => setIsResolveOpen(true)}
+                    onClick={() => setDialog('resolve')}
                   >
-                    <CheckCheck className="h-4 w-4" />
+                    <CheckCheck className="h-4 w-4" aria-hidden="true" />
                     Resolver
                   </Button>
                 )}
                 <Button
-                  className="w-full"
+                  className="flex-auto whitespace-nowrap"
                   disabled={incidentAction.disabled || isMutating}
                   aria-describedby={incidentAction.reason ? 'create-incident-reason' : undefined}
                   title={incidentAction.reason ?? undefined}
-                  onClick={() => setIsCreateIncidentOpen(true)}
+                  onClick={() => setDialog('incident')}
                 >
-                  {hasIncident ? (
-                    <Inbox className="h-4 w-4" />
-                  ) : (
-                    <Plus className="h-4 w-4" />
-                  )}
+                  {hasIncident ? <Inbox className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                   {incidentAction.label}
                 </Button>
               </div>
               {incidentAction.reason ? (
-                <p id="create-incident-reason" className="text-xs text-amber-800">
+                <p id="create-incident-reason" className="text-xs text-status-warning-fg">
                   {incidentAction.reason}
                 </p>
               ) : null}
@@ -239,123 +242,74 @@ export function AlertDetailDrawer({
           ) : null
         }
       >
-        {/* ALERTA */}
-        <DetailSection title="Alerta">
-          {detailQuery.isLoading && !alert ? (
-            <div className="space-y-3">
-              <Skeleton className="h-6 w-32" />
-              <Skeleton className="h-24" />
-            </div>
-          ) : null}
+        <DrawerSection title="Alerta">
+          {detailQuery.isLoading && !alert ? <SkeletonLines /> : null}
 
           {detailQuery.isError && !alert ? (
-            <div className="space-y-3 rounded-lg border border-dashed border-red-200 bg-red-50 p-4">
-              <p className="text-sm text-red-800">
-                {isAlertMissing
-                  ? 'La alerta solicitada no existe o ya no esta disponible.'
-                  : 'No se pudo cargar el detalle de la alerta.'}
-              </p>
-              <Button
-                variant="secondary"
-                className="h-8"
-                onClick={() => void detailQuery.refetch()}
-              >
-                Reintentar
-              </Button>
-            </div>
+            <EmptyState
+              variant="unavailable"
+              compact
+              title={isAlertMissing ? 'Alerta no encontrada' : 'No disponible'}
+              reason={
+                isAlertMissing
+                  ? 'La alerta no existe o ya no está disponible.'
+                  : apiErrorMessage(detailQuery.error, 'No se pudo cargar el detalle de la alerta.')
+              }
+              action={{ onClick: () => void detailQuery.refetch() }}
+            />
           ) : null}
 
-          {alert ? (
+          {alert && context ? (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-gray-500">Estado</span>
-                <AlertStatusBadge status={alert.status} />
-                <span className="text-xs font-medium text-gray-500">Severidad</span>
-                <AlertSeverityBadge severity={alert.severity} />
-              </div>
-
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <DetailField label="Tipo de alerta">
-                  <span title={alert.type ?? undefined}>
-                    {alertTypeLabel(alert.type, alert.message, alert.messageCode)}
-                  </span>
-                </DetailField>
-                <DetailField label="Fecha">{formatApiDateTime(alert.createdAt)}</DetailField>
-                <DetailField label="Conductor">
-                  {contextValue(alert.driverName, alert.driverId, 'Conductor')}
-                </DetailField>
-                <DetailField label="Vehiculo">
-                  {contextValue(alert.vehiclePlate, alert.vehicleId, 'Vehiculo')}
-                </DetailField>
-                <DetailField label="Ruta">
-                  {contextValue(alert.routeTitle, alert.routeId, 'Ruta')}
-                </DetailField>
-                <DetailField label="Orden">
-                  {contextValue(alert.orderLabel, alert.orderId, 'Orden')}
-                </DetailField>
-                <DetailField label="Reconocida">
-                  {formatApiDateTime(alert.acknowledgedAt)}
-                </DetailField>
-                <DetailField label="Resuelta">
-                  {formatApiDateTime(alert.resolvedAt)}
-                  {resolvedBy ? <span className="block text-xs text-gray-500">{resolvedBy}</span> : null}
-                </DetailField>
-              </dl>
-
-              {message ? (
-                <DetailField label="Mensaje">{message}</DetailField>
-              ) : null}
-
-              {detail?.resolutionNotes ? (
-                <DetailField label="Notas de resolución">
-                  {detail.resolutionNotes}
-                </DetailField>
-              ) : null}
-
-              {detail?.reopenedAt ? (
-                <DetailField label={`Reabierta el ${formatApiDateTime(detail.reopenedAt)}`}>
-                  {detail.reopenNotes ?? 'Sin nota registrada.'}
-                </DetailField>
-              ) : null}
-
-              {degraded.length > 0 ? (
-                <ul role="note" className="space-y-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                  {degraded.map((section) => (
-                    <li key={`${section.section}:${section.reason}`}>
-                      No se pudo completar «{section.section}»: {section.reason}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <DetailList
+                columns={2}
+                items={[
+                  { label: 'Conductor', value: context.driver },
+                  { label: 'Vehículo', value: context.vehicle },
+                  { label: 'Ruta', value: context.route },
+                  { label: 'Orden', value: context.order },
+                  { label: 'Reconocida', value: formatDateTime(alert.acknowledgedAt), hidden: !alert.acknowledgedAt },
+                  {
+                    label: 'Resuelta',
+                    value: (
+                      <>
+                        {formatDateTime(alert.resolvedAt)}
+                        {resolvedBy ? <span className="block text-xs text-text-muted">{resolvedBy}</span> : null}
+                      </>
+                    ),
+                    hidden: !alert.resolvedAt,
+                  },
+                ]}
+              />
+              <DetailList
+                items={[
+                  { label: 'Mensaje', value: message, hidden: !message || showsAnalysis },
+                  { label: 'Notas de resolución', value: detail?.resolutionNotes, hidden: !detail?.resolutionNotes },
+                  {
+                    label: `Reabierta el ${formatDateTime(detail?.reopenedAt)}`,
+                    value: detail?.reopenNotes ?? 'Sin nota registrada.',
+                    hidden: !detail?.reopenedAt,
+                  },
+                ]}
+              />
+              <DegradedNotice sections={degraded} labels={SECTION_LABELS} title="Parte del detalle no está disponible" />
             </>
           ) : null}
-        </DetailSection>
+        </DrawerSection>
 
-        {/* EVIDENCIA / IA */}
-        <DetailSection
-          title="Evidencia / IA"
-          description="Estado y resultado del analisis de evidencia"
+        <DrawerSection
+          title="Evidencia y análisis de IA"
           actions={
             evidenceId ? (
-              <Button
-                variant="ghost"
-                className="h-8 w-auto px-2 text-xs"
-                onClick={() =>
-                  navigate(
-                    `/evidence-analyses?evidenceId=${encodeURIComponent(evidenceId)}`,
-                  )
-                }
-              >
-                <History className="h-4 w-4" />
-                Historial
-              </Button>
+              <Link to={`/evidence-analyses?evidenceId=${encodeURIComponent(evidenceId)}`} className={TEXT_LINK}>
+                <History className="h-4 w-4" aria-hidden="true" />
+                Ver en Evidencias
+              </Link>
             ) : null
           }
         >
           {alert && !evidenceId ? (
-            <p className="rounded-lg border border-dashed border-[#E5E7EB] p-3 text-sm text-gray-500">
-              Esta alerta no tiene evidencia asociada en ai-validation.
-            </p>
+            <EmptyState variant="no-data" compact title="Esta alerta no tiene evidencia asociada." />
           ) : (
             <EvidenceAnalysisDetail
               evidenceId={evidenceId}
@@ -368,98 +322,100 @@ export function AlertDetailDrawer({
               emptyMessage={
                 analysisReason
                   ? `No se pudo leer el análisis de esta evidencia: ${analysisReason}`
-                  : 'Esta evidencia aun no tiene un analisis de IA registrado.'
+                  : 'Esta evidencia aún no tiene un análisis de IA registrado.'
               }
             />
           )}
-        </DetailSection>
+        </DrawerSection>
 
-        {/* INCIDENTE VINCULADO */}
-        <DetailSection
-          title="Incidente vinculado"
-          description="Estado propio del incidente, independiente de la alerta"
-        >
-          {detailQuery.isLoading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-20" />
-            </div>
-          ) : null}
+        <DrawerSection title="Incidente vinculado" description="Su estado es propio, independiente del de la alerta">
+          {detailQuery.isLoading ? <SkeletonLines /> : null}
 
           {incident ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-gray-500">Estado</span>
-                <IncidentStatusBadge status={incident.status as IncidentStatus} />
-                {incident.severity ? (
-                  <>
-                    <span className="text-xs font-medium text-gray-500">Severidad</span>
-                    <IncidentSeverityBadge severity={incident.severity as IncidentSeverity} />
-                  </>
-                ) : null}
+                <StatusBadge domain="incident.status" value={incident.status} size="sm" />
+                {incident.severity ? <StatusBadge domain="incident.severity" value={incident.severity} size="sm" /> : null}
               </div>
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <DetailField label="Tipo de incidente">
-                  {incidentTypeLabel(incident.type)}
-                </DetailField>
-                <DetailField label="Reportado">
-                  {formatApiDateTime(incident.reportedAt)}
-                </DetailField>
-                <DetailField label="Resuelto">
-                  {formatApiDateTime(incident.resolvedAt)}
-                </DetailField>
-              </dl>
+              <DetailList
+                columns={2}
+                items={[
+                  { label: 'Tipo de incidente', value: incidentTypeLabel(incident.type) },
+                  { label: 'Reportado', value: formatDateTime(incident.reportedAt) },
+                  { label: 'Resuelto', value: formatDateTime(incident.resolvedAt), hidden: !incident.resolvedAt },
+                ]}
+              />
               <Button variant="secondary" className="w-full" onClick={() => goToIncident(incident.incidentId)}>
-                <BrainCircuit className="h-4 w-4" />
                 Ir al incidente
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </>
           ) : null}
 
           {!detailQuery.isLoading && !incident && incidentReason ? (
-            <div className="space-y-3 rounded-lg border border-dashed border-red-200 bg-red-50 p-4">
-              <p className="text-sm text-red-800">
-                No se pudo consultar el incidente de esta alerta: {incidentReason}
-              </p>
-              <Button
-                variant="secondary"
-                className="h-8"
-                onClick={() => void detailQuery.refetch()}
-              >
-                Reintentar
-              </Button>
-            </div>
+            <EmptyState
+              variant="unavailable"
+              compact
+              reason={`No se pudo consultar el incidente de esta alerta: ${incidentReason}`}
+              action={{ onClick: () => void detailQuery.refetch() }}
+            />
           ) : null}
 
           {!detailQuery.isLoading && !incident && !incidentReason ? (
-            <p className="rounded-lg border border-dashed border-[#E5E7EB] p-3 text-sm text-gray-500">
-              Esta alerta todavia no tiene un incidente vinculado.
-            </p>
+            <EmptyState variant="no-data" compact title="Esta alerta todavía no tiene un incidente vinculado." />
           ) : null}
-        </DetailSection>
-      </DetailDrawer>
+        </DrawerSection>
 
-      <ResolveAlertDialog
-        open={isResolveOpen}
-        isSubmitting={resolveMutation.isPending}
-        onClose={() => setIsResolveOpen(false)}
-        onSubmit={handleResolve}
+        <details className="rounded-lg border border-border p-3">
+          <summary className="cursor-pointer text-xs font-medium text-text-muted">Detalles técnicos</summary>
+          <DetailList
+            className="mt-3"
+            items={[
+              { label: 'Identificador de la alerta', value: <span className="font-mono text-xs break-all">{alertId}</span> },
+              {
+                label: 'Identificador del incidente',
+                value: <span className="font-mono text-xs break-all">{linkedIncidentId}</span>,
+                hidden: !linkedIncidentId,
+              },
+            ]}
+          />
+        </details>
+      </Drawer>
+
+      <ConfirmDialog
+        open={dialog === 'resolve'}
+        onClose={closeDialog}
+        onConfirm={handleResolve}
+        title="Resolver alerta"
+        body="La alerta queda resuelta. Cuenta qué hiciste para que quede en su historial."
+        confirmLabel={resolveMutation.isPending ? 'Resolviendo…' : 'Resolver alerta'}
+        note={{ ...NOTE, label: 'Notas de resolución' }}
+        pending={resolveMutation.isPending}
       />
 
-      <ReopenAlertDialog
-        open={isReopenOpen}
-        isSubmitting={reopenMutation.isPending}
-        onClose={() => setIsReopenOpen(false)}
-        onSubmit={handleReopen}
+      <ConfirmDialog
+        open={dialog === 'reopen'}
+        onClose={closeDialog}
+        onConfirm={handleReopen}
+        title="Reabrir alerta"
+        body="La alerta vuelve a quedar abierta y se borra su resolución anterior. Explica por qué se reabre."
+        confirmLabel={reopenMutation.isPending ? 'Reabriendo…' : 'Reabrir alerta'}
+        note={{ ...NOTE, label: 'Motivo de la reapertura' }}
+        pending={reopenMutation.isPending}
       />
 
-      <CreateIncidentFromAlertDialog
-        open={isCreateIncidentOpen}
-        isSubmitting={createIncidentMutation.isPending}
-        alreadyLinked={hasIncident}
-        linkedIncidentId={linkedIncidentId}
-        onClose={() => setIsCreateIncidentOpen(false)}
+      <ConfirmDialog
+        open={dialog === 'incident'}
+        onClose={closeDialog}
         onConfirm={handleCreateIncident}
+        title="Crear incidente desde la alerta"
+        body={
+          hasIncident
+            ? 'Esta alerta ya tiene un incidente vinculado. Se abrirá ese incidente.'
+            : 'Se creará un incidente a partir de esta alerta. El incidente quedará vinculado a la alerta para su seguimiento.'
+        }
+        confirmLabel={createIncidentMutation.isPending ? 'Procesando…' : incidentAction.label}
+        pending={createIncidentMutation.isPending}
       />
     </>
   );

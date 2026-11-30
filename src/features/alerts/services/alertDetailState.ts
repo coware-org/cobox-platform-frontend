@@ -1,4 +1,4 @@
-import type { AlertStatus, CreateIncidentFromAlertResult } from '../types';
+import type { Alert, AlertStatus, CreateIncidentFromAlertResult } from '../types';
 
 /**
  * Quien resolvio la alerta (R8.1): el subject del JWT del gestor o `incident:<id>` cuando la cerro
@@ -83,4 +83,25 @@ export function createIncidentOutcome(result: CreateIncidentFromAlertResult): { 
       ? 'Incidente creado desde la alerta'
       : 'La alerta ya tenía un incidente vinculado';
   return { title, incidentId: result.incidentId };
+}
+
+export type AlertContextLabels = { driver: string; vehicle: string; route: string; order: string };
+
+const NO_CONTEXT = '—';
+
+/**
+ * Conductor, vehículo, ruta y orden con su nombre humano (R11.2): el nombre o la placa que trae el
+ * BFF; si falta, el último recurso dice qué no se sabe ("Vehículo 5 (sin placa)"), nunca "#5".
+ */
+export function alertContextLabels(
+  alert: Pick<Alert, 'driverName' | 'driverId' | 'vehiclePlate' | 'vehicleId' | 'routeTitle' | 'routeId' | 'orderLabel' | 'orderId'>,
+): AlertContextLabels {
+  const label = (name: string | null, id: number | null, fallback: (id: number) => string) =>
+    name?.trim() || (id ? fallback(id) : NO_CONTEXT);
+  return {
+    driver: label(alert.driverName, alert.driverId, (id) => `Conductor ${id} (sin nombre)`),
+    vehicle: label(alert.vehiclePlate, alert.vehicleId, (id) => `Vehículo ${id} (sin placa)`),
+    route: label(alert.routeTitle, alert.routeId, (id) => `Ruta ${id} (sin título)`),
+    order: label(alert.orderLabel, alert.orderId, (id) => `Orden ${id} (sin dirección)`),
+  };
 }
