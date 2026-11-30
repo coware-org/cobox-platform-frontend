@@ -6,7 +6,7 @@
         "objectKey": "drivers/7/routes/11/orders/19/evidences/123e4567-e89b-42d3-a456-426614174000",
         "driverId": 7, "routeId": 11, "orderId": 19,
         "evidenceType": "DELIVERY_PHOTO", "status": "REVIEW_REQUIRED",
-        "provider": "AWS_TEXTRACT_REKOGNITION", "confidenceScore": 70,
+        "provider": "AWS", "visionServices": ["REKOGNITION_DETECT_LABELS"], "confidenceScore": 70,
         "fraudScore": 0.2, "validationSummary": "AI result is ambiguous",
         "failureReason": null, "createdAt": "2026-10-05T15:00:00Z",
         "completedAt": "2026-10-05T15:00:08Z"
@@ -48,5 +48,123 @@
       "vehicle": { "id": 5, "plateNumber": "ABC-123" },
       "order": { "id": 19 }, "degradedSections": []
     }
-  ]
+  ],
+  "alertDetail": {
+    "alert": {
+      "alertId": "123e4567-e89b-42d3-a456-426614174010",
+      "clientEvidenceId": "123e4567-e89b-42d3-a456-426614174000",
+      "type": "EVIDENCE_REVIEW_REQUIRED",
+      "severity": "MEDIUM",
+      "status": "ACKNOWLEDGED",
+      "message": "La IA no tiene suficiente certeza sobre la evidencia; revísala manualmente.",
+      "createdAt": "2026-10-05T15:00:08Z",
+      "acknowledgedAt": "2026-10-05T15:10:00Z",
+      "resolvedAt": null,
+      "resolutionNotes": null,
+      "linkedIncidentId": "9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31",
+      "messageCode": "EVIDENCE_AMBIGUOUS",
+      "messageParams": {
+        "confidenceScore": 61.2
+      },
+      "acknowledgedBy": "auth0|6650c0f1a2b3c4d5e6f70812",
+      "resolvedBy": null,
+      "reopenedAt": null,
+      "reopenedBy": null,
+      "reopenNotes": null
+    },
+    "analysis": {
+      "clientEvidenceId": "123e4567-e89b-42d3-a456-426614174000",
+      "objectKey": "drivers/7/routes/11/orders/19/evidences/123e4567-e89b-42d3-a456-426614174000",
+      "driverId": 7,
+      "routeId": 11,
+      "orderId": 19,
+      "evidenceType": "INCIDENT_PHOTO",
+      "status": "REVIEW_REQUIRED",
+      "provider": "AWS",
+      "confidenceScore": 61.2,
+      "fraudScore": 0.5,
+      "validationSummary": "El resultado de la IA es ambiguo.",
+      "failureReason": null,
+      "createdAt": "2026-10-05T15:00:00Z",
+      "completedAt": "2026-10-05T15:00:08Z",
+      "visualAssessment": "UNDETERMINED",
+      "visualConfidence": null,
+      "geographicAssessment": "UNVERIFIABLE",
+      "contextAssessment": "PARTIAL",
+      "verdict": "REVIEW_REQUIRED",
+      "reasonCodes": [
+        "VISUAL_UNDETERMINED",
+        "GEO_UNVERIFIABLE"
+      ],
+      "recommendation": "MANUAL_REVIEW",
+      "fraudRisk": "MEDIUM",
+      "visionServices": [
+        "REKOGNITION_DETECT_LABELS"
+      ],
+      "degradationReasons": [],
+      "failureCode": null,
+      "ocrStatus": "NOT_APPLICABLE",
+      "attemptCount": 1,
+      "captureSource": "CAMERA",
+      "locationSource": "DEVICE_AT_CAPTURE",
+      "labels": [
+        {
+          "name": "Road",
+          "confidence": 71.5
+        },
+        {
+          "name": "Car",
+          "confidence": 50.9
+        }
+      ]
+    },
+    "driver": {
+      "id": 7,
+      "email": "driver@example.test"
+    },
+    "route": {
+      "id": 11,
+      "title": "Ruta Lima",
+      "vehicleId": 5
+    },
+    "vehicle": {
+      "id": 5,
+      "plateNumber": "ABC-123"
+    },
+    "order": {
+      "id": 19
+    },
+    "context": {
+      "driver": {
+        "id": 7,
+        "displayName": "driver@example.test",
+        "email": "driver@example.test"
+      },
+      "route": {
+        "id": 11,
+        "title": "Ruta Lima"
+      },
+      "vehicle": {
+        "id": 5,
+        "plateNumber": "ABC-123",
+        "source": "ROUTE"
+      },
+      "order": {
+        "id": 19,
+        "label": "Av. Arequipa 100, Lima"
+      },
+      "degradedSections": []
+    },
+    "incident": {
+      "id": 41,
+      "incidentId": "9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31",
+      "type": "SMARTVISION_EVIDENCE_REVIEW_REQUIRED",
+      "sourceType": "AI_ALERT",
+      "status": "IN_PROGRESS",
+      "severity": "MEDIUM",
+      "reportedAt": "2026-10-05T15:20:00",
+      "resolvedAt": null
+    },
+    "degradedSections": []
+  }
 }

@@ -1,5 +1,16 @@
 import type { DimensionalValidation, ReasonCode } from '../types/index.ts';
 
+/** Nombre corto de cada motivo dimensional. */
+export const reasonLabels: Record<ReasonCode, string> = {
+  VISUAL_INCOMPATIBLE_SCENE: 'Escena visual incompatible',
+  VISUAL_UNDETERMINED: 'Escena no determinable',
+  GEO_MISMATCH: 'Ubicación no coincide',
+  GEO_UNVERIFIABLE: 'Ubicación no verificable',
+  GALLERY_CAPTURE_LOCATION_UNVERIFIED: 'Foto galería sin ubicación verificable',
+  CONTEXT_TEMPORAL_MISMATCH: 'Fecha inconsistente',
+  CONTEXT_PARTIAL_DATA: 'Datos parciales',
+};
+
 /** Qué significa cada motivo para el gestor y qué conviene hacer. */
 export const reasonExplanations: Record<ReasonCode, string> = {
   VISUAL_INCOMPATIBLE_SCENE:

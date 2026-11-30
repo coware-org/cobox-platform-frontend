@@ -44,9 +44,10 @@ test('las respuestas inválidas muestran error en vez de una lista vacía', () =
 
 test('alertas anidadas y detalle directo conducen a la misma evidencia', () => {
   const list = mapAlerts({ alerts: fixtures.alerts });
-  const detail = toAlertDetail(fixtures.alerts[0].alert);
+  const detail = toAlertDetail(fixtures.alertDetail);
   assert.equal(list.alerts[0].alertId, detail.alertId);
   assert.equal(list.alerts[0].evidenceId, detail.evidenceId);
+  assert.equal(detail.analysis?.evidenceId, list.alerts[0].evidenceId);
   assert.equal(list.alerts[0].analysisSummary, 'AI result is ambiguous');
   assert.equal(list.alerts[0].vehiclePlate, 'ABC-123');
   assert.equal(detail.id, null);
@@ -58,9 +59,9 @@ test('campos ausentes no inventan fechas ni resultados de IA', () => {
   assert.equal(view.createdAt, null);
   assert.equal(view.processedAt, null);
   assert.equal(view.summary, null);
-  const alert = toAlertDetail({ alertId: 'alert', clientEvidenceId: evidenceId });
+  const alert = toAlertDetail({ alert: { alertId: 'alert', clientEvidenceId: evidenceId } });
   assert.equal(alert.createdAt, '');
-  assert.equal(alert.aiConfidence, null);
+  assert.equal(alert.analysis, null);
 });
 
 test('el detalle actualizado conserva contexto, OCR y puntajes cero', () => {

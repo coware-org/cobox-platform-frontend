@@ -8,7 +8,7 @@ const analysis = (overrides: Record<string, unknown> = {}) => ({
   clientEvidenceId: 'e1', analysisId: null, evidenceId: 'e1', evidenceUrl: 'https://private/photo', thumbnailUrl: null,
   objectKey: 'drivers/1/secret', evidenceType: 'DELIVERY_PHOTO', status: 'FRAUD_SUSPECTED', provider: 'AWS',
   driverId: 1, driverName: 'Ana', routeId: 7, routeTitle: 'Ruta Lima', vehicleId: 3, vehiclePlate: 'ABC-123',
-  orderId: 9, orderLabel: 'Orden 9', confidence: 40, fraudScore: 0.9, summary: 'x', failureReason: null,
+  orderId: 9, orderLabel: 'Orden 9', confidence: 40, fraudScore: 0.9, fraudRisk: 'HIGH', summary: 'x', failureReason: null,
   detectedLabels: ['Car', ' ', 'Road'], analysisData: null,
   dimensional: {
     visualAssessment: null, visualConfidence: null, geographicAssessment: 'MISMATCH', contextAssessment: null,
@@ -31,6 +31,19 @@ test('la peticion solo lleva datos de analisis, sin claves, urls ni OCR', () => 
   assert.ok(!serialized.includes('secret'));
   assert.ok(!serialized.includes('https://private'));
   assert.ok(!serialized.includes('RUC 20123'));
+});
+
+test('cada fila envia fraudRisk, la categoria con la que report-service calcula fraudRate', () => {
+  const [high, notEvaluated, legacy] = toInsightsRequest([
+    analysis(),
+    analysis({ createdAt: '2026-10-31T10:00:00Z', fraudRisk: 'NOT_EVALUATED', fraudScore: 0 }),
+    analysis({ createdAt: '2026-10-30T10:00:00Z', fraudRisk: null, fraudScore: 0.2 }),
+  ] as never).analyses;
+  assert.equal(high.fraudRisk, 'HIGH');
+  assert.equal(notEvaluated.fraudRisk, 'NOT_EVALUATED');
+  assert.equal(legacy.fraudRisk, null, 'sin categoria el riesgo es desconocido, no se deduce de fraudScore');
+  // fraudScore era una constante por regla; report-service lo ignora y la web deja de enviarlo.
+  assert.ok(!('fraudScore' in high));
 });
 
 test('la peticion respeta el tope de filas del backend', () => {

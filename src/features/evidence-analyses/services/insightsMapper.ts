@@ -57,7 +57,8 @@ export function toInsightsRequest(analyses: EvidenceAnalysis[], filters: Evidenc
       routeTitle: cut(analysis.routeTitle, 200),
       vehiclePlate: cut(analysis.vehiclePlate, 40),
       confidence: finite(analysis.confidence),
-      fraudScore: finite(analysis.fraudScore),
+      // report-service calcula fraudRate solo con fraudRisk y excluye NOT_EVALUATED (R3.4).
+      fraudRisk: cut(analysis.fraudRisk ?? null, 20),
       verdict: cut(analysis.dimensional?.verdict ?? null, 40),
       recommendation: cut(analysis.dimensional?.recommendation ?? null, 40),
       reasonCodes: reasonCodes.map((code) => cut(code, 80)).filter((code): code is string => Boolean(code)).slice(0, 20),

@@ -1,31 +1,15 @@
-import type { Alert, AlertDetail, AlertStatus } from '../types';
-
-function isMissing(value: unknown): boolean {
-  return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
-}
+import type { AlertStatus, CreateIncidentFromAlertResult } from '../types';
 
 /**
- * Fusiona la fila del listado (BFF, con conductor/vehiculo/ruta/orden) con el
- * detalle de ai-validation (sin contexto operativo). Los campos definidos del
- * detalle son mas frescos (estado, fechas, notas) y ganan; lo que el detalle no
- * trae se conserva de la fila.
+ * Quien resolvio la alerta (R8.1): el subject del JWT del gestor o `incident:<id>` cuando la cerro
+ * su incidente al resolverse (R7.2). null si no consta.
  */
-export function mergeAlertDetail(row: Alert | null | undefined, detail: AlertDetail): AlertDetail;
-export function mergeAlertDetail(
-  row: Alert | null | undefined,
-  detail: AlertDetail | null | undefined,
-): Alert | AlertDetail | null;
-export function mergeAlertDetail(
-  row: Alert | null | undefined,
-  detail: AlertDetail | null | undefined,
-): Alert | AlertDetail | null {
-  if (!detail) return row ?? null;
-  if (!row || row.alertId !== detail.alertId) return detail;
-  const merged: Record<string, unknown> = { ...detail };
-  for (const [key, value] of Object.entries(row)) {
-    if (isMissing(merged[key]) && !isMissing(value)) merged[key] = value;
+export function resolvedByLabel(resolvedBy: string | null | undefined): string | null {
+  if (!resolvedBy || !resolvedBy.trim()) return null;
+  if (resolvedBy.startsWith('incident:')) {
+    return `Cerrada por el incidente ${resolvedBy.slice('incident:'.length).slice(0, 8)}`;
   }
-  return merged as AlertDetail;
+  return `Por ${resolvedBy}`;
 }
 
 export type CreateIncidentAction = {
@@ -35,7 +19,7 @@ export type CreateIncidentAction = {
 };
 
 /**
- * ai-validation rechaza (400) crear un incidente desde una alerta resuelta;
+ * ai-validation rechaza (409 ALERT_INVALID_TRANSITION) crear un incidente desde una alerta resuelta;
  * navegar a un incidente ya vinculado sigue permitido.
  */
 export function createIncidentAction(
@@ -51,4 +35,52 @@ export function createIncidentAction(
     };
   }
   return { label: 'Crear incidente', disabled: false, reason: null };
+}
+
+/** Misma regla que `ResolveAlertResource` y `ReopenAlertResource` en ai-validation (R8.5). */
+export const ALERT_NOTE_MIN = 5;
+export const ALERT_NOTE_MAX = 2000;
+
+export type AlertNoteValidation = { ok: true; notes: string } | { ok: false; error: string };
+
+export function validateAlertNote(notes: string): AlertNoteValidation {
+  const trimmed = notes.trim();
+  if (!trimmed) return { ok: false, error: 'La nota es obligatoria.' };
+  if (trimmed.length < ALERT_NOTE_MIN) {
+    return { ok: false, error: `La nota debe tener al menos ${ALERT_NOTE_MIN} caracteres.` };
+  }
+  if (trimmed.length > ALERT_NOTE_MAX) {
+    return { ok: false, error: `La nota no puede exceder ${ALERT_NOTE_MAX} caracteres.` };
+  }
+  return { ok: true, notes: trimmed };
+}
+
+/** Acciones que el estado de la alerta admite: RESOLVED solo puede reabrirse (R8.2). */
+export function alertActions(status: AlertStatus | null | undefined) {
+  return {
+    canAcknowledge: status === 'OPEN',
+    canResolve: status === 'OPEN' || status === 'ACKNOWLEDGED',
+    canReopen: status === 'RESOLVED',
+  };
+}
+
+/** Lee `IncidentFromAlertResource` (`alertId`, `clientEvidenceId`, `incidentId`, `created`, `reason`). */
+export function toCreateIncidentResult(resource: Record<string, unknown>): CreateIncidentFromAlertResult {
+  const incidentId = resource.incidentId;
+  const reason = resource.reason;
+  return {
+    incidentId: typeof incidentId === 'string' && incidentId.trim() ? incidentId : null,
+    created: resource.created === true,
+    reason: typeof reason === 'string' && reason.trim() ? reason : null,
+  };
+}
+
+/** Aviso y destino tras crear (o vincular) el incidente de una alerta. */
+export function createIncidentOutcome(result: CreateIncidentFromAlertResult): { title: string; incidentId: string | null } {
+  const title = result.reason === 'DRIVER_REPORT_EXISTS'
+    ? 'Vinculada al reporte que ya hizo el conductor'
+    : result.created
+      ? 'Incidente creado desde la alerta'
+      : 'La alerta ya tenía un incidente vinculado';
+  return { title, incidentId: result.incidentId };
 }

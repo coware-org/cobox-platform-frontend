@@ -25,12 +25,12 @@ export function useIncidents() {
 }
 
 /**
- * Hook para obtener una incidencia por su ID (incidentId del backend)
+ * Detalle de una incidencia (BFF): el incidente con su contexto operativo.
  */
-export function useIncidentById(incidentId: string | undefined) {
+export function useIncidentDetail(incidentId: string | null | undefined) {
   return useQuery({
     queryKey: incidentsKeys.detail(incidentId ?? 'none'),
-    queryFn: () => incidentsService.getIncidentById(incidentId as string),
+    queryFn: () => incidentsService.getIncidentDetail(incidentId as string),
     enabled: Boolean(incidentId),
   });
 }
@@ -83,10 +83,6 @@ export function useUpdateIncidentStatus() {
           incident.incidentId === updated.incidentId ? updated : incident,
         ),
       );
-      queryClient.setQueryData(
-        incidentsKeys.detail(updated.incidentId),
-        updated,
-      );
       if (updated.sourceAlertId) {
         queryClient.setQueryData(
           incidentsKeys.bySourceAlert(updated.sourceAlertId),
@@ -94,6 +90,9 @@ export function useUpdateIncidentStatus() {
         );
       }
       await queryClient.invalidateQueries({ queryKey: incidentsKeys.all });
+      // El detalle de alerta del BFF muestra el estado actual del incidente vinculado (R7.3).
+      // Clave literal: importar alertsKeys crearia un ciclo entre features.
+      await queryClient.invalidateQueries({ queryKey: ['alerts'] });
     },
   });
 }
@@ -117,10 +116,6 @@ export function useAssignResponsible() {
         (current ?? []).map((incident) =>
           incident.incidentId === updated.incidentId ? updated : incident,
         ),
-      );
-      queryClient.setQueryData(
-        incidentsKeys.detail(updated.incidentId),
-        updated,
       );
       await queryClient.invalidateQueries({ queryKey: incidentsKeys.all });
     },

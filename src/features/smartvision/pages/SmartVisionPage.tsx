@@ -113,7 +113,7 @@ export function SmartVisionPage() {
         cell: (info) => {
           const row = info.row.original;
           const label = row.type
-            ? alertTypeLabel(row.type, row.message)
+            ? alertTypeLabel(row.type, row.message, row.messageCode)
             : (row.analysisSummary ?? '-');
           return (
             <span
@@ -427,7 +427,7 @@ export function SmartVisionPage() {
                           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-gray-900">
-                              {alertTypeLabel(alert.type, alert.message)}
+                              {alertTypeLabel(alert.type, alert.message, alert.messageCode)}
                             </span>
                             <span className="block truncate text-xs text-gray-500">
                               {alert.driverName ?? 'Conductor sin asignar'} ·{' '}

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { BrainCircuit, Clock, ExternalLink, User } from 'lucide-react';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, Skeleton } from '@/components/ui';
 import {
   DetailDrawer,
   DetailField,
@@ -10,7 +10,9 @@ import {
   EvidenceAnalysisDetail,
   useEvidenceAnalysisDetail,
 } from '@/features/evidence-analyses';
+import { apiErrorMessage } from '@/utils/apiError';
 import { incidentTypeLabel } from '@/utils/smartvisionLabels';
+import { useIncidentDetail } from '../hooks';
 import { incidentSourceLabel } from '../labels';
 import type { Incident } from '../types';
 import { IncidentSeverityBadge } from './IncidentSeverityBadge';
@@ -42,6 +44,13 @@ export function IncidentDetailPanel({
   onAssignResponsible,
 }: IncidentDetailPanelProps) {
   const navigate = useNavigate();
+
+  // El listado viene de incident-service; el detalle (con contexto) del BFF.
+  const detailQuery = useIncidentDetail(incident.incidentId);
+  const detail = detailQuery.data ?? null;
+  const context = detail?.context ?? null;
+  const degraded = detail?.degradedSections ?? [];
+  const resolvedAt = detail?.incident.resolvedAt ?? incident.resolvedAt ?? null;
 
   const isAiOrigin = incident.sourceType === 'AI_ALERT';
   const evidenceId = isAiOrigin ? incident.sourceClientEvidenceId : null;
@@ -100,6 +109,56 @@ export function IncidentDetailPanel({
         <DetailField label="Descripción">
           {incident.description}
         </DetailField>
+        {resolvedAt ? (
+          <DetailField label="Resuelto">{formatDate(resolvedAt)}</DetailField>
+        ) : null}
+      </DetailSection>
+
+      <DetailSection
+        title="Contexto operativo"
+        description="Mismo contexto que la alerta y el análisis de la evidencia"
+      >
+        {detailQuery.isLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-16" />
+          </div>
+        ) : null}
+        {detailQuery.isError ? (
+          <div className="space-y-3 rounded-lg border border-dashed border-red-200 bg-red-50 p-4">
+            <p className="text-sm text-red-800">
+              {apiErrorMessage(detailQuery.error, 'No se pudo cargar el contexto del incidente.')}
+            </p>
+            <Button variant="secondary" className="h-8" onClick={() => void detailQuery.refetch()}>
+              Reintentar
+            </Button>
+          </div>
+        ) : null}
+        {context ? (
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <DetailField label="Conductor">
+              {context.driverName ?? (context.driverId ? `Conductor #${context.driverId}` : '-')}
+            </DetailField>
+            <DetailField label="Vehiculo">
+              {context.vehiclePlate ?? (context.vehicleId ? `Vehiculo #${context.vehicleId}` : '-')}
+            </DetailField>
+            <DetailField label="Ruta">
+              {context.routeTitle ?? (context.routeId ? `Ruta #${context.routeId}` : '-')}
+            </DetailField>
+            <DetailField label="Orden">
+              {context.orderLabel ?? (context.orderId ? `Orden #${context.orderId}` : '-')}
+            </DetailField>
+          </dl>
+        ) : null}
+        {degraded.length > 0 ? (
+          <ul role="note" className="space-y-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            {degraded.map((section) => (
+              <li key={`${section.section}:${section.reason}`}>
+                No se pudo completar «{section.section}»: {section.reason}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </DetailSection>
 
       {isAiOrigin ? (
@@ -171,7 +230,7 @@ export function IncidentDetailPanel({
             error={analysisQuery.error}
             onRetry={() => void analysisQuery.refetch()}
             emptyMessage="La evidencia de origen no tiene análisis de IA registrado."
-            showContext={false}
+            context="incident"
           />
         </DetailSection>
       ) : null}

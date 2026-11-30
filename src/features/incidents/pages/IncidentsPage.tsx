@@ -45,6 +45,7 @@ import {
 import { apiErrorMessage } from '@/utils/apiError';
 import { incidentTypeLabel } from '@/utils/smartvisionLabels';
 import { incidentSourceLabel, incidentStatusLabels } from '../labels';
+import { incidentToOpen } from '../navigation';
 
 const columnHelper = createColumnHelper<Incident>();
 
@@ -60,6 +61,7 @@ const statusOptions: IncidentStatus[] = [
 export function IncidentsPage() {
   const [searchParams] = useSearchParams();
   const sourceAlertId = searchParams.get('sourceAlertId');
+  const incidentIdParam = searchParams.get('incidentId');
 
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | IncidentSeverity>('all');
@@ -104,26 +106,24 @@ export function IncidentsPage() {
     );
   }, [incidents, selectedIncident]);
 
-  // Navegacion contextual: /incidents?sourceAlertId=... abre el incidente
-  // originado por esa alerta de SmartVision. Se dispara una sola vez por
-  // alerta para que cerrar el detalle no lo vuelva a abrir.
-  const autoOpenedSourceRef = useRef<string | null>(null);
+  // Navegacion contextual: /incidents?incidentId=... abre ese incidente y
+  // /incidents?sourceAlertId=... (enlaces anteriores) el originado por esa
+  // alerta. Se dispara una sola vez por destino para que cerrar el detalle no
+  // lo vuelva a abrir.
+  const autoOpenedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!sourceAlertId || selectedIncident) return;
-    if (autoOpenedSourceRef.current === sourceAlertId) return;
+    if (selectedIncident) return;
+    const target = incidentToOpen(incidents, {
+      incidentId: incidentIdParam,
+      sourceAlertId,
+      sourceIncidentId: sourceAlertId ? sourceIncidentQuery.data?.incidentId ?? null : null,
+    });
+    if (!target || autoOpenedRef.current === target.key) return;
 
-    const source = sourceIncidentQuery.data;
-    if (!source?.incidentId) return;
-
-    const match = incidents.find(
-      (incident) => incident.incidentId === source.incidentId,
-    );
-    if (!match) return;
-
-    autoOpenedSourceRef.current = sourceAlertId;
-    setSelectedIncident(match);
-  }, [sourceAlertId, sourceIncidentQuery.data, incidents, selectedIncident]);
+    autoOpenedRef.current = target.key;
+    setSelectedIncident(target.incident);
+  }, [incidentIdParam, sourceAlertId, sourceIncidentQuery.data, incidents, selectedIncident]);
 
   const severityMetrics = useMemo(() => {
     const active = incidents.filter(

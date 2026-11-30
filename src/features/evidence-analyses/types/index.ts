@@ -12,7 +12,8 @@ export type EvidenceAnalysisViewStatus = EvidenceAnalysisStatus;
 export type VisualAssessmentValue = 'COMPATIBLE' | 'INCOMPATIBLE' | 'UNDETERMINED';
 export type GeographicAssessmentValue = 'MATCH' | 'MISMATCH' | 'UNVERIFIABLE';
 export type ContextAssessmentValue = 'COMPATIBLE' | 'PARTIAL' | 'INCONSISTENT';
-export type DimensionalVerdictValue = 'COMPATIBLE' | 'REVIEW_REQUIRED' | 'INCONSISTENT';
+/** `NOT_APPLICABLE`: foto de entrega, a la que no se aplican los evaluadores de incidente (R9.3). */
+export type DimensionalVerdictValue = 'COMPATIBLE' | 'REVIEW_REQUIRED' | 'INCONSISTENT' | 'NOT_APPLICABLE';
 export type DimensionalRecommendationValue = 'AUTO_APPROVE' | 'MANUAL_REVIEW' | 'REJECT';
 export type CaptureSourceValue = 'CAMERA' | 'GALLERY';
 export type ReasonCode =
@@ -23,6 +24,12 @@ export type ReasonCode =
   | 'GALLERY_CAPTURE_LOCATION_UNVERIFIED'
   | 'CONTEXT_TEMPORAL_MISMATCH'
   | 'CONTEXT_PARTIAL_DATA';
+/** `FraudRisk` (R3): categoria derivada de la regla que decide; no es una probabilidad. */
+export type FraudRiskValue = 'LOW' | 'MEDIUM' | 'HIGH' | 'NOT_EVALUATED';
+
+/** Etiqueta del proveedor de vision con su confianza 0-100; null si el proveedor no la dio. */
+export type DetectedLabel = { name: string; confidence: number | null };
+
 export type ReasonCodesResult = { known: ReasonCode[]; unknown: string[] };
 
 export type DimensionalValidation = {
@@ -104,6 +111,14 @@ export type EvidenceAnalysisDetailView = {
   locationSource?: string | null;
   /** `OcrStatus` (NOT_APPLICABLE, TEXT_DETECTED, NO_TEXT_DETECTED, FAILED), si el backend lo expone. */
   ocrStatus?: string | null;
+  /** Campos de V4 (spec smartvision-domain-alignment). Null o [] en analisis anteriores. */
+  fraudRisk?: string | null;
+  visionServices?: string[];
+  degradationReasons?: string[];
+  failureCode?: string | null;
+  attemptCount?: number | null;
+  captureSource?: string | null;
+  labels?: DetectedLabel[] | null;
   degradedSections?: DegradedSection[];
 };
 

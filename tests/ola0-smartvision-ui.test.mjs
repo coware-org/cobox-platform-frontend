@@ -33,7 +33,7 @@ function render(element, seed = () => {}) {
 
 const degradedAnalysis = {
   clientEvidenceId: evidenceId, driverId: 7, routeId: 11, orderId: 19,
-  evidenceType: 'DELIVERY_PHOTO', status: 'DEGRADED', provider: 'AWS_TEXTRACT_REKOGNITION',
+  evidenceType: 'DELIVERY_PHOTO', status: 'DEGRADED', provider: 'AWS', visionServices: ['REKOGNITION_DETECT_LABELS'],
   confidenceScore: 93.5, fraudScore: 0, visualAssessment: 'COMPATIBLE', visualConfidence: 0.8275,
   validationSummary: 'Telemetry is absent, so validation is degraded', createdAt: '2026-10-05T15:00:00Z',
 };
@@ -41,18 +41,21 @@ const degradedAnalysis = {
 function renderResolvedDrawer() {
   const row = mapAlerts({ alerts: fixtures.alerts }).alerts[0];
   return render(createElement(AlertDetailDrawer, { alertId, fallbackAlert: row, onClose: () => {} }), (client) => {
-    client.setQueryData(['alerts', 'detail', alertId], toAlertDetail({ ...alertResource, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z' }));
-    client.setQueryData(['incidents', 'source', 'ai-alert', alertId], null);
-    client.setQueryData(['evidence-analyses', 'detail', evidenceId], toAiEvidenceAnalysisView(degradedAnalysis));
+    client.setQueryData(['alerts', 'detail', alertId], toAlertDetail({
+      ...fixtures.alertDetail,
+      alert: { ...fixtures.alertDetail.alert, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z', linkedIncidentId: null },
+      incident: null,
+    }));
   });
 }
 
-test('el detalle de alerta conserva conductor, vehiculo, ruta y orden de la fila tras cargar', () => {
+test('el detalle de alerta muestra conductor, vehiculo, ruta y orden del contexto del BFF', () => {
   const html = renderResolvedDrawer();
   assert.match(html, /Resuelta/);
   assert.match(html, /driver@example\.test/);
   assert.match(html, /ABC-123/);
   assert.match(html, /Ruta Lima/);
+  assert.match(html, /Av\. Arequipa 100, Lima/);
   assert.doesNotMatch(html, />EVIDENCE_REVIEW_REQUIRED</, 'el tipo de alerta no se pinta crudo');
 });
 
@@ -63,25 +66,26 @@ test('crear incidente queda deshabilitado con el motivo visible en una alerta re
   assert.match(html, /La alerta ya está resuelta/);
 });
 
-test('las dos confianzas tienen nombre y escala propios y el fraude degradado es no evaluado', () => {
-  const html = render(createElement(EvidenceAnalysisDetail, { evidenceId, analysis: toAiEvidenceAnalysisView(degradedAnalysis) }));
-  assert.match(html, /Señal del proveedor de visión/);
+test('las dos confianzas tienen nombre y escala propios y el fraude no evaluado no es 0%', () => {
+  const html = render(createElement(EvidenceAnalysisDetail, { evidenceId, analysis: toAiEvidenceAnalysisView({ ...degradedAnalysis, fraudRisk: 'NOT_EVALUATED', fraudScore: null }) }));
+  assert.match(html, /Señal del proveedor de visión \(0–100 %\)/);
   assert.match(html, />94%</);
-  assert.match(html, /Confianza visual \(validación dimensional\)/);
+  assert.match(html, /Certeza visual \(validación dimensional, 0–100 %\)/);
   assert.match(html, /83%/);
   assert.match(html, /No evaluado/);
-  assert.match(html, /Contexto insuficiente/);
+  assert.match(html, /No significa que el riesgo sea bajo/);
   assert.doesNotMatch(html, />0%</);
   assert.match(html, /Foto de entrega/);
   assert.doesNotMatch(html, />DELIVERY_PHOTO</);
 });
 
-test('las metricas nulas se muestran no disponibles, nunca 0', () => {
+test('las metricas nulas se muestran no medidas con su motivo, nunca 0', () => {
   const html = render(createElement(EvidenceAnalysisDetail, {
     evidenceId,
     analysis: toAiEvidenceAnalysisView({ clientEvidenceId: evidenceId, status: 'COMPLETED', evidenceType: 'SIGNED_RECEIPT', confidenceScore: null, fraudScore: null }),
   }));
-  assert.match(html, /No disponible/);
+  assert.match(html, /No medido/);
+  assert.match(html, /no devolvió una señal/);
   assert.doesNotMatch(html, />0%</);
   assert.match(html, /Signed Receipt/);
 });

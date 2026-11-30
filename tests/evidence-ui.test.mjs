@@ -34,7 +34,8 @@ test('el análisis permanece visible mientras la foto está cargando', () => {
   assert.match(html, /Cargando foto/);
   assert.match(html, /Entrega validada/);
   assert.match(html, />1%</);
-  assert.match(html, />20%</);
+  // fraudScore ya no se pinta: era una constante por regla, no una probabilidad (R3).
+  assert.doesNotMatch(html, />20%</);
 });
 
 test('un fallo de actualización conserva el último resultado de IA', () => {
@@ -88,7 +89,7 @@ test('el servicio de foto usa JWT solo para pedir la autorización de descarga',
   }
 });
 
-test('la sección dimensional se muestra con sus ejes y omite el chip sin origen', () => {
+test('las tres dimensiones se muestran con su certeza visual y sin origen declarado se dice', () => {
   const html = renderDetail({ analysis: toAiEvidenceAnalysisView({
     clientEvidenceId: evidenceId, status: 'COMPLETED',
     visualAssessment: 'COMPATIBLE', visualConfidence: 0.92,
@@ -96,45 +97,48 @@ test('la sección dimensional se muestra con sus ejes y omite el chip sin origen
     verdict: 'COMPATIBLE', recommendation: 'AUTO_APPROVE',
     reasonCodes: ['CONTEXT_PARTIAL_DATA'], validationSummary: 'Entrega validada',
   }) });
-  assert.match(html, /Validación dimensional/);
+  assert.match(html, /Tres dimensiones/);
   assert.match(html, /92%/);
   assert.match(html, /Visual/);
-  assert.match(html, /Geográfico/);
+  assert.match(html, /Geográfica/);
   assert.match(html, /Contextual/);
   assert.match(html, /Aprobación sugerida/);
-  assert.doesNotMatch(html, /Origen/);
+  assert.match(html, /La app no declaró si la foto se tomó con la cámara/);
 });
 
-test('el chip Origen se muestra cuando hay origen de captura real', () => {
+test('el origen de la captura se muestra cuando la app lo declara', () => {
   const html = renderDetail({ analysis: toAiEvidenceAnalysisView({
     clientEvidenceId: evidenceId, status: 'COMPLETED',
-    visualAssessment: 'COMPATIBLE', captureSource: 'CAMERA',
+    visualAssessment: 'COMPATIBLE', captureSource: 'CAMERA', locationSource: 'EXIF',
     reasonCodes: [],
   }) });
-  assert.match(html, /Origen/);
-  assert.match(html, /Cámara/);
+  assert.match(html, /Origen de la captura/);
+  assert.match(html, /Cámara de la app/);
+  assert.match(html, /Metadatos de la foto/);
 });
 
-test('la sección dimensional se omite sin datos y el resto del detalle queda intacto', () => {
+test('sin evaluacion dimensional las dimensiones son no medidas y el resto del detalle queda intacto', () => {
   const html = renderDetail({ analysis: toAiEvidenceAnalysisView({
     clientEvidenceId: evidenceId, status: 'COMPLETED', validationSummary: 'Entrega validada',
     confidenceScore: 1, fraudScore: 0.2,
   }) });
-  assert.doesNotMatch(html, /Validación dimensional/);
-  assert.match(html, /Estado del analisis/);
+  assert.match(html, /Tres dimensiones/);
+  assert.match(html, /No medido/);
+  assert.match(html, /anterior a la validación dimensional/);
+  assert.match(html, /Completada/);
   assert.match(html, /Entrega validada/);
 });
 
-test('veredicto y acción operativa se separan del estado del análisis', () => {
+test('veredicto y acción recomendada se separan del estado del análisis', () => {
   const html = renderDetail({ analysis: toAiEvidenceAnalysisView({
     clientEvidenceId: evidenceId, status: 'REVIEW_REQUIRED',
     verdict: 'REVIEW_REQUIRED', recommendation: 'MANUAL_REVIEW',
     reasonCodes: ['GEO_UNVERIFIABLE'],
   }) });
-  assert.match(html, /Estado del analisis/);
+  assert.match(html, /Requiere revisión/);
   assert.match(html, /Veredicto/);
   assert.match(html, /Revisión requerida/);
-  assert.match(html, /Acción:/);
+  assert.match(html, /Acción recomendada/);
   assert.match(html, /Inspeccionar evidencia manualmente/);
 });
 
@@ -151,7 +155,7 @@ test('los ejes ausentes se degradan sin romper el renderizado', () => {
     clientEvidenceId: evidenceId, status: 'COMPLETED',
     contextAssessment: 'INCONSISTENT', reasonCodes: [], captureSource: null,
   }) });
-  assert.match(html, /Validación dimensional/);
-  assert.match(html, /—/);
-  assert.match(html, /Contextual/);
+  assert.match(html, /Tres dimensiones/);
+  assert.match(html, /Inconsistente/);
+  assert.match(html, /No medido/);
 });

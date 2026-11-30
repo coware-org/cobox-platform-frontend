@@ -16,7 +16,8 @@ export type InsightAnalysisRow = {
   routeTitle: string | null;
   vehiclePlate: string | null;
   confidence: number | null;
-  fraudScore: number | null;
+  /** `LOW | MEDIUM | HIGH | NOT_EVALUATED`, o null si el analisis no la trae (anterior a V4). */
+  fraudRisk: string | null;
   verdict: string | null;
   recommendation: string | null;
   reasonCodes: string[];

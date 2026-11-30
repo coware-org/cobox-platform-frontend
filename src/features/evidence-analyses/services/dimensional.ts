@@ -13,7 +13,7 @@ import type {
 const VISUAL_VOCAB: readonly VisualAssessmentValue[] = ['COMPATIBLE', 'INCOMPATIBLE', 'UNDETERMINED'];
 const GEO_VOCAB: readonly GeographicAssessmentValue[] = ['MATCH', 'MISMATCH', 'UNVERIFIABLE'];
 const CONTEXT_VOCAB: readonly ContextAssessmentValue[] = ['COMPATIBLE', 'PARTIAL', 'INCONSISTENT'];
-const VERDICT_VOCAB: readonly DimensionalVerdictValue[] = ['COMPATIBLE', 'REVIEW_REQUIRED', 'INCONSISTENT'];
+const VERDICT_VOCAB: readonly DimensionalVerdictValue[] = ['COMPATIBLE', 'REVIEW_REQUIRED', 'INCONSISTENT', 'NOT_APPLICABLE'];
 const RECOMMENDATION_VOCAB: readonly DimensionalRecommendationValue[] = ['AUTO_APPROVE', 'MANUAL_REVIEW', 'REJECT'];
 const REASON_CODE_VOCAB: readonly ReasonCode[] = [
   'VISUAL_INCOMPATIBLE_SCENE',

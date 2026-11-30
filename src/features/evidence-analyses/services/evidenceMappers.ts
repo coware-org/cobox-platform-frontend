@@ -1,10 +1,26 @@
-import { degradedSections, numberField, operationalContext, record, resourceList, textField, uniqueDegradedSections } from '../../../utils/smartvision.ts';
-import type { EvidenceAnalysis, EvidenceAnalysisDetailView, EvidenceAnalysesSummary } from '../types';
+import { degradedSections, numberField, operationalContext, record, resourceList, rowDegradedSections, textField, uniqueDegradedSections } from '../../../utils/smartvision.ts';
+import type { DetectedLabel, EvidenceAnalysis, EvidenceAnalysisDetailView, EvidenceAnalysesSummary } from '../types';
+
+function textList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : [];
+}
+
+/** `labels: [{name, confidence}]` (V4). null si el recurso no las trae, para no confundir con "sin etiquetas". */
+function detectedLabels(value: unknown): DetectedLabel[] | null {
+  if (!Array.isArray(value)) return null;
+  return value
+    .map((item) => record(item))
+    .filter((item) => typeof item.name === 'string' && item.name.trim() !== '')
+    .map((item) => ({ name: item.name as string, confidence: numberField(item, 'confidence') }));
+}
 import { mergeDimensional, toDimensionalValidation } from './dimensional.ts';
 
 export function toAiEvidenceAnalysisView(data: unknown): EvidenceAnalysisDetailView {
   const source = record(data);
-  const labels = source.detectedLabels;
+  const labels = detectedLabels(source.labels);
+  const labelNames = Array.isArray(source.detectedLabels)
+    ? source.detectedLabels.filter((label): label is string => typeof label === 'string')
+    : labels?.map((label) => label.name) ?? null;
   return {
     analysisId: textField(source, 'analysisId'),
     evidenceId: textField(source, 'clientEvidenceId', 'evidenceId'),
@@ -19,10 +35,17 @@ export function toAiEvidenceAnalysisView(data: unknown): EvidenceAnalysisDetailV
     fraudScore: numberField(source, 'fraudScore'),
     summary: textField(source, 'validationSummary'),
     failureReason: textField(source, 'failureReason'),
-    detectedLabels: Array.isArray(labels) ? labels.filter((label): label is string => typeof label === 'string') : null,
+    detectedLabels: labelNames,
+    labels,
     ocrText: textField(source, 'ocrText'),
     locationSource: textField(source, 'locationSource'),
     ocrStatus: textField(source, 'ocrStatus'),
+    fraudRisk: textField(source, 'fraudRisk'),
+    visionServices: textList(source.visionServices),
+    degradationReasons: textList(source.degradationReasons),
+    failureCode: textField(source, 'failureCode'),
+    attemptCount: numberField(source, 'attemptCount'),
+    captureSource: textField(source, 'captureSource'),
     analysisData: source.analysisData == null ? null : record(source.analysisData),
     dimensional: toDimensionalValidation(source),
     createdAt: textField(source, 'createdAt'),
@@ -39,7 +62,7 @@ export function toEvidenceAnalysis(data: unknown): EvidenceAnalysis {
     ...view,
     ...operationalContext(outer, source),
     clientEvidenceId: view.evidenceId,
-    degradedSections: degradedSections(outer),
+    degradedSections: rowDegradedSections(outer),
   };
 }
 
