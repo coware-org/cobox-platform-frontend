@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status` y PR 2 en `feat/ux-state-primitives`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives` y PR 3 en `feat/ux-dialogs-forms`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -45,12 +45,12 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
 - [x] 15. `tests/ux-primitives-ui.test.mjs`: SSR de todo lo anterior en cada estado (R14.4).
 
 ## PR 3 — Diálogos, panel lateral y formularios (`feat(ui)`)
-- [ ] 16. `ui/dialog.tsx` con la misma API más `size`, `description`, `footer`, `role` y `aria-labelledby`, sobre el hook de foco del fix. Los 23 usos siguen compilando sin cambios (R8.1).
-- [ ] 17. `ConfirmDialog`, con nota opcional u obligatoria validada en el campo (R8.3).
-- [ ] 18. `Drawer` (`sm`/`md`/`lg`) en `ui`, con `common/DetailDrawer` reexportando (R8.1, R8.2).
-- [ ] 19. `FormField`, más `Select` e `Input` con nombre accesible obligatorio por tipo. Los usos actuales sin nombre se corrigen en este mismo commit: hoy no compilarían (R8.4, R8.5).
-- [ ] 20. `DetailList`, con `DetailField` reexportando un par válido (R8.6).
-- [ ] 21. Ampliar `tests/ux-primitives-ui.test.mjs` y confirmar que los tests de teclado del fix siguen en verde (R14.5).
+- [x] 16. `ui/dialog.tsx` con la misma API más `size`, `description`, `footer`, `role` y `aria-labelledby`, sobre el hook de foco del fix. Los 23 usos siguen compilando sin cambios (R8.1).
+- [x] 17. `ConfirmDialog`, con nota opcional u obligatoria validada en el campo (R8.3).
+- [x] 18. `Drawer` (`sm`/`md`/`lg`) en `ui`, con `common/DetailDrawer` reexportando (R8.1, R8.2).
+- [x] 19. `FormField`, más `Select` e `Input` con nombre accesible obligatorio por tipo. Los usos actuales sin nombre se corrigen en este mismo commit: hoy no compilarían (R8.4, R8.5).
+- [x] 20. `DetailList`, con `DetailField` reexportando un par válido (R8.6).
+- [x] 21. Ampliar `tests/ux-primitives-ui.test.mjs` y confirmar que los tests de teclado del fix siguen en verde (R14.5).
 
 ## PR 4 — Tabla, URL y primera pantalla: Alertas IA (`feat(smartvision)`)
 - [ ] 22. `DataTable` sobre `@tanstack/react-table`: orden, prioridad por container query, cabecera fija, fila abrible con el teclado, paginación única y conservación de filas en el refetch, con sus tests SSR (R7.1, R7.2, R7.4).

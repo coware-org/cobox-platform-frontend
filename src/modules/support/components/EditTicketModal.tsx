@@ -85,7 +85,7 @@ export function EditTicketModal({ open, ticket, onClose }: EditTicketModalProps)
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <label className="block space-y-1 text-sm font-medium text-slate-700">
           Título
-          <Input {...register('title')} />
+          <Input aria-label="Título" {...register('title')} />
           {errors.title ? <p className="text-xs font-medium text-[#EF4444]">{errors.title.message}</p> : null}
         </label>
 
@@ -104,7 +104,7 @@ export function EditTicketModal({ open, ticket, onClose }: EditTicketModalProps)
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             Categoría
-            <Select {...register('category')}>
+            <Select aria-label="Categoría" {...register('category')}>
               {categoryOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
@@ -112,7 +112,7 @@ export function EditTicketModal({ open, ticket, onClose }: EditTicketModalProps)
           </label>
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             Prioridad
-            <Select {...register('priority')}>
+            <Select aria-label="Prioridad" {...register('priority')}>
               {priorityOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
@@ -120,7 +120,7 @@ export function EditTicketModal({ open, ticket, onClose }: EditTicketModalProps)
           </label>
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             Estado
-            <Select {...register('status')}>
+            <Select aria-label="Estado" {...register('status')}>
               {statusOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
@@ -128,7 +128,7 @@ export function EditTicketModal({ open, ticket, onClose }: EditTicketModalProps)
           </label>
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             Administrador asignado
-            <Select {...register('assignedTo')} defaultValue="">
+            <Select aria-label="Administrador asignado" {...register('assignedTo')} defaultValue="">
               <option value="">Sin asignar</option>
               {users.map((user) => (
                 <option key={user.id} value={user.id}>{user.name}</option>

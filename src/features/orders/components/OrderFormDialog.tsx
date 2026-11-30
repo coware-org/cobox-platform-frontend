@@ -96,7 +96,7 @@ export function OrderFormDialog({
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-medium text-slate-700">Peso (Kg)</label>
-            <Input
+            <Input aria-label="Peso (Kg)"
               type="number"
               step="0.01"
               value={weight}
@@ -110,7 +110,7 @@ export function OrderFormDialog({
 
         <div>
           <label className="block text-sm font-medium text-slate-700">Dirección</label>
-          <Input
+          <Input aria-label="Dirección"
             value={addressLine}
             onChange={(e) => setAddressLine(e.target.value)}
             placeholder="Ej. Av. Primavera 120"
@@ -122,7 +122,7 @@ export function OrderFormDialog({
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="block text-sm font-medium text-slate-700">Ciudad</label>
-            <Input
+            <Input aria-label="Ciudad"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Ej. Lima"
@@ -132,7 +132,7 @@ export function OrderFormDialog({
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700">País</label>
-            <Input
+            <Input aria-label="País"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               placeholder="Ej. Perú"
@@ -142,7 +142,7 @@ export function OrderFormDialog({
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700">Código Postal</label>
-            <Input
+            <Input aria-label="Código Postal"
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
               placeholder="Ej. 15001"
@@ -155,7 +155,7 @@ export function OrderFormDialog({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-slate-700">Latitud de Referencia</label>
-            <Input
+            <Input aria-label="Latitud de Referencia"
               type="number"
               step="any"
               value={lat}
@@ -167,7 +167,7 @@ export function OrderFormDialog({
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700">Longitud de Referencia</label>
-            <Input
+            <Input aria-label="Longitud de Referencia"
               type="number"
               step="any"
               value={lng}
@@ -181,7 +181,7 @@ export function OrderFormDialog({
 
         <div>
           <label className="block text-sm font-medium text-slate-700">Notas / Descripción</label>
-          <Input
+          <Input aria-label="Notas / Descripción"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Instrucciones especiales de entrega..."

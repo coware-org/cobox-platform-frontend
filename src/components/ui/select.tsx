@@ -1,14 +1,11 @@
 import type { SelectHTMLAttributes } from 'react';
 import { cn } from '@/utils';
+import type { AccessibleName } from './form-field';
+import { CONTROL } from './tone';
 
-export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      className={cn(
-        'h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#DFF6F1]',
-        className,
-      )}
-      {...props}
-    />
-  );
+/** Un `Select` sin nombre accesible no compila (ux-foundations R8.5, axe `select-name`): `aria-label`, `aria-labelledby` o el `id` de su `<label>` o de `FormField`. */
+export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & AccessibleName;
+
+export function Select({ className, ...props }: SelectProps) {
+  return <select className={cn(CONTROL, className)} {...props} />;
 }

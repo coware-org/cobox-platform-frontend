@@ -77,7 +77,7 @@ export function CompleteOrderDialog({
 
         <div>
           <label className="block text-sm font-medium text-slate-700">Nombre de quien recibe</label>
-          <Input
+          <Input aria-label="Nombre de quien recibe"
             value={receiverName}
             onChange={(e) => setReceiverName(e.target.value)}
             placeholder="Ej. Juan Carlos Pérez"
@@ -87,7 +87,7 @@ export function CompleteOrderDialog({
 
         <div>
           <label className="block text-sm font-medium text-slate-700">Evidencia (Foto URL) *</label>
-          <Input
+          <Input aria-label="Evidencia (Foto URL)"
             value={photoUrl}
             onChange={(e) => setPhotoUrl(e.target.value)}
             placeholder="https://..."
@@ -97,7 +97,7 @@ export function CompleteOrderDialog({
 
         <div>
           <label className="block text-sm font-medium text-slate-700">Datos de Firma</label>
-          <Input
+          <Input aria-label="Datos de Firma"
             value={signatureData}
             onChange={(e) => setSignatureData(e.target.value)}
             placeholder="Opcional"

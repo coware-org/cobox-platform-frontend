@@ -35,7 +35,7 @@ export function UpdateVehicleStatusDialog({
             Vehiculo: {vehicle.plateNumber} · Estado actual: {getVehicleStatusLabel(vehicle.status)}
           </p>
         ) : null}
-        <Select
+        <Select aria-label="Nuevo estado"
           value={selectedStatus}
           onChange={(event) => onSelectedStatusChange(event.target.value as UpdateVehicleStatusPayload['vehicleStatus'] | '')}
           className="w-full"

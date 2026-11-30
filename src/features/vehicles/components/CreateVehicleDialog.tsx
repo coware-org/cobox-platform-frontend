@@ -44,7 +44,7 @@ export function CreateVehicleDialog({ open, isSubmitting, onClose, onSubmit }: C
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-medium text-slate-700">
           Placa
-          <Input
+          <Input aria-label="Placa"
             value={form.plateNumber}
             maxLength={50}
             onChange={(event) => setForm((current) => ({ ...current, plateNumber: event.target.value }))}
@@ -52,7 +52,7 @@ export function CreateVehicleDialog({ open, isSubmitting, onClose, onSubmit }: C
         </label>
         <label className="space-y-1 text-sm font-medium text-slate-700">
           Capacidad kg
-          <Input
+          <Input aria-label="Capacidad kg"
             type="number"
             min={0}
             value={form.capacityKg}

@@ -43,7 +43,7 @@ export function GenerateReportDialog({ open, templates, onClose, onRequested }: 
       <div className="space-y-4">
         <label className="block space-y-1 text-sm">
           <span className="font-medium text-slate-700">Plantilla</span>
-          <Select
+          <Select aria-label="Plantilla"
             value={template?.code ?? ''}
             onChange={(event) => { setTemplateCode(event.target.value as ReportTemplateCode); setPeriodStart(''); }}
           >
@@ -52,7 +52,7 @@ export function GenerateReportDialog({ open, templates, onClose, onRequested }: 
         </label>
         <label className="block space-y-1 text-sm">
           <span className="font-medium text-slate-700">Periodo (solo periodos cerrados)</span>
-          <Select value={selectedStart} onChange={(event) => setPeriodStart(event.target.value)}>
+          <Select aria-label="Periodo (solo periodos cerrados)" value={selectedStart} onChange={(event) => setPeriodStart(event.target.value)}>
             {periods.map((period) => (
               <option key={period.start} value={period.start}>{formatPeriod(period.start, period.end)}</option>
             ))}

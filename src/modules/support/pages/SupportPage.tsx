@@ -107,9 +107,9 @@ export function SupportPage() {
             <SearchBar value={search} onChange={setSearch} />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex md:items-center">
-            <FilterDropdown value={status} onChange={setStatus} options={filterStatusOptions} className="md:w-40" />
-            <FilterDropdown value={priority} onChange={setPriority} options={filterPriorityOptions} className="md:w-40" />
-            <FilterDropdown value={category} onChange={setCategory} options={filterCategoryOptions} className="md:w-48" />
+            <FilterDropdown label="Estado" value={status} onChange={setStatus} options={filterStatusOptions} className="md:w-40" />
+            <FilterDropdown label="Prioridad" value={priority} onChange={setPriority} options={filterPriorityOptions} className="md:w-40" />
+            <FilterDropdown label="Categoría" value={category} onChange={setCategory} options={filterCategoryOptions} className="md:w-48" />
           </div>
           <div className="md:ml-4 md:w-44">
             <p className="text-right text-sm text-[#64748B]">

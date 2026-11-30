@@ -1,14 +1,11 @@
 import type { InputHTMLAttributes } from 'react';
 import { cn } from '@/utils';
+import type { AccessibleName } from './form-field';
+import { CONTROL } from './tone';
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className={cn(
-        'h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#DFF6F1]',
-        className,
-      )}
-      {...props}
-    />
-  );
+/** Un `Input` sin nombre accesible no compila (ux-foundations R8.5): `aria-label`, `aria-labelledby` o el `id` de su `<label>` o de `FormField`. */
+export type InputProps = InputHTMLAttributes<HTMLInputElement> & AccessibleName;
+
+export function Input({ className, ...props }: InputProps) {
+  return <input className={cn(CONTROL, 'w-full', className)} {...props} />;
 }

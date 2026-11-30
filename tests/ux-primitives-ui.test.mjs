@@ -26,6 +26,14 @@ const { measuredFrom } = await vite.ssrLoadModule('/src/lib/queryView.ts');
 const { MIGRATED_FILES } = await import('../scripts/check-copy.mjs');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
+const { Dialog } = await vite.ssrLoadModule('/src/components/ui/dialog.tsx');
+const { Drawer, DrawerSection } = await vite.ssrLoadModule('/src/components/ui/drawer.tsx');
+const { FormField } = await vite.ssrLoadModule('/src/components/ui/form-field.tsx');
+const { Input } = await vite.ssrLoadModule('/src/components/ui/input.tsx');
+const { Select } = await vite.ssrLoadModule('/src/components/ui/select.tsx');
+const { ConfirmDialog } = await vite.ssrLoadModule('/src/components/ui/confirm-dialog.tsx');
+const { validateConfirmNote } = await vite.ssrLoadModule('/src/components/ui/confirm-note.ts');
+const { DetailList, DetailField } = await vite.ssrLoadModule('/src/components/ui/detail-list.tsx');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
 const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
@@ -43,6 +51,16 @@ const PRIMITIVE_FILES = [
   'src/components/ui/data-boundary.tsx',
   'src/components/ui/toast.tsx',
   'src/components/ui/api-error-state.tsx',
+  // PR 3: diálogos, panel lateral y formularios.
+  'src/components/ui/dialog.tsx',
+  'src/components/ui/drawer.tsx',
+  'src/components/ui/form-field.tsx',
+  'src/components/ui/input.tsx',
+  'src/components/ui/select.tsx',
+  'src/components/ui/confirm-dialog.tsx',
+  'src/components/ui/confirm-note.ts',
+  'src/components/ui/detail-list.tsx',
+  'src/components/common/DetailDrawer.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -493,6 +511,311 @@ test('con datos: los data-kpi coinciden con el fixture', () => {
   assert.match(html, /<li>Choque<\/li><li>Robo<\/li>/);
 });
 
-test('las primitivas del PR 2 están en la lista de archivos migrados de check-copy', () => {
+test('las primitivas están en la lista de archivos migrados de check-copy', () => {
   for (const file of PRIMITIVE_FILES) assert.ok(MIGRATED_FILES.includes(file), file);
+});
+
+// PR 3 — Diálogos, panel lateral y formularios (R8).
+
+/** El elemento con `aria-labelledby` apunta a un id que existe y que contiene `text`. */
+function assertLabelledBy(html, text) {
+  const id = html.match(/aria-labelledby="([^"]+)"/)?.[1];
+  assert.ok(id, 'sin aria-labelledby');
+  const labelled = html.match(new RegExp(`id="${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>([^<]*)<`));
+  assert.ok(labelled, `aria-labelledby="${id}" no apunta a ningún elemento`);
+  assert.equal(labelled[1], text);
+}
+
+const dialog = (props, ...children) => render(Dialog, { open: true, title: 'Resolver alerta', onClose: () => {}, ...props }, ...children);
+
+test('Dialog cerrado no pinta nada', () => {
+  assert.equal(dialog({ open: false }, 'contenido'), '');
+});
+
+test('Dialog: role, aria-modal y aria-labelledby a su h2; Cerrar con un solo texto (R8.1)', () => {
+  const html = dialog({}, 'contenido');
+  assert.match(html, /^<div class="fixed inset-0[^"]*bg-text\/40/);
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /aria-modal="true"/);
+  assert.match(html, /tabindex="-1"/, 'el panel recibe el foco al abrirse');
+  assertLabelledBy(html, 'Resolver alerta');
+  assert.match(html, /<h2[^>]*>Resolver alerta<\/h2>/);
+  assert.doesNotMatch(html, /aria-label="Resolver alerta"|aria-describedby/);
+  assert.match(html, /<button type="button"[^>]*aria-label="Cerrar"/);
+  assert.doesNotMatch(html, /Cerrar modal/);
+  assert.match(html, /contenido/);
+  assert.match(html, /max-w-3xl/, 'lg por defecto, el más parecido a los 42 rem de antes');
+});
+
+test('Dialog: descripción enlazada, tamaños, pie fijo y alertdialog', () => {
+  const html = dialog({
+    description: 'La alerta pasa a resuelta.',
+    size: 'sm',
+    role: 'alertdialog',
+    footer: createElement('button', { type: 'button' }, 'Resolver'),
+  }, 'cuerpo');
+  assert.match(html, /role="alertdialog"/);
+  const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
+  assert.ok(describedBy);
+  assert.ok(html.includes(`id="${describedBy}" class="mt-1 text-sm text-text-muted">La alerta pasa a resuelta.<`));
+  assert.match(html, /max-w-md/);
+  assert.match(html, /overflow-y-auto p-6">cuerpo<\/div><div class="[^"]*border-t border-border[^"]*"><button type="button">Resolver<\/button><\/div>/);
+  assert.match(dialog({ size: 'md' }), /max-w-xl/);
+});
+
+const drawer = (props, ...children) => render(Drawer, { open: true, title: 'ABC-123', onClose: () => {}, ...props }, ...children);
+
+test('Drawer cerrado no pinta nada', () => {
+  assert.equal(drawer({ open: false }, 'contenido'), '');
+});
+
+test('Drawer: el panel es el diálogo, con aria-modal y aria-labelledby al nombre del objeto (R8.1, R8.2)', () => {
+  const html = drawer({ subtitle: 'Operativo · hace 3 min' }, 'contenido');
+  assert.match(html, /^<div class="fixed inset-0 z-40[^"]*bg-text\/30/);
+  assert.match(html, /<div class="flex-1" aria-hidden="true"><\/div>/, 'el velo no es un control');
+  assert.match(html, /<div tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="[^"]+" class="[^"]*md:w-\[32rem\]/);
+  assertLabelledBy(html, 'ABC-123');
+  assert.match(html, /Operativo · hace 3 min/);
+  assert.equal(count(html, 'aria-label="Cerrar"'), 1);
+  assert.doesNotMatch(html, /Cerrar panel|Cerrar detalle/);
+  assert.match(html, /overflow-y-auto p-5">contenido<\/div><\/div><\/div>$/, 'sin pie si no hay acciones');
+});
+
+test('Drawer: anchos sm, md y lg y pie fijo', () => {
+  assert.match(drawer({ width: 'sm' }), /md:w-\[24rem\]/);
+  assert.match(drawer({ width: 'lg' }), /md:w-\[48rem\]/);
+  const html = drawer({ footer: createElement('button', { type: 'button' }, 'Resolver') }, 'contenido');
+  assert.match(html, /<div class="border-t border-border bg-surface p-5"><button type="button">Resolver<\/button><\/div>/);
+});
+
+test('common/DetailDrawer reexporta el Drawer: abierto por defecto y con el ancho antiguo como clase', () => {
+  const html = render(common.DetailDrawer, { title: 'Detalle de evidencia', onClose: () => {}, width: 'md:w-[36rem]' }, 'contenido');
+  assert.match(html, /role="dialog" aria-modal="true"/);
+  assertLabelledBy(html, 'Detalle de evidencia');
+  assert.match(html, /md:w-\[36rem\]/);
+  assert.doesNotMatch(html, /md:w-\[32rem\]/);
+  assert.match(render(common.DetailDrawer, { title: 'Ruta 7', onClose: () => {}, width: 'lg' }, 'x'), /md:w-\[48rem\]/);
+  assert.equal(render(common.DetailDrawer, { title: 'Ruta 7', onClose: () => {}, open: false }, 'x'), '');
+  assert.equal(common.DetailSection, DrawerSection);
+});
+
+test('DrawerSection: título de sección con tokens, descripción y acciones', () => {
+  const html = render(DrawerSection, { title: 'Contexto', description: 'Ruta y conductor', actions: createElement('a', { href: '#x' }, 'Ver') }, 'cuerpo');
+  assert.match(html, /^<section/);
+  assert.match(html, /<h3 class="[^"]*text-brand">Contexto<\/h3>/);
+  assert.match(html, /Ruta y conductor/);
+  assert.match(html, /<a href="#x">Ver<\/a>/);
+});
+
+const field = (props, control = Input) => render(FormField, {
+  label: 'Placa',
+  ...props,
+  children: (ids) => createElement(control, { ...ids, defaultValue: '' }),
+});
+const attr = (html, tag, name) => html.match(new RegExp(`<${tag}[^>]*\\s${name}="([^"]*)"`))?.[1];
+
+test('FormField: la etiqueta nombra al control con htmlFor (R8.4)', () => {
+  const html = field({});
+  const id = attr(html, 'input', 'id');
+  assert.ok(id);
+  assert.equal(attr(html, 'label', 'for'), id);
+  assert.match(html, /<label[^>]*>Placa<\/label>/);
+  assert.doesNotMatch(html, /aria-describedby|aria-invalid|aria-required/);
+});
+
+test('FormField: ayuda y error enlazados con aria-describedby; el error va debajo del control (U34)', () => {
+  const html = field({ help: 'Como figura en la tarjeta.', error: 'La placa ya existe.', required: true }, Select);
+  const id = attr(html, 'select', 'id');
+  assert.equal(attr(html, 'label', 'for'), id);
+  assert.match(html, /<select[^>]*aria-invalid="true"/);
+  assert.match(html, /<select[^>]*aria-required="true"/);
+  assert.match(html, /<span class="text-status-critical-fg" aria-hidden="true"> \*<\/span>/);
+  const describedBy = attr(html, 'select', 'aria-describedby').split(' ');
+  assert.equal(describedBy.length, 2);
+  const [help, error] = describedBy.map((ref) => html.indexOf(`id="${ref}"`));
+  assert.ok(html.indexOf('<select') < help && help < error, 'etiqueta, control, ayuda y error, en ese orden');
+  assert.match(html.slice(help), /^id="[^"]+" class="text-xs text-text-muted">Como figura en la tarjeta\.</);
+  assert.match(html.slice(error), /^id="[^"]+" class="[^"]*text-status-critical-fg"><svg[^>]*aria-hidden="true"[\s\S]*?<span>La placa ya existe\.<\/span>/);
+});
+
+test('Input y Select: controles con tokens, borde de control y estado inválido', () => {
+  const input = render(Input, { 'aria-label': 'Buscar alertas', placeholder: 'Buscar…' });
+  assert.match(input, /^<input class="[^"]*border-border-control[^"]*w-full" aria-label="Buscar alertas" placeholder="Buscar…"\/>$/);
+  assert.match(input, /aria-\[invalid=true\]:border-status-critical-fill/);
+  const select = render(Select, { 'aria-label': 'Filtrar por estado', className: 'w-48' }, createElement('option', { value: 'all' }, 'Todos'));
+  assert.match(select, /^<select class="[^"]*focus:ring-brand-subtle[^"]*w-48" aria-label="Filtrar por estado"><option value="all">Todos<\/option><\/select>$/);
+});
+
+test('Input y Select exigen nombre accesible por tipo (R8.5): lo comprueba tsc', () => {
+  const source = readFileSync(new URL('../src/components/ui/accessible-name.type-test.tsx', import.meta.url), 'utf8');
+  assert.equal(count(source, '@ts-expect-error -- sin nombre'), 2);
+  for (const file of ['input.tsx', 'select.tsx']) {
+    const control = readFileSync(new URL(`../src/components/ui/${file}`, import.meta.url), 'utf8');
+    assert.match(control, /HTMLAttributes<HTML\w+Element> & AccessibleName/, file);
+  }
+});
+
+const confirm = (props) => render(ConfirmDialog, {
+  open: true, onClose: () => {}, onConfirm: () => {},
+  title: 'Resolver alerta', body: 'La alerta pasa a resuelta.', confirmLabel: 'Resolver', ...props,
+});
+
+test('ConfirmDialog cerrado no pinta nada', () => {
+  assert.equal(confirm({ open: false }), '');
+});
+
+test('ConfirmDialog sin nota: diálogo pequeño, qué pasará, Cancelar y la acción que envía el formulario (R8.3)', () => {
+  const html = confirm({});
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /max-w-md/);
+  assertLabelledBy(html, 'Resolver alerta');
+  assert.match(html, /La alerta pasa a resuelta\./);
+  assert.doesNotMatch(html, /<textarea/);
+  const formId = attr(html, 'form', 'id');
+  assert.match(html, /<form id="[^"]+" novalidate=""/i);
+  assert.match(html, new RegExp(`<button type="submit" form="${formId.replace(/[^\w-]/g, '\\$&')}" class="[^"]*bg-brand[^"]*">Resolver</button>`));
+  assert.match(html, /<button type="button"[^>]*>Cancelar<\/button>/);
+  assert.ok(html.indexOf('>Cancelar<') < html.indexOf('>Resolver<'), 'la acción va a la derecha');
+});
+
+test('ConfirmDialog danger con nota obligatoria: alertdialog, rojo y nota enlazada a su etiqueta', () => {
+  const html = confirm({
+    title: 'Reabrir alerta', confirmLabel: 'Reabrir', tone: 'danger',
+    note: { label: 'Motivo de la reapertura', required: true, minLength: 5, maxLength: 2000, help: 'Queda en el historial.' },
+  });
+  assert.match(html, /role="alertdialog"/);
+  assert.match(html, /bg-status-critical-fill/);
+  const id = attr(html, 'textarea', 'id');
+  assert.equal(attr(html, 'label', 'for'), id);
+  assert.match(html, /<label[^>]*>Motivo de la reapertura<span[^>]*aria-hidden="true"> \*<\/span><\/label>/);
+  assert.match(html, /<textarea[^>]*aria-required="true"[^>]*maxLength="2000"|<textarea[^>]*maxLength="2000"[^>]*aria-required="true"/);
+  assert.match(html, /Queda en el historial\. · 0\/2000/);
+  assert.doesNotMatch(html, /aria-invalid/, 'sin error hasta que se intenta confirmar');
+});
+
+test('ConfirmDialog pendiente: botones desactivados y la acción ocupada', () => {
+  const html = confirm({ pending: true });
+  assert.equal(count(html, 'disabled=""'), 2);
+  assert.match(html, /aria-busy="true"[^>]*>Resolver</);
+});
+
+test('validateConfirmNote: obligatoria, opcional, mínimo, máximo y espacios', () => {
+  const required = { label: 'Motivo', required: true, minLength: 5, maxLength: 10 };
+  assert.deepEqual(validateConfirmNote('', required), { ok: false, error: 'Escribe una nota para continuar.' });
+  assert.deepEqual(validateConfirmNote('   ', required), { ok: false, error: 'Escribe una nota para continuar.' });
+  assert.deepEqual(validateConfirmNote(' abc ', required), { ok: false, error: 'La nota debe tener al menos 5 caracteres.' });
+  assert.deepEqual(validateConfirmNote('12345678901', required), { ok: false, error: 'La nota no puede tener más de 10 caracteres.' });
+  assert.deepEqual(validateConfirmNote('  Foto nueva ', { ...required, maxLength: undefined }), { ok: true, note: 'Foto nueva' });
+  const optional = { label: 'Nota', required: false, minLength: 5 };
+  assert.deepEqual(validateConfirmNote('  ', optional), { ok: true, note: undefined });
+  assert.deepEqual(validateConfirmNote('ok', optional), { ok: false, error: 'La nota debe tener al menos 5 caracteres.' });
+});
+
+/** Un `<dl>` válido: solo `<div>` como hijos, y en cada uno un `<dt>` seguido de un `<dd>`. */
+function assertValidDefinitionList(html) {
+  const lists = html.match(/<dl[^>]*>[\s\S]*?<\/dl>/g) ?? [];
+  assert.ok(lists.length > 0, 'sin <dl>');
+  for (const list of lists) {
+    const inner = list.replace(/^<dl[^>]*>|<\/dl>$/g, '');
+    const pairs = inner.replace(/<div[^>]*><dt[^>]*>[\s\S]*?<\/dt><dd[^>]*>[\s\S]*?<\/dd><\/div>/g, '');
+    assert.equal(pairs, '', `hijos sueltos en ${list}`);
+  }
+  assert.equal(count(html, '<dt'), count(html, '<dd'));
+}
+
+test('DetailList: un <dl> con un div por par dt + dd, sin pares ocultos (R8.6)', () => {
+  const html = render(DetailList, {
+    columns: 2,
+    items: [
+      { label: 'Placa', value: 'ABC-123' },
+      { label: 'Conductor', value: createElement('a', { href: '/drivers?driverId=7' }, 'Ana Pérez') },
+      { label: 'Resuelto', value: '—', hidden: true },
+    ],
+  });
+  assertValidDefinitionList(html);
+  assert.match(html, /^<dl class="grid gap-4 sm:grid-cols-2">/);
+  assert.equal(count(html, '<dt'), 2);
+  assert.match(html, /<dt class="text-xs font-medium text-text-muted">Placa<\/dt><dd class="[^"]*text-text">ABC-123<\/dd>/);
+  assert.match(html, /<dd[^>]*><a href="\/drivers\?driverId=7">Ana Pérez<\/a><\/dd>/);
+  assert.doesNotMatch(html, /Resuelto/);
+  assert.doesNotMatch(render(DetailList, { items: [{ label: 'Placa', value: 'ABC-123' }] }), /grid-cols-2/);
+  assert.equal(render(DetailList, { items: [{ label: 'Resuelto', value: '—', hidden: true }] }), '');
+});
+
+test('DetailField y su reexport en common pintan un par válido, no un <p> suelto', () => {
+  assert.equal(common.DetailField, DetailField);
+  const html = render(common.DetailField, { label: 'Origen' }, 'Alerta de IA');
+  assertValidDefinitionList(html);
+  assert.match(html, /<dt[^>]*>Origen<\/dt><dd[^>]*>Alerta de IA<\/dd>/);
+  assert.doesNotMatch(html, /<p/);
+});
+
+// R14.4 y R14.5 — Un detalle de pantalla con las primitivas del PR 3: panel, pares, formulario y
+// una confirmación encima. Sin DOM: se comprueba el marcado; el teclado lo prueban
+// `dismissable-layer.test.ts` y `modal-layers.test.mjs`.
+
+function detailScreen() {
+  return render('div', null,
+    createElement(Drawer, {
+      open: true, title: 'Choque leve · 12/11 08:30', subtitle: createElement(StatusBadge, { domain: 'incident.severity', value: 'HIGH' }),
+      onClose: () => {}, width: 'lg',
+      footer: createElement('button', { type: 'button' }, 'Resolver'),
+    },
+    createElement(DrawerSection, { title: 'Contexto' },
+      createElement(DetailList, { columns: 2, items: [{ label: 'Vehículo', value: 'ABC-123' }, { label: 'Conductor', value: 'Ana Pérez' }] })),
+    createElement(DrawerSection, { title: 'Asignar' },
+      createElement(FormField, { label: 'Responsable', error: 'Elige un responsable.', children: (ids) => createElement(Select, ids, createElement('option', { value: '' }, '—')) }),
+      createElement(Input, { 'aria-label': 'Buscar usuario' }))),
+    createElement(ConfirmDialog, {
+      open: true, onClose: () => {}, onConfirm: () => {}, title: 'Resolver incidente', body: 'El incidente pasa a resuelto.',
+      confirmLabel: 'Resolver', note: { label: 'Nota de resolución', required: true, maxLength: 500 },
+    }));
+}
+
+/** Cada input, select y textarea tiene nombre: aria-label, aria-labelledby o un <label for>. */
+function assertNamedControls(html) {
+  const controls = html.match(/<(?:input|select|textarea)\b[^>]*>/g) ?? [];
+  assert.ok(controls.length > 0);
+  for (const control of controls) {
+    if (/\saria-label(?:ledby)?="[^"]+"/.test(control)) continue;
+    const id = control.match(/\sid="([^"]+)"/)?.[1];
+    assert.ok(id && html.includes(`for="${id}"`), `sin nombre accesible: ${control}`);
+  }
+}
+
+test('detalle con confirmación encima: cada capa nombrada, ids únicos y el diálogo sobre el panel', () => {
+  const html = detailScreen();
+  const layers = html.match(/<div tabindex="-1" role="(?:dialog|alertdialog)" aria-modal="true" aria-labelledby="[^"]+"/g) ?? [];
+  assert.equal(layers.length, 2, 'panel y confirmación, cada uno enfocable');
+  for (const layer of layers) {
+    const id = layer.match(/aria-labelledby="([^"]+)"/)[1];
+    assert.equal(count(html, `id="${id}"`), 1, `id ${id} único`);
+  }
+  assert.match(html, /<h2 id="[^"]+" class="[^"]*">Choque leve · 12\/11 08:30<\/h2>/);
+  assert.match(html, /<h2 id="[^"]+" class="[^"]*">Resolver incidente<\/h2>/);
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'sin ids repetidos');
+  assert.ok(html.indexOf('z-40') < html.indexOf('z-50'), 'el panel en z-40 y la confirmación en z-50');
+  assert.equal(count(html, 'aria-label="Cerrar"'), 2);
+});
+
+test('detalle con confirmación: pares válidos, controles con nombre y el error junto a su campo (R8.4–R8.6)', () => {
+  const html = detailScreen();
+  assertValidDefinitionList(html);
+  assertNamedControls(html);
+  const select = html.match(/<select[^>]*>/)[0];
+  assert.match(select, /aria-invalid="true"/);
+  const errorId = select.match(/aria-describedby="([^"]+)"/)[1];
+  assert.match(html, new RegExp(`id="${errorId}"[^>]*>[\\s\\S]*?Elige un responsable\\.`));
+});
+
+test('Dialog y Drawer delegan Escape y el foco en el hook del fix sobre su panel enfocable (R14.5)', () => {
+  for (const file of ['dialog.tsx', 'drawer.tsx']) {
+    const source = readFileSync(new URL(`../src/components/ui/${file}`, import.meta.url), 'utf8');
+    assert.match(source, /useDismissableLayer\(open, onClose, panelRef\)/, file);
+    assert.match(source, /ref=\{panelRef\}\s+tabIndex=\{-1\}/, file);
+  }
+  const confirmSource = readFileSync(new URL('../src/components/ui/confirm-dialog.tsx', import.meta.url), 'utf8');
+  assert.match(confirmSource, /<Dialog\b/, 'ConfirmDialog no tiene capa propia');
+  assert.doesNotMatch(confirmSource, /fixed inset-0/);
 });

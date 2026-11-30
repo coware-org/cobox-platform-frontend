@@ -57,7 +57,7 @@ export function UpdateIncidentStatusDialog({
             >
               Nuevo Estado
             </label>
-            <Select
+            <Select id="status"
               value={newStatus}
               onChange={(e) => setNewStatus(e.target.value as IncidentStatus)}
               disabled={isSubmitting}

@@ -193,7 +193,7 @@ export function VehiclesPage() {
       <Card className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-          <Input
+          <Input aria-label="Buscar vehículos"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por matricula o tipo..."
@@ -201,7 +201,7 @@ export function VehiclesPage() {
           />
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | VehicleStatus)}>
+          <Select aria-label="Filtrar por estado" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | VehicleStatus)}>
             <option value="all">Todos los estados</option>
             <option value="operational">Operativo</option>
             <option value="maintenance">Mantenimiento</option>

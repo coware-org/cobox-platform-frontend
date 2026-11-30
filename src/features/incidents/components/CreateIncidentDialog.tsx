@@ -124,7 +124,7 @@ export function CreateIncidentDialog({
             >
               Severidad
             </label>
-            <Select
+            <Select id="severity"
               value={severity}
               onChange={(e) => setSeverity(e.target.value as IncidentSeverity)}
               disabled={isSubmitting}

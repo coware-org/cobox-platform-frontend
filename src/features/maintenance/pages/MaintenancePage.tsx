@@ -260,17 +260,17 @@ export function MaintenancePage() {
           <Card className="grid gap-4 p-5 lg:grid-cols-[1fr_180px_180px_180px_auto]">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por ID, vehiculo o razon..." className="pl-9" />
+              <Input aria-label="Buscar órdenes de mantenimiento" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por ID, vehiculo o razon..." className="pl-9" />
             </div>
-            <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | MaintenanceOrderStatus)}>
+            <Select aria-label="Filtrar por estado" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | MaintenanceOrderStatus)}>
               <option value="all">Todos los estados</option>
               {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
-            <Select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as 'all' | MaintenanceType)}>
+            <Select aria-label="Filtrar por tipo" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as 'all' | MaintenanceType)}>
               <option value="all">Todos los tipos</option>
               {Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
-            <Select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as 'all' | MaintenancePriority)}>
+            <Select aria-label="Filtrar por prioridad" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as 'all' | MaintenancePriority)}>
               <option value="all">Prioridad</option>
               {Object.entries(priorityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
@@ -728,7 +728,7 @@ function MaintenanceOrderDialog({
         {type === 'receive-parts' ? (
           <label className="space-y-1 text-sm font-medium text-slate-700 sm:col-span-2">
             Solicitud
-            <Select value={form.partsRequestId ?? ''} onChange={(event) => set('partsRequestId', event.target.value)} className="w-full">
+            <Select aria-label="Solicitud" value={form.partsRequestId ?? ''} onChange={(event) => set('partsRequestId', event.target.value)} className="w-full">
               <option value="">Selecciona solicitud</option>
               {(order?.partsRequests ?? []).filter((part) => part.status === 'REQUESTED').map((part) => (
                 <option key={part.id} value={part.id}>{part.partName} x{part.quantity}</option>
@@ -789,7 +789,7 @@ function SchedulesView({
         El backend actual no expone listado de programaciones. Usa busqueda por ID o crea una nueva programacion.
       </Card>
       <Card className="flex flex-col gap-3 p-5 md:flex-row md:items-center">
-        <Input value={scheduleSearch} onChange={(event) => setScheduleSearch(event.target.value)} placeholder="ID de programacion" type="number" />
+        <Input aria-label="ID de programación" value={scheduleSearch} onChange={(event) => setScheduleSearch(event.target.value)} placeholder="ID de programacion" type="number" />
         <Button onClick={onSearch}>Consultar</Button>
         <Button variant="secondary" onClick={onCreate}>
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -891,9 +891,9 @@ function MaintenanceScheduleDialog({
         <div className="space-y-3">
           {rules.map((rule, index) => (
             <div key={index} className="grid gap-3 rounded-lg border border-[#E2E8F0] p-3 md:grid-cols-3">
-              <Input value={rule.name} onChange={(event) => updateRule(index, 'name', event.target.value)} placeholder="Nombre" />
-              <Input value={rule.thresholdKm} onChange={(event) => updateRule(index, 'thresholdKm', event.target.value)} placeholder="Cada cuantos km (opcional)" type="number" min={1} step={1} />
-              <Input value={rule.thresholdDays} onChange={(event) => updateRule(index, 'thresholdDays', event.target.value)} placeholder="Cada cuantos dias (opcional)" type="number" min={1} step={1} />
+              <Input aria-label="Nombre de la regla" value={rule.name} onChange={(event) => updateRule(index, 'name', event.target.value)} placeholder="Nombre" />
+              <Input aria-label="Cada cuántos km (opcional)" value={rule.thresholdKm} onChange={(event) => updateRule(index, 'thresholdKm', event.target.value)} placeholder="Cada cuantos km (opcional)" type="number" min={1} step={1} />
+              <Input aria-label="Cada cuántos días (opcional)" value={rule.thresholdDays} onChange={(event) => updateRule(index, 'thresholdDays', event.target.value)} placeholder="Cada cuantos dias (opcional)" type="number" min={1} step={1} />
             </div>
           ))}
         </div>
@@ -917,7 +917,7 @@ function Field({ label, value, onChange, type = 'text' }: { label: string; value
   return (
     <label className="space-y-1 text-sm font-medium text-slate-700">
       {label}
-      <Input value={value ?? ''} type={type} onChange={(event) => onChange(event.target.value)} />
+      <Input aria-label={label} value={value ?? ''} type={type} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }
@@ -926,7 +926,7 @@ function EnumField({ label, value, options, onChange }: { label: string; value: 
   return (
     <label className="space-y-1 text-sm font-medium text-slate-700">
       {label}
-      <Select value={value} onChange={(event) => onChange(event.target.value)} className="w-full">
+      <Select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="w-full">
         {Object.entries(options).map(([optionValue, optionLabel]) => (
           <option key={optionValue} value={optionValue}>{optionLabel}</option>
         ))}
