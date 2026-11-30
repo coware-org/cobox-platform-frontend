@@ -54,3 +54,10 @@ test('sin context se siguen leyendo los campos anteriores', () => {
   assert.equal(alert.driverName, 'driver@example.test');
   assert.equal(alert.vehiclePlate, 'ABC-123');
 });
+
+test('la fila de la bandeja conserva message_code para nombrar la alerta', () => {
+  const row = { ...fixtures.alerts[0], alert: { ...fixtures.alerts[0].alert, messageCode: 'EVIDENCE_OCR_FAILED', messageParams: {} } };
+  const [alert] = mapAlerts([row]).alerts;
+  assert.equal(alert.messageCode, 'EVIDENCE_OCR_FAILED');
+  assert.deepEqual(alert.messageParams, {});
+});
