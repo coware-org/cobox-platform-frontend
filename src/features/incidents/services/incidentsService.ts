@@ -7,8 +7,9 @@ import type {
   UpdateIncidentStatusPayload,
   AssignResponsiblePayload,
   Incident,
+  IncidentDetail,
 } from "../types";
-import { toIncident } from "./incidentMappers";
+import { toIncident, toIncidentDetail } from "./incidentMappers";
 
 const WRAPPER_KEYS = ["value", "data", "incident", "resource"];
 
@@ -39,17 +40,14 @@ export const incidentsService = {
   },
 
   /**
-   * Obtiene una incidencia por su UUID (incidentId del backend)
+   * Detalle de una incidencia por su UUID desde el BFF (R1.5): el incidente y su
+   * contexto operativo (conductor, ruta, vehiculo y pedido).
    */
-  async getIncidentById(incidentId: string): Promise<Incident> {
+  async getIncidentDetail(incidentId: string): Promise<IncidentDetail> {
     const { data } = await fleetApi.get(
-      `/api/v1/incidents/${incidentId}`,
+      `/api/v1/desktop/incidents/${encodeURIComponent(incidentId)}`,
     );
-    const incident = toIncidentFromResponse(data);
-    if (!incident) {
-      throw new Error("No se pudo leer la incidencia solicitada");
-    }
-    return incident;
+    return toIncidentDetail(unwrapBffResource(data));
   },
 
   /**
