@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { AxiosError } from 'axios';
+import fixtures from './fixtures/smartvision.json' with { type: 'json' };
 import { incidentSourceLabel } from '../src/features/incidents/labels.ts';
 import {
   alertTypeLabel,
@@ -9,6 +11,19 @@ import {
   locationSourceLabel,
   ocrStatusLabel,
 } from '../src/utils/smartvisionLabels.ts';
+import { apiErrorMessage } from '../src/utils/apiError.ts';
+
+const alertId = fixtures.alerts[0].alert.alertId;
+
+function axiosError(status: number | null, data?: unknown) {
+  return new AxiosError(
+    status ? `Request failed with status code ${status}` : 'Network Error',
+    status ? 'ERR_BAD_REQUEST' : 'ERR_NETWORK',
+    undefined,
+    undefined,
+    status ? ({ status, data, statusText: '', headers: {}, config: {} } as never) : undefined,
+  );
+}
 
 // F0.1 — fusion fila (BFF) + detalle (ai-validation)
 
@@ -61,4 +76,38 @@ test('un incidente reportado por el conductor no se etiqueta como manual', () =>
 });
 
 // F0.2c — mensajes de error para el gestor
+
+test('los errores conocidos del backend se traducen', () => {
+  assert.equal(
+    apiErrorMessage(axiosError(400, { status: 400, message: 'Resolved alerts cannot be linked to new incidents' })),
+    'La alerta ya está resuelta: no se pueden crear incidentes desde ella.',
+  );
+  assert.match(apiErrorMessage(axiosError(400, { message: 'Resolved alerts cannot be acknowledged' })), /ya está resuelta/);
+  assert.match(apiErrorMessage(axiosError(404, { message: `AI alert not found: ${alertId}` })), /La alerta no existe/);
+  assert.match(apiErrorMessage(axiosError(404, { message: `Evidence analysis not found for clientEvidenceId ${alertId}` })), /análisis/);
+  assert.match(apiErrorMessage(axiosError(404, { message: `Incident not found with identifier: ${alertId}` })), /El incidente no existe/);
+  assert.equal(
+    apiErrorMessage(axiosError(409, { message: 'Cannot transition incident status from OPEN to RESOLVED' })),
+    'No se puede cambiar el incidente de "Abierto" a "Resuelto".',
+  );
+  assert.match(apiErrorMessage(axiosError(400, { message: 'Invalid incident request' })), /no son válidos/);
+});
+
+test('sin traduccion usa el mensaje del backend y si no hay, un generico por estado', () => {
+  assert.equal(apiErrorMessage(axiosError(400, { message: 'El tipo es obligatorio' })), 'El tipo es obligatorio');
+  for (const status of [400, 403, 404, 409, 500, 503]) {
+    const message = apiErrorMessage(axiosError(status));
+    assert.doesNotMatch(message, /Request failed|status code/);
+    assert.ok(message.length > 10);
+  }
+  assert.match(apiErrorMessage(axiosError(409)), /estado actual/);
+  assert.match(apiErrorMessage(axiosError(404)), /no existe/);
+  // Un 5xx nunca muestra el detalle tecnico (excepciones Feign, stack, etc.).
+  assert.doesNotMatch(apiErrorMessage(axiosError(500, { message: '[503] during [POST] to [http://incident-service/api/v1/incidents]' })), /incident-service/);
+  assert.match(apiErrorMessage(axiosError(null)), /conectar con el servidor/);
+  assert.equal(apiErrorMessage(new Error('No se pudo leer la incidencia actualizada')), 'No se pudo leer la incidencia actualizada');
+  assert.equal(apiErrorMessage(undefined, 'Error al resolver la alerta'), 'Error al resolver la alerta');
+});
+
+// F0.4 — dos confianzas, fraude no evaluado y nulos
 

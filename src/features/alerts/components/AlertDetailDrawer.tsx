@@ -22,6 +22,7 @@ import {
   IncidentStatusBadge,
 } from '@/features/incidents/components';
 import { useIncidentBySourceAlert } from '@/features/incidents/hooks';
+import { apiErrorMessage } from '@/utils/apiError';
 import { alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
 import {
@@ -136,9 +137,7 @@ export function AlertDetailDrawer({
       toast({ title: 'Alerta reconocida', type: 'success' });
     } catch (error) {
       toast({
-        title:
-          (error as { message?: string }).message ??
-          'Error al reconocer la alerta',
+        title: apiErrorMessage(error, 'Error al reconocer la alerta'),
         type: 'error',
       });
     }
@@ -154,7 +153,7 @@ export function AlertDetailDrawer({
       toast({ title: 'Alerta resuelta correctamente', type: 'success' });
     } catch (error) {
       toast({
-        title: (error as { message?: string }).message ?? 'Error al resolver la alerta',
+        title: apiErrorMessage(error, 'Error al resolver la alerta'),
         type: 'error',
       });
     }
@@ -179,9 +178,7 @@ export function AlertDetailDrawer({
       goToIncident();
     } catch (error) {
       toast({
-        title:
-          (error as { message?: string }).message ??
-          'Error al crear el incidente desde la alerta',
+        title: apiErrorMessage(error, 'Error al crear el incidente desde la alerta'),
         type: 'error',
       });
     }

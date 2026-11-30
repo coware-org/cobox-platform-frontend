@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 import { Button, Skeleton } from '@/components/ui';
+import { apiErrorMessage } from '@/utils/apiError';
 import { evidenceTypeLabel, locationSourceLabel, ocrStatusLabel } from '@/utils/smartvisionLabels';
 import type { EvidenceAnalysisDetailView } from '../types';
 import { EvidenceAnalysisStatusBadge } from './EvidenceAnalysisStatusBadge';
@@ -47,8 +48,7 @@ function errorMessage(error: unknown, evidenceId?: string | null) {
       ? `Todavía no hay un análisis registrado para la evidencia ${evidenceId}.`
       : 'Todavía no hay un análisis registrado para esta evidencia.';
   }
-  if (error instanceof Error && error.message) return error.message;
-  return 'No se pudo cargar el analisis de evidencia.';
+  return apiErrorMessage(error, 'No se pudo cargar el análisis de evidencia.');
 }
 
 /**

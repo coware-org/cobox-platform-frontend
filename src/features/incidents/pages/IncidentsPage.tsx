@@ -42,6 +42,7 @@ import {
   IncidentStatusBadge,
   UpdateIncidentStatusDialog,
 } from '../components';
+import { apiErrorMessage } from '@/utils/apiError';
 import { incidentTypeLabel } from '@/utils/smartvisionLabels';
 import { incidentSourceLabel, incidentStatusLabels } from '../labels';
 
@@ -148,8 +149,7 @@ export function IncidentsPage() {
       },
       onError: (error: unknown) => {
         toast({
-          title:
-            (error as { message?: string }).message || 'Error al reportar incidencia',
+          title: apiErrorMessage(error, 'Error al reportar incidencia'),
           type: 'error',
         });
       },
@@ -168,7 +168,7 @@ export function IncidentsPage() {
         },
         onError: (error: unknown) => {
           toast({
-            title: (error as { message?: string }).message || 'Error al cambiar estado',
+            title: apiErrorMessage(error, 'Error al cambiar estado'),
             type: 'error',
           });
         },
@@ -188,9 +188,7 @@ export function IncidentsPage() {
         },
         onError: (error: unknown) => {
           toast({
-            title:
-              (error as { message?: string }).message ||
-              'Error al asignar responsable',
+            title: apiErrorMessage(error, 'Error al asignar responsable'),
             type: 'error',
           });
         },
