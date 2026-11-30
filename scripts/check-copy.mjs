@@ -23,7 +23,28 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
  * Pantallas ya migradas a ux-foundations, relativas a la raíz del repo. Cada PR de pantalla
  * añade las suyas; el PR 13 cambia el valor por defecto a todo `src/`.
  */
-export const MIGRATED_FILES = [];
+export const MIGRATED_FILES = [
+  // PR 2: primitivas de presentación y de estado.
+  'src/lib/queryView.ts',
+  'src/components/ui/tone.ts',
+  'src/components/ui/status-badge.tsx',
+  'src/components/ui/page-header.tsx',
+  'src/components/common/PageHeader.tsx',
+  'src/components/ui/kpi-card.tsx',
+  'src/components/ui/empty-state.tsx',
+  'src/components/common/EmptyState.tsx',
+  'src/components/ui/stale-notice.tsx',
+  'src/components/ui/degraded-notice.tsx',
+  'src/components/ui/data-boundary.tsx',
+  'src/components/ui/toast.tsx',
+  'src/components/ui/toast-context.ts',
+  'src/lib/errors/catalog.ts',
+  'src/lib/errors/apiError.ts',
+  'src/lib/errors/toast.ts',
+  'src/utils/apiError.ts',
+  'src/components/ui/api-error-state.tsx',
+  'src/components/shared/ApiErrorState.tsx',
+];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
 const WORDS = [

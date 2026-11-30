@@ -1,13 +1,9 @@
-type EmptyStateProps = {
-  title: string;
-  description?: string;
-};
+// Temporal: el estado vacío vive en `ui` (ux-foundations R6.3). Los usos actuales no eligen
+// variante y siguen siendo "sin datos". Se borra en el PR de cierre (R13.5).
+import { EmptyState as UiEmptyState, type EmptyStateProps as UiEmptyStateProps } from '@/components/ui/empty-state';
 
-export function EmptyState({ title, description }: EmptyStateProps) {
-  return (
-    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
-      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-      {description ? <p className="mt-2 text-sm text-slate-500">{description}</p> : null}
-    </div>
-  );
+export type EmptyStateProps = Omit<UiEmptyStateProps, 'variant'> & { variant?: UiEmptyStateProps['variant'] };
+
+export function EmptyState({ variant = 'no-data', ...props }: EmptyStateProps) {
+  return <UiEmptyState variant={variant} {...props} />;
 }

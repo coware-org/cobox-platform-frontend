@@ -1,13 +1,2 @@
-type PageHeaderProps = {
-  title: string;
-  description?: string;
-};
-
-export function PageHeader({ title, description }: PageHeaderProps) {
-  return (
-    <header className="mb-6">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-950">{title}</h1>
-      {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
-    </header>
-  );
-}
+// Temporal: la cabecera vive en `ui` (ux-foundations R6.1). Se borra en el PR de cierre (R13.5).
+export { PageHeader, type PageHeaderProps } from '@/components/ui/page-header';
