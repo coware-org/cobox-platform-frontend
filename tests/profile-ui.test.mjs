@@ -25,6 +25,15 @@ const stored = {
   phone: '', roles: ['ROLE_MANAGER'], active: true, profilePhotoUrl: 'https://images.example.test/custom.jpg',
 };
 
+/** La etiqueta y el control van enlazados por `FormField` (ux-foundations R8.4): se busca por la etiqueta. */
+function input(html, label) {
+  const id = html.match(new RegExp(`<label for="([^"]+)"[^>]*>${label}`))?.[1];
+  assert.ok(id, label);
+  const tag = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0];
+  assert.ok(tag, label);
+  return tag;
+}
+
 function renderAccount(Component, { user = google, profile = stored, loading = false, client = new QueryClient(), seed = true } = {}) {
   if (seed) client.setQueryData(['profile', 'me', user.sub], profile);
   const html = renderToStaticMarkup(
@@ -56,16 +65,16 @@ test('perfil separa IDs, muestra la verificación y elimina campos sin persisten
   assert.match(html, />42</);
   assert.match(html, /ID de Auth0/);
   assert.match(html, /google-oauth2\|example/);
-  assert.match(html, /id="profile-firstName"[^>]*value="Juan"/);
-  assert.match(html, /id="profile-lastName"[^>]*value="Gálvez"/);
+  assert.match(input(html, 'Nombres'), /value="Juan"/);
+  assert.match(input(html, 'Apellidos'), /value="Gálvez"/);
   assert.doesNotMatch(html, /profile-name"|profile-locale|Idioma \/ Region/);
 });
 
 test('un perfil inexistente permite completar los datos de Google', () => {
   const html = renderAccount(ProfilePage, { profile: null });
   assert.match(html, /crear tu perfil en CoBox/);
-  assert.match(html, /id="profile-firstName"[^>]*value="Jhon"/);
-  assert.match(html, /id="profile-lastName"[^>]*value="Galvez"/);
+  assert.match(input(html, 'Nombres'), /value="Jhon"/);
+  assert.match(input(html, 'Apellidos'), /value="Galvez"/);
   assert.match(html, /google\.jpg/);
   assert.match(html, /<form/);
 });
@@ -75,7 +84,8 @@ test('usuario y contraseña muestra respaldo y solicita nombres faltantes', () =
   assert.match(html, /Correo no verificado/);
   assert.match(html, /Avatar de usuario/);
   assert.doesNotMatch(html, /<img/);
-  assert.match(html, /id="profile-firstName"[^>]*required=""[^>]*value=""/);
+  assert.match(input(html, 'Nombres'), /required=""/);
+  assert.match(input(html, 'Nombres'), /value=""/);
 });
 
 test('la cuenta sin claim de verificación muestra estado desconocido', () => {
@@ -98,7 +108,7 @@ test('un error de permisos conserva la identidad y ofrece reintento sin formular
   }).catch(() => {});
   const html = renderAccount(ProfilePage, { client, seed: false });
   assert.match(html, /Jhon Galvez/);
-  assert.match(html, /No se pudo cargar el perfil de CoBox/);
+  assert.match(html, /No pudimos cargar el perfil de CoBox/);
   assert.match(html, /Reintentar/);
   assert.doesNotMatch(html, /<form|Cargando perfil|crear tu perfil/);
 });
@@ -120,7 +130,7 @@ test('un error de actualización mantiene montado el formulario previo y bloquea
   }).catch(() => {});
   const html = renderAccount(ProfilePage, { client, seed: false });
   assert.match(html, /Juan Gálvez/);
-  assert.match(html, /No se pudo cargar el perfil de CoBox/);
+  assert.match(html, /No se pudo actualizar/);
   assert.match(html, /<form/);
   assert.match(html, /<fieldset disabled=""/);
   assert.match(html, /type="submit"[^>]*disabled=""/);
@@ -174,5 +184,21 @@ test('el servicio guarda y vuelve a leer el perfil con JWT y el contrato existen
   } finally {
     fleetApi.defaults.adapter = originalAdapter;
     setAuthTokenGetter(null);
+  }
+});
+
+test('perfil usa la cabecera única y, sin red, conserva la identidad y lo dice en vez de fallar', async () => {
+  const { onlineManager } = await import('@tanstack/react-query');
+  const html = renderAccount(ProfilePage);
+  assert.match(html, /<h1 class="text-2xl font-semibold text-text">Perfil de usuario<\/h1>/);
+  assert.doesNotMatch(html, /px-4 md:px-8/);
+  onlineManager.setOnline(false);
+  try {
+    const offline = renderAccount(ProfilePage, { seed: false });
+    assert.match(offline, /Jhon Galvez/);
+    assert.match(offline, /Sin conexión/);
+    assert.doesNotMatch(offline, /<form|crear tu perfil/);
+  } finally {
+    onlineManager.setOnline(true);
   }
 });
