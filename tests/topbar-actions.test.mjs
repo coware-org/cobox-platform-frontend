@@ -28,3 +28,43 @@ test('el engranaje lleva a Configuración', () => {
   const html = renderTopbar();
   assert.match(html, /<a [^>]*href="\/settings"[^>]*aria-label="Configuración"|<a [^>]*aria-label="Configuración"[^>]*href="\/settings"/);
 });
+
+const openAlerts = (count) => ({
+  alerts: Array.from({ length: count }, (_, index) => ({ alertId: String(index + 1), status: 'OPEN' })),
+  degradedSections: [],
+});
+const bell = (html) => html.match(/<a [^>]*href="\/smartvision\?status=OPEN"[^>]*>.*?<\/a>/)?.[0];
+
+test('la campana cuenta las alertas IA abiertas del BFF y abre la bandeja filtrada', () => {
+  const html = renderTopbar((client) => client.setQueryData(['alerts', 'OPEN'], openAlerts(3)));
+  const link = bell(html);
+  assert.ok(link, 'la campana es un enlace a /smartvision?status=OPEN');
+  assert.match(link, /aria-label="Alertas IA abiertas: 3"/);
+  assert.match(link, />3<\/span>/);
+});
+
+test('sin el dato la campana no inventa un número', async () => {
+  const pending = bell(renderTopbar());
+  assert.ok(pending);
+  assert.match(pending, /aria-label="Alertas IA abiertas"/);
+  assert.doesNotMatch(pending, />\d+\+?<\/span>/);
+
+  const failed = bell(renderTopbar((client) => {
+    client.getQueryCache().build(client, { queryKey: ['alerts', 'OPEN'] }).setState({ status: 'error', error: new Error('BFF caído') });
+  }));
+  assert.match(failed, /aria-label="Alertas IA abiertas"/);
+  assert.doesNotMatch(failed, />\d+\+?<\/span>/);
+});
+
+test('cero alertas abiertas no pinta globo y muchas se acotan', () => {
+  const none = bell(renderTopbar((client) => client.setQueryData(['alerts', 'OPEN'], openAlerts(0))));
+  assert.match(none, /aria-label="Alertas IA abiertas: 0"/);
+  assert.doesNotMatch(none, /<span/);
+  const many = bell(renderTopbar((client) => client.setQueryData(['alerts', 'OPEN'], openAlerts(120))));
+  assert.match(many, /aria-label="Alertas IA abiertas: 120"/);
+  assert.match(many, />99\+<\/span>/);
+});
+
+test('la barra superior no tiene botones sin acción', () => {
+  assert.doesNotMatch(renderTopbar(), /<button/);
+});
