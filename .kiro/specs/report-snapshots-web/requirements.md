@@ -6,7 +6,7 @@ La seccion Reportes muestra hoy seis pestanas (Incidentes, Operaciones, SmartVis
 
 Esta feature reemplaza esas pestanas por **reportes congelados**: report-service genera, por plantilla y periodo cerrado, un run cuyos valores quedan fijos (`reporting.report_values`, inmutable en la base). La web lista esos runs, permite pedir uno a demanda y los muestra con una vista propia por plantilla, leyendo **solo** los valores congelados del run. Las plantillas de esta entrega son tres: Operacion semanal (gestor de flota), Nivel de servicio mensual (direccion o cliente B2B) y Estado del sistema e IA (evaluacion academica). Salud de flota queda fuera hasta que haya datos de mantenimiento.
 
-Decisiones ya tomadas fuera de este documento: solo el rol MANAGER accede (lo impone report-service), los reportes se generan automaticamente y a demanda, y las pestanas actuales se retiran. La restriccion de endpoints es: la web solo consume `GET /api/v1/reports/templates`, `POST /api/v1/reports/runs`, `GET /api/v1/reports/runs` y `GET /api/v1/reports/runs/{id}` (coware-org/cobox-platform-backend#43); no se agregan otros y se dejan de consumir los seis de metricas antiguas. Las conclusiones con IA del Historial de Analisis (`POST /api/v1/reports/insights`) no cambian.
+Decisiones ya tomadas fuera de este documento: solo el rol MANAGER accede (lo impone report-service), los reportes se generan automaticamente y a demanda, y las pestanas actuales se retiran. La restriccion de endpoints es: la web solo consume `GET /api/v1/reports/templates`, `POST /api/v1/reports/runs`, `GET /api/v1/reports/runs` y `GET /api/v1/reports/runs/{id}` (coware-org/cobox-platform-backend#43); para mostrar el nombre de los conductores tambien lee dos endpoints existentes de gestion, `GET /api/v1/drivers` (fleet) y `GET /api/v1/users` (iam); no se agregan otros y se dejan de consumir los seis de metricas antiguas. Las conclusiones con IA del Historial de Analisis (`POST /api/v1/reports/insights`) no cambian.
 
 Glosario: **run** es una generacion de un reporte; **periodo** es `[periodStart, periodEnd)` con `periodEnd` exclusivo; **offset** 0 es el periodo del reporte y -1, -2 los anteriores congelados para comparar; un **valor** es `(periodOffset, metric, dims, value, unit)` y `value` nulo significa "no se conoce".
 
@@ -41,7 +41,7 @@ Glosario: **run** es una generacion de un reporte; **periodo** es `[periodStart,
 
 #### Acceptance Criteria
 
-1. WHEN el gestor abre un run COMPLETED THEN el sistema SHALL construir la vista exclusivamente con los valores de `GET /api/v1/reports/runs/{id}` y SHALL NOT consultar Dashboard, gold ni ningun otro endpoint para completar cifras.
+1. WHEN el gestor abre un run COMPLETED THEN el sistema SHALL construir la vista exclusivamente con los valores de `GET /api/v1/reports/runs/{id}` y SHALL NOT consultar Dashboard, gold ni ningun otro endpoint para completar cifras (los nombres de conductor del requisito 4 no son cifras).
 2. WHEN se muestra un run THEN el sistema SHALL mostrar en la cabecera la plantilla, el periodo, la fecha de generacion y la fecha de los datos (`dataBuiltAt`).
 3. IF `dataStaleWarning` es verdadero THEN el sistema SHALL mostrar un aviso de que los datos tenian mas de 26 horas al generar el reporte.
 4. IF el run reemplaza a otro (`supersedesRunId`) THEN el sistema SHALL indicarlo y permitir abrir la version anterior.
@@ -60,7 +60,9 @@ Glosario: **run** es una generacion de un reporte; **periodo** es `[periodStart,
 2. WHEN un indicador tiene valor en el offset -1 THEN el sistema SHALL mostrar la variacion contra la semana anterior en valor absoluto y, si la base no es cero, en porcentaje; para las tasas SHALL mostrar la diferencia en puntos porcentuales.
 3. WHEN se muestran los incidentes THEN el sistema SHALL mostrar el desglose por severidad (LOW, MEDIUM, HIGH, CRITICAL) y por tipo.
 4. WHEN se muestra la tabla de conductores THEN el sistema SHALL mostrar por conductor: entregas, entregas a tiempo, tasa a tiempo, rutas completadas, rutas a tiempo, incidentes reportados, evidencias en revision o recaptura y fraude sospechado, ordenable por cualquier columna y ordenada por entregas descendente por defecto.
-5. WHEN la tabla identifica a un conductor THEN el sistema SHALL mostrar su identificador tal como viene en `dims.driver_id`; resolver el nombre queda fuera de esta feature.
+5. WHEN la tabla identifica a un conductor THEN el sistema SHALL mostrar su nombre: el `firstName` y `lastName` del usuario de IAM (`GET /api/v1/users`) cuyo email coincide, sin distinguir mayusculas, con el del conductor de fleet (`GET /api/v1/drivers`) de id `dims.driver_id`.
+6. IF el usuario no tiene nombre registrado THEN el sistema SHALL mostrar el email del conductor; IF el conductor no existe o falla alguna de las dos consultas THEN el sistema SHALL mostrar "Conductor #<id>" y SHALL dibujar el reporte igualmente.
+7. THE sistema SHALL resolver el nombre al mostrar el reporte y SHALL NOT congelarlo: el nombre identifica a la persona y no es una cifra del reporte, y el modelo de datos no guarda datos personales.
 
 ### Requirement 5: Plantilla Nivel de servicio mensual
 **Objective:** Como direccion o cliente B2B, quiero el nivel de servicio del mes y su tendencia, para reportar el cumplimiento.
