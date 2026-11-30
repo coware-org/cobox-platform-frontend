@@ -1,6 +1,6 @@
 # Requirements — ux-foundations
 
-> **BORRADOR (2026-11-30).** Pendiente de aprobación. No se implementa nada hasta que el usuario apruebe el spec y resuelva **[D1]–[D4]** (al final).
+> **Aprobado (2026-11-30)** por el usuario, con las recomendaciones de **[D1]–[D4]**. El conflicto **C5** (alta de conductor) se resuelve con un spec propio de backend, `driver-onboarding`, antes del paso 3.
 
 ## Contexto
 
@@ -440,7 +440,7 @@ Leyenda de destinos:
 - **C7. La topbar, el perfil y el foco.** La auditoría los mandaba a ux-foundations (U07, U15, U20). Se están corrigiendo antes, como fix.
   - *Propuesta:* este spec depende de esos fixes ya fusionados y no los duplica. El PR 3 de Tasks espera a que se fusione el fix.
 
-## Decisiones abiertas
+## Decisiones (resueltas el 2026-11-30: se adoptan las recomendaciones)
 
 - **[D1] axe automático.**
   - *Recomendación:* añadir `axe-core` y `jsdom` como `devDependencies` y ejecutar `axe.run` sobre el HTML SSR de cada fixture en `npm test`.
