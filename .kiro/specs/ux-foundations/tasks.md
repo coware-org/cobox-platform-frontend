@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` y PR 6 en `feat/ux-incidents-page`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page` y PR 7 en `feat/ux-evidence-page`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -123,9 +123,18 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - axe-core 4.10.2 y el script de ancho en Chrome sobre el preview quedan para la descripción del PR.
 
 ## PR 7 — Evidencias (`feat(evidence-analyses)`)
-- [ ] 35. Fixture, migración con `DataTable`, URL, `Drawer` y `StatusBadge`. Los filtros "Conductor/Ruta/Orden ID" pasan a `EntitySelect` (U13). Borra `EvidenceAnalysisStatusBadge`.
-- [ ] 36. La evidencia enlaza a sus alertas y a su incidente con `EntityLink` (U12). `acknowledgedBy`, `resolvedBy` y `reopenedBy` con `EntityName` (U14).
-- [ ] 37. Grep, axe y responsive.
+- [x] 35. Fixture, migración con `DataTable`, URL, `Drawer` y `StatusBadge`. Los filtros "Conductor/Ruta/Orden ID" pasan a `EntitySelect` (U13). Borra `EvidenceAnalysisStatusBadge`.
+  - `tests/fixtures/evidence-analyses.json` (forma del BFF, con `alerts[]` y una sección degradada) y `tests/ux-evidence-states.test.mjs`, primero con `todo` y después en verde.
+  - Por defecto, todas y la más reciente primero; orden por estado (más grave primero) o fecha. `status`, `driverId`, `routeId`, `orderId`, `sort`, `page`, `size` y `evidenceId` en la URL. Reglas puras en `model/history.ts` (`tests/ux-evidence-history.test.ts`).
+  - El panel se titula "Foto de entrega · 29 nov 2026, 09:55". El conductor se nombra con `EntityName` (el `displayName` del BFF es el correo). El detalle sigue leyendo de ai-validation y fusionándose con la fila (`mergeEvidenceDetail`).
+  - "Conclusiones con IA" pasa a tokens y a `formatDateTime`, sin cambiar la petición (`fraudRisk`); su resultado (`InsightsResult`) se prueba en SSR.
+- [x] 36. La evidencia enlaza a sus alertas y a su incidente con `EntityLink` (U12). `acknowledgedBy`, `resolvedBy` y `reopenedBy` con `EntityName` (U14).
+  - Las alertas salen del `alerts[]` que el BFF ya mandaba en cada fila: sin peticiones nuevas. Columna "Alertas" en la lista y "Alertas: 1 resuelta · Incidente 9a4e1f72" bajo el título del panel.
+  - `ActedBy` sale del panel de la alerta para compartirse. Si la lista no trae la evidencia o el BFF no pudo leer sus alertas, "No disponible", nunca "Sin alertas".
+  - "Contexto operativo" pasa de `AiAnalysisCard` (con "Conductor #n") al panel, con `EntityName`/`EntityLink`.
+- [x] 37. Grep, axe y responsive.
+  - `tests/ux-evidence-closing.test.mjs`: grep de hex y paleta, copy, lo borrado no vuelve y ancho de columnas por prioridad.
+  - En Chrome sobre el fixture: sin scroll horizontal a 1024, 1280, 1440 y 1920 px; Lighthouse Accesibilidad 100 con y sin el panel; Enter abre y Escape vuelve a la lista. axe-core 4.10.2 sobre el preview queda para la descripción del PR.
 
 ## PR 8 — Mantenimiento, solo primitivas (`feat(maintenance)`)
 - [ ] 38. Fixture. KPI con `Measured`, porque hoy pinta 0 mientras carga (U02). `StatusBadge` para el estado, la prioridad y el tipo traducidos (U16).
