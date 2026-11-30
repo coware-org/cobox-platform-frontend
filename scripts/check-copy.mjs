@@ -26,6 +26,8 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const MIGRATED_FILES = [
   // PR 2: primitivas de presentación y de estado.
   'src/lib/queryView.ts',
+  'src/components/ui/tone.ts',
+  'src/components/ui/status-badge.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
