@@ -121,6 +121,9 @@ export const MIGRATED_FILES = [
   'src/features/orders/model/orderList.ts',
   'src/features/orders/components/OrderDrawer.tsx',
   'src/features/orders/components/OrderTraceability.tsx',
+  // PR 10: Rutas (la tarjeta y el diálogo de asignación los rehace el despacho, paso 3).
+  'src/features/routes/pages/RoutesPage.tsx',
+  'src/features/routes/components/RouteDrawer.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

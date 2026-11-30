@@ -94,7 +94,7 @@ test('Órdenes: la más reciente primero, con fecha y ruta cuando el dato existe
   assert.deepEqual(rows(html), ['80', '62', '61', '27', '3', '81']);
   assert.match(row(html, '80'), /30 nov 2026, 11:45/);
   assert.match(row(html, '81'), /—/);
-  assert.match(row(html, '61'), /Mañana Rímac/);
+  assert.match(row(html, '61'), /href="\/routes\?routeId=20"[^>]*>Mañana Rímac<\/a>/);
   assert.match(row(html, '27'), /Miraflores - Barranco/);
   assert.match(row(html, '27'), /Miguel Rojas/);
   assert.match(row(html, '27'), /BTS-641/);

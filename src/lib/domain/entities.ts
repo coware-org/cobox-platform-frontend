@@ -53,7 +53,7 @@ const ENTITY_DETAIL: Record<Exclude<EntityKind, 'user'>, { path: string; param: 
  * Pantallas que ya abren su detalle desde la URL. Cada PR de pantalla añade la suya al migrarla;
  * hasta entonces `EntityLink` pinta el nombre sin enlace, para no llevar a una lista que lo ignora.
  */
-export const ENTITY_ROUTES_READY: ReadonlySet<EntityKind> = new Set<EntityKind>(['alert', 'incident', 'evidence', 'maintenanceOrder', 'vehicle', 'driver', 'order']);
+export const ENTITY_ROUTES_READY: ReadonlySet<EntityKind> = new Set<EntityKind>(['alert', 'incident', 'evidence', 'maintenanceOrder', 'vehicle', 'driver', 'order', 'route']);
 
 /** La URL del detalle (`/vehicles?vehicleId=10`), o null para el usuario. */
 export function entityHref(kind: EntityKind, id: string): string | null {

@@ -1,8 +1,7 @@
 import { ClipboardList, RouteIcon, Truck, UserRound } from 'lucide-react';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, StatusBadge } from '@/components/ui';
 import { assignmentAvailability } from '../services/routeAssignmentPlan';
 import type { Route } from '../types';
-import { RouteStatusBadge } from './RouteStatusBadge';
 
 type RouteCardProps = {
   route: Route;
@@ -27,7 +26,7 @@ export function RouteCard({
   const finishedOrderIds = route.finishedOrderIds ?? [];
 
   return (
-    <Card className="flex flex-col justify-between p-5 transition-colors hover:border-slate-300">
+    <Card data-route-id={route.id} className="flex flex-col justify-between p-5 transition-colors hover:border-slate-300">
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 gap-3">
@@ -44,11 +43,11 @@ export function RouteCard({
                 <h2 className="truncate font-bold text-slate-900">{route.title}</h2>
               </button>
               <p className="mt-1 text-xs text-[#64748B]">
-                {finishedOrderIds.length}/{orderIds.length} ordenes finalizadas
+                {finishedOrderIds.length}/{orderIds.length} órdenes finalizadas
               </p>
             </div>
           </div>
-          <RouteStatusBadge status={route.status} />
+          <StatusBadge domain="route.status" value={route.status} size="sm" />
         </div>
 
         <div className="space-y-2 text-xs text-[#64748B]">
@@ -62,14 +61,14 @@ export function RouteCard({
           <div className="flex items-center justify-between gap-3 border-b border-[#F1F5F9] pb-1.5">
             <span className="inline-flex items-center gap-1 font-medium text-slate-500">
               <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-              Vehiculo
+              Vehículo
             </span>
             <span className="truncate font-semibold text-slate-800">{vehicleLabel}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1 font-medium text-slate-500">
               <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
-              Ordenes
+              Órdenes
             </span>
             <span className="font-semibold text-slate-800">{orderIds.length}</span>
           </div>

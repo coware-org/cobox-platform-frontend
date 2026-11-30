@@ -76,13 +76,12 @@ const STATUS_MAPS = {
     PENDING: e('Pendiente', 'neutral'),
     COMPLETED: e('Completado', 'ok'),
   } satisfies Record<EvidenceAnalysisStatus, Entry>,
-  // fleet también emite CANCELLED, que el tipo del frontend no modela.
   'route.status': {
     IN_PROGRESS: e('En curso', 'info'),
     PLANNED: e('Planificada', 'neutral'),
     COMPLETED: e('Completada', 'ok'),
     CANCELLED: e('Cancelada', 'neutral'),
-  } satisfies Record<RouteStatus | 'CANCELLED', Entry>,
+  } satisfies Record<RouteStatus, Entry>,
   'order.status': {
     RECEIVED: e('Recibida', 'neutral'),
     PROCESSING: e('En preparación', 'neutral'),

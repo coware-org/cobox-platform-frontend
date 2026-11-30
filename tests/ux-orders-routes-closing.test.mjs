@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -82,4 +82,14 @@ test('Órdenes: las columnas caben a 1024, 1280, 1440 y 1920 px', () => {
     1440: wide,
     1920: ['id', 'route', 'driver', 'vehicle', 'weight', 'status', 'createdAt'],
   });
+});
+
+test('Rutas usa tokens, copy revisado y el mapa único de estados', () => {
+  checkScreen(['src/features/routes/pages/RoutesPage.tsx', 'src/features/routes/components/RouteDrawer.tsx']);
+  for (const file of ['RouteStatusBadge.tsx', 'RouteDetailsPanel.tsx', 'routeStatus.ts']) {
+    assert.ok(!existsSync(pathOf(`src/features/routes/components/${file}`)), file);
+  }
+  assert.ok(!existsSync(pathOf('src/modules/routes')));
+  // La tarjeta se rehace en el despacho (paso 3); aquí solo cambia su badge.
+  assert.match(read('src/features/routes/components/RouteCard.tsx'), /<StatusBadge domain="route\.status"/);
 });
