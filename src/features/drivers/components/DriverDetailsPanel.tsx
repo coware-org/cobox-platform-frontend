@@ -5,10 +5,12 @@ import { ApiErrorState } from '@/components/shared';
 import { Button, Card, Skeleton, useToast } from '@/components/ui';
 import { AssignDriverToRouteDialog } from '@/features/routes/components';
 import { useAssignDriverToRoute, useRoutes } from '@/features/routes/hooks';
+import { assignableRoutesForDriver, canDriverTakeRoute } from '@/features/routes/services/routeAssignmentPlan';
 import { validatePositiveId } from '@/features/routes/validations';
 import { useDriver, useDriverRoutes } from '../hooks';
 import type { DriverRoute } from '../types';
 import { DriverStatusBadge } from './DriverCard';
+import { getDriverStatusLabel } from './driverStatus';
 
 type DriverDetailsPanelProps = {
   driverId: string;
@@ -79,10 +81,10 @@ export function DriverDetailsPanel({ driverId, onClose }: DriverDetailsPanelProp
   const assignDriverToRoute = useAssignDriverToRoute();
   const { toast } = useToast();
   const isDriverNotFound = isAxiosError(driverQuery.error) && driverQuery.error.response?.status === 404;
-  const assignableRoutes = useMemo(
-    () => (allRoutesQuery.data ?? []).filter((route) => route.status === 'PLANNED' && route.driverId !== driverId),
-    [allRoutesQuery.data, driverId],
-  );
+  // El backend rechaza (409) rutas que ya tienen conductor y conductores que no
+  // estan AVAILABLE, asi que ninguno de los dos casos se ofrece.
+  const assignableRoutes = useMemo(() => assignableRoutesForDriver(allRoutesQuery.data ?? []), [allRoutesQuery.data]);
+  const canTakeRoute = driverQuery.data ? canDriverTakeRoute(driverQuery.data.status) : false;
 
   const openAssignRoute = () => {
     setSelectedRouteId(assignableRoutes[0]?.id ?? '');
@@ -164,12 +166,18 @@ export function DriverDetailsPanel({ driverId, onClose }: DriverDetailsPanelProp
                   <Button
                     variant="secondary"
                     className="h-9 w-full sm:w-auto"
-                    disabled={allRoutesQuery.isLoading || assignableRoutes.length === 0}
+                    disabled={!canTakeRoute || allRoutesQuery.isLoading || assignableRoutes.length === 0}
                     onClick={openAssignRoute}
                   >
                     Asignar ruta
                   </Button>
                 </div>
+                {!canTakeRoute ? (
+                  <p className="-mt-2 mb-4 text-xs text-[#64748B]">
+                    Solo se puede asignar una ruta a un conductor disponible (estado actual:{' '}
+                    {getDriverStatusLabel(driverQuery.data.status)}).
+                  </p>
+                ) : null}
 
                 {routesQuery.isLoading ? <Skeleton className="h-36" /> : null}
                 {routesQuery.isError ? (
