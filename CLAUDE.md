@@ -12,6 +12,8 @@ Guidance for Claude Code when working in this repository.
   - Spec: `.kiro/specs/report-pdf-web/`
 - `report-ai-web` — Resumen del reporte (IA con cifras verificadas o reglas) y anomalias estadisticas en la vista y en el PDF; lee `narrative` de `GET /api/v1/reports/runs/{id}`, sin endpoints nuevos.
   - Spec: `.kiro/specs/report-ai-web/`
+- `smartvision-domain-alignment` — Ola 1 del diagnostico de Smart Vision IA, Historial de analisis e Incidentes. El spec vive en el backend (es transversal a ai-validation, incident-service, desktop-bff, report-service e iac); este repo implementa la parte web (PR 6, tareas 19-21): detalle de alerta y de incidente leidos del BFF con `context`, `<AiAnalysisCard>` con `Measured<T>` en las tres vistas, riesgo de fraude como categoria (`fraudRisk`), diccionario de `message_code`, degradaciones y servicios de vision, boton Reabrir y codigos 409 en los toasts.
+  - Spec: `coware-org/cobox-platform-backend`, `.kiro/specs/smartvision-domain-alignment/` (rama `develop`)
 
 ## Workflow
 
