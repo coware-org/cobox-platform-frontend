@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status` y PR 2 en `feat/ux-state-primitives`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -34,15 +34,15 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
 - [x] 6. `scripts/check-copy.mjs` y `tests/ux-copy.test.ts`, con la lista de archivos migrados todavía vacía (R3.5).
 
 ## PR 2 — Primitivas de presentación y de estado (`feat(ui)`)
-- [ ] 7. `src/lib/queryView.ts` (`queryView`, `measuredFrom`) con `tests/ux-query-view.test.ts` como tabla de verdad (R5.1, R5.3).
-- [ ] 8. `StatusBadge` (R2.5).
-- [ ] 9. `PageHeader` en `ui`, con `common/PageHeader` reexportando (R6.1).
-- [ ] 10. `KpiCard` y `KpiGrid` (R6.2).
-- [ ] 11. `EmptyState` con 4 variantes y acción, en `ui`, con `common/EmptyState` reexportando con la variante `no-data` (R6.3).
-- [ ] 12. `DataBoundary`, `StaleNotice` y `DegradedNotice`, generalizados desde el dashboard (R5.2, R5.4).
-- [ ] 13. Toast accesible: dos regiones vivas, Cerrar, duración por longitud y pausa (R9.1). Es un cambio global: afecta a todas las pantallas, con la misma API.
-- [ ] 14. `src/lib/errors/`: catálogo por servicio, `apiErrorMessage` movido (con reexport en `utils/apiError.ts`), filtro de mensajes en inglés y `toastError`. `ApiErrorState` en `ui`, con textos para el gestor (R9.2–R9.5).
-- [ ] 15. `tests/ux-primitives-ui.test.mjs`: SSR de todo lo anterior en cada estado (R14.4).
+- [x] 7. `src/lib/queryView.ts` (`queryView`, `measuredFrom`) con `tests/ux-query-view.test.ts` como tabla de verdad (R5.1, R5.3).
+- [x] 8. `StatusBadge` (R2.5).
+- [x] 9. `PageHeader` en `ui`, con `common/PageHeader` reexportando (R6.1).
+- [x] 10. `KpiCard` y `KpiGrid` (R6.2).
+- [x] 11. `EmptyState` con 4 variantes y acción, en `ui`, con `common/EmptyState` reexportando con la variante `no-data` (R6.3).
+- [x] 12. `DataBoundary`, `StaleNotice` y `DegradedNotice`, generalizados desde el dashboard (R5.2, R5.4).
+- [x] 13. Toast accesible: dos regiones vivas, Cerrar, duración por longitud y pausa (R9.1). Es un cambio global: afecta a todas las pantallas, con la misma API.
+- [x] 14. `src/lib/errors/`: catálogo por servicio, `apiErrorMessage` movido (con reexport en `utils/apiError.ts`), filtro de mensajes en inglés y `toastError`. `ApiErrorState` en `ui`, con textos para el gestor (R9.2–R9.5).
+- [x] 15. `tests/ux-primitives-ui.test.mjs`: SSR de todo lo anterior en cada estado (R14.4).
 
 ## PR 3 — Diálogos, panel lateral y formularios (`feat(ui)`)
 - [ ] 16. `ui/dialog.tsx` con la misma API más `size`, `description`, `footer`, `role` y `aria-labelledby`, sobre el hook de foco del fix. Los 23 usos siguen compilando sin cambios (R8.1).

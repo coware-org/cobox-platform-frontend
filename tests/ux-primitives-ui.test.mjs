@@ -22,6 +22,8 @@ const { toastDuration, TOAST_MIN_MS, TOAST_MAX_MS } = await vite.ssrLoadModule('
 const { ApiErrorState } = await vite.ssrLoadModule('/src/components/ui/api-error-state.tsx');
 const shared = await vite.ssrLoadModule('/src/components/shared/ApiErrorState.tsx');
 const { AxiosError } = await import('axios');
+const { measuredFrom } = await vite.ssrLoadModule('/src/lib/queryView.ts');
+const { MIGRATED_FILES } = await import('../scripts/check-copy.mjs');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 
@@ -423,4 +425,74 @@ test('DataBoundary con un error HTTP explica el motivo con apiErrorMessage', () 
   assert.match(html, /No pudimos cargar las alertas/);
   assert.match(html, /El servicio no está disponible en este momento/);
   assert.doesNotMatch(html, /Reintentar/, 'sin onRetry no hay botón');
+});
+
+// R5.5 / R14.4 — una pantalla mínima hecha solo con las primitivas, en cada estado de su consulta:
+// sin red, con 503 o con su sección degradada no pinta ningún "0" ni ningún "No hay…".
+
+const SCREEN_NOW = Date.UTC(2026, 10, 30, 15, 0, 0);
+const screenData = (overrides = {}) => ({
+  open: 0, critical: 0, items: [], degradedSections: [], ...overrides,
+});
+
+function screen(query) {
+  const view = queryView(
+    { data: undefined, error: null, dataUpdatedAt: 0, fetchStatus: 'idle', ...query },
+    { now: SCREEN_NOW, isEmpty: (data) => data.items.length === 0, degraded: (data) => data.degradedSections },
+  );
+  const kpi = (id, title, pick) => createElement(KpiCard, {
+    key: id, id, title, value: view.status === 'loading' ? 'loading' : measuredFrom(view, pick, 'incidents'),
+    tone: (n) => (n === 0 ? 'ok' : 'warning'),
+  });
+  return routed(createElement('main', null,
+    createElement(PageHeader, { title: 'Incidentes' }),
+    createElement(KpiGrid, null, kpi('open', 'Abiertos', (data) => data.open), kpi('critical', 'Críticos', (data) => data.critical)),
+    createElement(DataBoundary, {
+      view, what: 'los incidentes', section: 'incidents', now: SCREEN_NOW, onRetry: () => {},
+      skeleton: createElement('div', { 'data-skeleton': '' }),
+      empty: createElement(EmptyState, { variant: 'clear', title: 'No hay incidentes abiertos' }),
+      children: (data) => createElement('ul', null, data.items.map((item) => createElement('li', { key: item }, item))),
+    })));
+}
+
+const FAILING = {
+  'cargando': { status: 'pending', fetchStatus: 'fetching' },
+  'sin red': { status: 'pending', fetchStatus: 'paused' },
+  'con 503': { status: 'error', error: http(503) },
+  'sección degradada': {
+    status: 'success', dataUpdatedAt: SCREEN_NOW,
+    data: screenData({ degradedSections: [{ section: 'incidents', reason: 'incident-service no responde (HTTP 503)' }] }),
+  },
+};
+
+test('sin red, con 503, cargando o degradada: ni "0" ni "No hay…" en KPI ni en la lista (U02)', () => {
+  for (const [name, query] of Object.entries(FAILING)) {
+    const html = screen(query);
+    assert.doesNotMatch(html, />0</, name);
+    assert.doesNotMatch(html, /No hay|Nada pendiente/, name);
+    assert.equal(count(html, 'data-state="value"'), 0, name);
+  }
+  const offline = screen(FAILING['sin red']);
+  assert.match(offline, /Sin conexión/);
+  assert.match(offline, /Reintentar/);
+  assert.match(screen(FAILING['con 503']), /El servicio no está disponible en este momento/);
+  assert.match(screen(FAILING['sección degradada']), /incident-service no responde/);
+});
+
+test('con datos vacíos de verdad: los ceros y el vacío sí se pintan', () => {
+  const html = screen({ status: 'success', dataUpdatedAt: SCREEN_NOW, data: screenData() });
+  assert.equal(count(html, '>0<'), 2);
+  assert.match(html, /Nada pendiente/);
+  assert.match(html, /No hay incidentes abiertos/);
+});
+
+test('con datos: los data-kpi coinciden con el fixture', () => {
+  const html = screen({ status: 'success', dataUpdatedAt: SCREEN_NOW, data: screenData({ open: 7, critical: 2, items: ['Choque', 'Robo'] }) });
+  assert.match(html, /data-kpi="open" data-state="value"[\s\S]*?>7</);
+  assert.match(html, /data-kpi="critical" data-state="value"[\s\S]*?>2</);
+  assert.match(html, /<li>Choque<\/li><li>Robo<\/li>/);
+});
+
+test('las primitivas del PR 2 están en la lista de archivos migrados de check-copy', () => {
+  for (const file of PRIMITIVE_FILES) assert.ok(MIGRATED_FILES.includes(file), file);
 });
