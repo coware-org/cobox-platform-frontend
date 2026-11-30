@@ -20,3 +20,4 @@ export * from './form-field';
 export * from './confirm-dialog';
 export * from './confirm-note';
 export * from './detail-list';
+export * from './data-table';

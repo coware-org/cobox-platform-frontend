@@ -34,6 +34,8 @@ const { Select } = await vite.ssrLoadModule('/src/components/ui/select.tsx');
 const { ConfirmDialog } = await vite.ssrLoadModule('/src/components/ui/confirm-dialog.tsx');
 const { validateConfirmNote } = await vite.ssrLoadModule('/src/components/ui/confirm-note.ts');
 const { DetailList, DetailField } = await vite.ssrLoadModule('/src/components/ui/detail-list.tsx');
+const { DataTable } = await vite.ssrLoadModule('/src/components/ui/data-table.tsx');
+const { pageSummary } = await vite.ssrLoadModule('/src/components/ui/data-table-layout.ts');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
 const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
@@ -61,6 +63,9 @@ const PRIMITIVE_FILES = [
   'src/components/ui/confirm-note.ts',
   'src/components/ui/detail-list.tsx',
   'src/components/common/DetailDrawer.tsx',
+  // PR 4: tabla.
+  'src/components/ui/data-table.tsx',
+  'src/components/ui/data-table-layout.ts',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -818,4 +823,140 @@ test('Dialog y Drawer delegan Escape y el foco en el hook del fix sobre su panel
   const confirmSource = readFileSync(new URL('../src/components/ui/confirm-dialog.tsx', import.meta.url), 'utf8');
   assert.match(confirmSource, /<Dialog\b/, 'ConfirmDialog no tiene capa propia');
   assert.doesNotMatch(confirmSource, /fixed inset-0/);
+});
+
+// --- PR 4: DataTable (R7.1, R7.2, R7.4) ---
+
+const tableRows = [
+  { id: 'a', name: 'Foto borrosa', severity: 'MEDIUM', plate: 'ABC-123', route: 'Ruta Lima', createdAt: '2026-11-30T10:00:00Z' },
+  { id: 'b', name: 'Huella distinta', severity: 'CRITICAL', plate: 'BXR-512', route: 'Ruta Callao', createdAt: '2026-11-30T09:00:00Z' },
+  { id: 'c', name: 'Sin recorrido', severity: 'LOW', plate: 'CKT-308', route: 'Ruta Surco', createdAt: '2026-11-30T08:00:00Z' },
+];
+const severityRank = (value) => -statusOrder('alert.severity').indexOf(value);
+const tableColumns = [
+  { accessorKey: 'severity', header: 'Severidad', sortingFn: (a, b) => severityRank(a.original.severity) - severityRank(b.original.severity),
+    cell: (info) => createElement(StatusBadge, { domain: 'alert.severity', value: info.getValue() }), meta: { priority: 1 } },
+  { accessorKey: 'name', header: 'Tipo', meta: { priority: 1, minWidth: '12rem', grow: true } },
+  { accessorKey: 'plate', header: 'Vehículo', meta: { priority: 2 } },
+  { accessorKey: 'route', header: 'Ruta', meta: { priority: 3 } },
+  { id: 'actions', header: '', enableSorting: false, meta: { label: 'Acciones' }, cell: () => 'Ver' },
+];
+const okView = (rows = tableRows, extra = {}) =>
+  ({ status: rows.length ? 'ok' : 'empty', data: rows, stale: false, refreshing: false, degraded: [], updatedAt: Date.now(), ...extra });
+const table = (props) => routed(createElement(DataTable, {
+  caption: 'Alertas IA', what: 'las alertas', columns: tableColumns, getRowId: (row) => row.id,
+  empty: createElement(EmptyState, { variant: 'clear', title: 'Ninguna alerta abierta' }),
+  view: okView(), ...props,
+}));
+const rowOrder = (html) => [...html.matchAll(/data-row-id="([^"]+)"/g)].map((match) => match[1]);
+
+test('DataTable cargando: skeleton con las mismas columnas y aria-busy, sin filas', () => {
+  const html = table({ view: { status: 'loading' } });
+  assert.match(html, /data-view="loading"[^>]*aria-busy="true"/);
+  assert.match(html, /Cargando las alertas/);
+  assert.equal(count(html, '<th '), tableColumns.length);
+  assert.equal(count(html, 'data-row-id'), 0);
+});
+
+test('DataTable vacío: el EmptyState de la pantalla, sin tabla', () => {
+  const html = table({ view: okView([]) });
+  assert.match(html, /data-empty="clear"/);
+  assert.match(html, /Ninguna alerta abierta/);
+  assert.doesNotMatch(html, /<table/);
+});
+
+test('DataTable con datos: caption, cabeceras sin vacíos y una fila por dato', () => {
+  const html = table({});
+  assert.match(html, /<caption class="sr-only">Alertas IA<\/caption>/);
+  assert.equal(count(html, 'data-row-id'), 3);
+  assert.match(html, /<th[^>]*data-column="actions"[^>]*><span class="sr-only">Acciones<\/span><\/th>/, 'la columna de acciones tiene nombre');
+  for (const th of html.match(/<th[^>]*>[\s\S]*?<\/th>/g)) assert.doesNotMatch(th, /<th[^>]*><\/th>/);
+  assert.match(html, /<th[^>]*sticky top-0/, 'cabecera fija');
+  assert.match(html, /@container/, 'las prioridades dependen del contenedor, no de la ventana');
+  assert.match(html, /<div class="relative max-h-\[70vh\] overflow-auto"><table/, 'los sr-only absolutos no alargan la página');
+});
+
+test('DataTable: la prioridad oculta columnas según el contenedor y lo dice en data-priority (R7.2)', () => {
+  const html = table({});
+  assert.match(html, /<th[^>]*data-column="plate"[^>]*data-priority="2"[^>]*class="[^"]*@max-4xl:hidden/);
+  assert.match(html, /<th[^>]*data-column="route"[^>]*data-priority="3"[^>]*class="[^"]*@max-7xl:hidden/);
+  assert.doesNotMatch(html.match(/<th[^>]*data-column="name"[^>]*>/)[0], /hidden/);
+  assert.match(html, /<th[^>]*data-column="name"[^>]*><div aria-hidden="true" style="min-width:12rem"><\/div>/, 'el ancho mínimo, dentro de la cabecera');
+  assert.match(html, /<th[^>]*data-column="name"[^>]*class="[^"]*w-full/, 'la columna que crece se queda con el sobrante');
+  assert.match(html, /<td class="[^"]*w-full max-w-0[^"]*">Foto borrosa<\/td>/, 'y su celda recorta en lugar de ensanchar la tabla');
+  assert.equal(count(html, '@max-7xl:hidden'), 1 + 3, 'la cabecera y cada celda de la columna');
+});
+
+test('DataTable ordena en cliente con el orden controlado y marca aria-sort en la columna principal', () => {
+  const sort = { value: [{ id: 'severity', desc: true }], onChange: () => {} };
+  const html = table({ sort });
+  assert.deepEqual(rowOrder(html), ['b', 'a', 'c'], 'Crítica, Media, Baja');
+  assert.equal(count(html, 'aria-sort='), 1);
+  assert.match(html, /<th[^>]*data-column="severity"[^>]*aria-sort="descending"/);
+  assert.match(html, /<th[^>]*data-column="name"[^>]*>(?:<div[^>]*><\/div>)?<button type="button"/, 'cada cabecera ordenable es un botón');
+  assert.doesNotMatch(html.match(/<th[^>]*data-column="actions"[^>]*>[\s\S]*?<\/th>/)[0], /<button/);
+
+  const asc = table({ sort: { value: [{ id: 'name', desc: false }], onChange: () => {} } });
+  assert.deepEqual(rowOrder(asc), ['a', 'b', 'c']);
+  assert.match(asc, /data-column="name"[^>]*aria-sort="ascending"/);
+});
+
+test('DataTable: la fila se enfoca con Tab y se abre con el teclado; la abierta lleva aria-selected', () => {
+  const html = table({ onRowOpen: () => {}, selectedRowId: 'b', rowLabel: (row) => `Abrir ${row.name}` });
+  const rows = html.match(/<tr[^>]*data-row-id="[^"]+"[^>]*>/g);
+  assert.equal(rows.length, 3);
+  for (const row of rows) assert.match(row, /tabindex="0"/);
+  assert.match(html, /<tr[^>]*data-row-id="b"[^>]*aria-selected="true"[^>]*aria-label="Abrir Huella distinta"/);
+  assert.match(html, /<tr[^>]*data-row-id="a"[^>]*aria-selected="false"/);
+  const source = readFileSync(new URL('../src/components/ui/data-table.tsx', import.meta.url), 'utf8');
+  assert.match(source, /event\.key === 'Enter' \|\| event\.key === ' '/);
+
+  const readOnly = table({});
+  assert.doesNotMatch(readOnly, /tabindex="0"|aria-selected/, 'sin onRowOpen la fila no es interactiva');
+});
+
+test('DataTable: una sola paginación, "Mostrando x–y de n", que corta en cliente', () => {
+  const pagination = { pageIndex: 1, pageSize: 2, pageSizeOptions: [2, 10], mode: 'client', onChange: () => {} };
+  const html = table({ pagination, sort: { value: [{ id: 'severity', desc: true }], onChange: () => {} } });
+  assert.deepEqual(rowOrder(html), ['c'], 'la página 2 de la lista ya ordenada');
+  assert.match(html, /<nav aria-label="Paginación"/);
+  assert.match(html, /Mostrando 3–3 de 3/);
+  assert.match(html, /Página 2 de 2/);
+  assert.match(html, /<button type="button"[^>]*disabled=""[^>]*>Siguiente/);
+  assert.match(html, /<label[^>]*><span[^>]*>Filas por página<\/span><select/, 'el selector tiene nombre');
+
+  const beyond = table({ pagination: { ...pagination, pageIndex: 9 } });
+  assert.match(beyond, /Página 2 de 2/, 'una página fuera de rango se acota a la última');
+  assert.equal(pageSummary(0, 20, 45), 'Mostrando 1–20 de 45');
+  assert.equal(pageSummary(2, 20, 45), 'Mostrando 41–45 de 45');
+  assert.equal(pageSummary(0, 20, 0), 'Mostrando 0 de 0');
+});
+
+test('DataTable con una sección degradada: las filas y el aviso con el nombre de la sección', () => {
+  const degraded = [{ section: 'fleet', reason: 'fleet-service no responde (HTTP 503)' }];
+  const html = table({ view: okView(tableRows, { degraded }), sectionLabels: { fleet: 'Vehículos y rutas' } });
+  assert.equal(count(html, 'data-row-id'), 3);
+  assert.match(html, /data-notice="degraded"/);
+  assert.match(html, /Vehículos y rutas:<\/span> fleet-service no responde/);
+});
+
+test('DataTable en refetch conserva las filas, con aria-busy y una barra fina (R5.4, U30)', () => {
+  const html = table({ view: okView(tableRows, { refreshing: true }) });
+  assert.equal(count(html, 'data-row-id'), 3);
+  assert.match(html, /data-view="ok"[^>]*aria-busy="true"/);
+  assert.doesNotMatch(html, /animate-pulse rounded-md bg-surface-muted/, 'sin skeleton en lugar de filas');
+});
+
+test('DataTable sin red y sin datos: "Sin conexión" con Reintentar, nunca un vacío', () => {
+  const html = table({ view: { status: 'offline' }, onRetry: () => {} });
+  assert.match(html, /data-empty="unavailable"/);
+  assert.match(html, /Sin conexión/);
+  assert.match(html, /Reintentar/);
+  assert.doesNotMatch(html, /Ninguna alerta abierta|<table/);
+});
+
+test('DataTable con error y datos previos: los datos y el aviso "No se pudo actualizar"', () => {
+  const html = table({ view: { status: 'error', error: new Error('503'), data: tableRows, updatedAt: Date.now() - 180_000 }, onRetry: () => {} });
+  assert.equal(count(html, 'data-row-id'), 3);
+  assert.match(html, /No se pudo actualizar/);
 });
