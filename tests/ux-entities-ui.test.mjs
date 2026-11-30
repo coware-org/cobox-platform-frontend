@@ -8,6 +8,10 @@ import { vite } from './helpers/vite.mjs';
 // R11.2, R11.5 — useEntityName con la caché de react-query que ya comparten las pantallas.
 
 const { useEntityName, ENTITY_QUERY_KEYS } = await vite.ssrLoadModule('/src/lib/domain/useEntityName.ts');
+const { EntityLink, EntityName } = await vite.ssrLoadModule('/src/components/ui/entity-link.tsx');
+const { MemoryRouter } = await import('react-router-dom');
+const { readFileSync } = await import('node:fs');
+const { MIGRATED_FILES, checkFiles } = await import('../scripts/check-copy.mjs');
 
 const SUBJECT = 'google-oauth2|100508715177471048649';
 
@@ -74,4 +78,72 @@ test('el nombre del BFF y los actores de sistema no esperan a ninguna lista (R11
   });
   assert.deepEqual(resolve(client, 'alert', '907d425d-1111'), { name: 'Alerta 907d425d', known: true, loading: false });
   client.clear();
+});
+
+// R11.1, R11.3 — EntityLink y EntityName.
+
+const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke|decoration)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
+
+function view(client, element) {
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(QueryClientProvider, { client }, element)));
+}
+
+test('EntityLink enlaza al detalle por la URL cuando la pantalla ya lo lee', () => {
+  const client = seed(newClient());
+  const html = view(client, createElement(EntityLink, { kind: 'alert', id: '907d425d-1111' }));
+  assert.match(html, /^<a [^>]*href="\/smartvision\?alertId=907d425d-1111"[^>]*>Alerta 907d425d<\/a>$/);
+  assert.match(html, /class="[^"]*\btext-brand\b[^"]*\bunderline\b[^"]*focus-visible:outline-focus/);
+  const incident = view(client, createElement(EntityLink, { kind: 'incident', id: 'i-1', label: 'Choque en Av. Javier Prado' }));
+  assert.match(incident, /href="\/incidents\?incidentId=i-1"[^>]*>Choque en Av\. Javier Prado<\/a>/);
+  client.clear();
+});
+
+test('EntityLink pinta el nombre sin enlace si la pantalla de destino todavía no lee su parámetro', () => {
+  const client = seed(newClient());
+  const html = view(client, createElement(EntityLink, { kind: 'vehicle', id: '10' }));
+  assert.doesNotMatch(html, /<a /);
+  assert.match(html, />DMW-219</);
+  const driver = view(client, createElement(EntityLink, { kind: 'driver', id: '1', showSecondary: true }));
+  assert.match(driver, />Ana Rojas</);
+  assert.match(driver, /<span class="block text-xs text-text-muted">ana@cobox\.pe<\/span>/);
+  client.clear();
+});
+
+test('EntityName: el nombre de quien actuó, nunca su subject, ni en el texto ni en title (R11.3)', () => {
+  const client = seed(newClient());
+  const named = view(client, createElement(EntityName, { kind: 'user', id: SUBJECT }));
+  assert.match(named, />Ana Rojas</);
+  assert.match(named, /title="ana@cobox\.pe"/);
+  const stranger = view(client, createElement(EntityName, { kind: 'user', id: 'auth0|desconocido' }));
+  assert.match(stranger, />Usuario sin perfil</);
+  assert.match(stranger, /text-text-muted/);
+  for (const html of [named, stranger]) assert.doesNotMatch(html, /\|/);
+  client.clear();
+});
+
+test('EntityName: cargando, un marcador accesible en lugar de un último recurso que aún no es cierto', () => {
+  const client = newClient();
+  const html = view(client, createElement(EntityName, { kind: 'vehicle', id: '10' }));
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /<span class="sr-only">Cargando…<\/span>/);
+  assert.doesNotMatch(html, /sin placa/);
+  const user = view(client, createElement(EntityName, { kind: 'user', id: SUBJECT }));
+  assert.doesNotMatch(user, /\|/);
+  client.clear();
+});
+
+test('EntityName: un actor de sistema enlaza a su incidente; sin referencia, "—"', () => {
+  const client = newClient();
+  const html = view(client, createElement(EntityName, { kind: 'user', id: 'incident:286b6522-0c1d' }));
+  assert.match(html, /<a [^>]*href="\/incidents\?incidentId=286b6522-0c1d"[^>]*>Incidente 286b6522<\/a>/);
+  assert.match(view(client, createElement(EntityName, { kind: 'driver', id: null })), /^<span[^>]*>—<\/span>$/);
+  client.clear();
+});
+
+test('EntityLink y EntityName solo usan tokens y están en el grep de copy', () => {
+  const file = 'src/components/ui/entity-link.tsx';
+  const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  assert.deepEqual(source.split('\n').filter((line) => RAW_PALETTE.test(line)), []);
+  assert.ok(MIGRATED_FILES.includes(file));
+  assert.deepEqual(checkFiles([file]), []);
 });
