@@ -1,7 +1,7 @@
 {
   "feature_name": "simplify-route-assignment",
   "created_at": "2026-10-06T04:09:12Z",
-  "updated_at": "2026-10-06T06:05:00Z",
+  "updated_at": "2026-11-30T05:00:00Z",
   "language": "es",
   "phase": "implementation-complete",
   "approvals": {
@@ -25,7 +25,26 @@
       "tests": "70/70 pass (17 nuevos en tests/route-assignment.test.ts)",
       "typecheck": "tsc -b --force sin errores",
       "build": "vite build correcto",
-      "lint": "25 problemas (20 errores, 5 warnings), identico a la linea base"
+      "lint": "25 problemas (20 errores, 5 warnings), identico a la linea base",
+      "amended": "Ola 0: 243/243 tests, tsc sin errores, lint 0 errores y 5 warnings existentes"
     }
-  }
+  },
+  "amendments": [
+    {
+      "date": "2026-11-30",
+      "reason": "Alinear candidatos y filtros con las reglas del backend (Ola 0 del diagnostico de UI)",
+      "requirements": [
+        "3.1",
+        "3.8",
+        "3.9",
+        "3.10",
+        "4.1",
+        "6.4",
+        "8.2"
+      ],
+      "design": [
+        "Overview"
+      ]
+    }
+  ]
 }

@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Active Specifications
 
-- `simplify-route-assignment` — Simplificar el flujo de asignacion de rutas y vehiculos. Unifica los 4 modales de `RoutesPage` en un solo dialogo, reduce `RouteCard` de 6 a 2 botones y hace idempotente el guardado. **Restriccion dura: no agregar ni eliminar endpoints.**
+- `simplify-route-assignment` — Simplificar el flujo de asignacion de rutas y vehiculos. Unifica los 4 modales de `RoutesPage` en un solo dialogo, reduce `RouteCard` de 6 a 2 botones y hace idempotente el guardado. **Restriccion dura (solo dentro de este spec): no agregar ni eliminar endpoints.** Enmendado el 2026-11-30 para alinearlo con las reglas del backend; el despacho con disponibilidad, reemplazo y cancelacion necesita endpoints nuevos y va en un spec propio.
   - Spec: `.kiro/specs/simplify-route-assignment/`
 - `report-snapshots-web` — Reemplazar las 6 pestanas de Reportes (contadores de eventos) por reportes congelados por plantilla y periodo, leidos solo de `GET /api/v1/reports/runs/{id}`. Solo consume los 4 endpoints de reportes de coware-org/cobox-platform-backend#43.
   - Spec: `.kiro/specs/report-snapshots-web/`
