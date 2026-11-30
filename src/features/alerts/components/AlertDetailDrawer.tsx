@@ -10,6 +10,8 @@ import {
   Drawer,
   DrawerSection,
   EmptyState,
+  EntityLink,
+  EntityName,
   StatusBadge,
   useToast,
 } from '@/components/ui';
@@ -21,6 +23,7 @@ import { apiErrorMessage, conflictIncidentId } from '@/utils/apiError';
 import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
 import {
+  alertActor,
   ALERT_NOTE_MAX,
   ALERT_NOTE_MIN,
   CREATE_INCIDENT_CONFIRMATION,
@@ -28,7 +31,6 @@ import {
   alertContextLabels,
   createIncidentAction,
   createIncidentOutcome,
-  resolvedByLabel,
 } from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
@@ -58,6 +60,25 @@ const TEXT_LINK =
 
 function sectionReason(sections: DegradedSection[] | undefined, section: string): string | null {
   return sections?.find((item) => item.section === section)?.reason ?? null;
+}
+
+/** "Por Ana Rojas" o "Cerrada por el incidente 9a4e1f72", nunca el subject (ux-foundations R11.3, U14). */
+function ActedBy({ value }: { value: string | null | undefined }) {
+  const actor = alertActor(value);
+  if (!actor) return null;
+  return (
+    <span className="block text-xs text-text-muted">
+      {actor.kind === 'incident' ? (
+        <>
+          Cerrada por el incidente <EntityLink kind="incident" id={actor.id} label={actor.id.slice(0, 8)} />
+        </>
+      ) : (
+        <>
+          Por <EntityName kind="user" id={actor.ref} />
+        </>
+      )}
+    </span>
+  );
 }
 
 function SkeletonLines({ count = 2 }: { count?: number }) {
@@ -160,7 +181,6 @@ export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDeta
   const { canAcknowledge, canResolve, canReopen } = alertActions(alert?.status);
   const incidentAction = createIncidentAction(alert?.status, hasIncident);
   const message = alert ? alertMessageText(alert.messageCode, alert.messageParams, alert.message) : null;
-  const resolvedBy = resolvedByLabel(detail?.resolvedBy);
   const context = alert ? alertContextLabels(alert) : null;
   const title = alert ? alertTypeLabel(alert.type, alert.message, alert.messageCode) : 'Alerta';
   // El "por qué" de la tarjeta de IA ya repite el mensaje; aquí solo si no hay análisis que mostrar.
@@ -264,13 +284,22 @@ export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDeta
                   { label: 'Vehículo', value: context.vehicle },
                   { label: 'Ruta', value: context.route },
                   { label: 'Orden', value: context.order },
-                  { label: 'Reconocida', value: formatDateTime(alert.acknowledgedAt), hidden: !alert.acknowledgedAt },
+                  {
+                    label: 'Reconocida',
+                    value: (
+                      <>
+                        {formatDateTime(alert.acknowledgedAt)}
+                        <ActedBy value={detail?.acknowledgedBy} />
+                      </>
+                    ),
+                    hidden: !alert.acknowledgedAt,
+                  },
                   {
                     label: 'Resuelta',
                     value: (
                       <>
                         {formatDateTime(alert.resolvedAt)}
-                        {resolvedBy ? <span className="block text-xs text-text-muted">{resolvedBy}</span> : null}
+                        <ActedBy value={detail?.resolvedBy} />
                       </>
                     ),
                     hidden: !alert.resolvedAt,
@@ -283,7 +312,12 @@ export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDeta
                   { label: 'Notas de resolución', value: detail?.resolutionNotes, hidden: !detail?.resolutionNotes },
                   {
                     label: `Reabierta el ${formatDateTime(detail?.reopenedAt)}`,
-                    value: detail?.reopenNotes ?? 'Sin nota registrada.',
+                    value: (
+                      <>
+                        {detail?.reopenNotes ?? 'Sin nota registrada.'}
+                        <ActedBy value={detail?.reopenedBy} />
+                      </>
+                    ),
                     hidden: !detail?.reopenedAt,
                   },
                 ]}

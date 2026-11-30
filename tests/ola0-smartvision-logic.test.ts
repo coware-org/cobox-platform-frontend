@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AxiosError } from 'axios';
 import fixtures from './fixtures/smartvision.json' with { type: 'json' };
-import { createIncidentAction, resolvedByLabel } from '../src/features/alerts/services/alertDetailState.ts';
+import { alertActor, createIncidentAction } from '../src/features/alerts/services/alertDetailState.ts';
 import { incidentSourceLabel } from '../src/features/incidents/labels.ts';
 import {
   alertTypeLabel,
@@ -29,11 +29,12 @@ function axiosError(status: number | null, data?: unknown) {
 // F0.1 — la fusion fila + detalle se retiro: el detalle del BFF ya trae el contexto
 // (tests/alert-detail-bff.test.ts fija que la fila es un subconjunto del detalle).
 
-test('la auditoria de resolucion distingue al gestor del incidente que cerro la alerta', () => {
-  assert.equal(resolvedByLabel('incident:9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31'), 'Cerrada por el incidente 9a4e1f72');
-  assert.equal(resolvedByLabel('auth0|6650c0f1'), 'Por auth0|6650c0f1');
-  assert.equal(resolvedByLabel(null), null);
-  assert.equal(resolvedByLabel(' '), null);
+test('la auditoria distingue al gestor del incidente que cerro la alerta, sin pintar el subject', () => {
+  assert.deepEqual(alertActor('incident:9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31'), { kind: 'incident', id: '9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31' });
+  assert.deepEqual(alertActor(' auth0|6650c0f1 '), { kind: 'user', ref: 'auth0|6650c0f1' });
+  assert.equal(alertActor(null), null);
+  assert.equal(alertActor(' '), null);
+  assert.equal(alertActor('incident:'), null);
 });
 
 // F0.3 — crear incidente desde una alerta resuelta
