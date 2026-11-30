@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Button } from './button';
 
 type ErrorBoundaryProps = {
   children: ReactNode;

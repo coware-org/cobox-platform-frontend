@@ -35,10 +35,3 @@ export function DetailList({ items, columns = 1, className }: DetailListProps) {
     </dl>
   );
 }
-
-export type DetailFieldProps = { label: string; children: ReactNode };
-
-/** Un solo par, ya como `<dl>` válido. Sustituye a `common/DetailField`; mejor `DetailList`. */
-export function DetailField({ label, children }: DetailFieldProps) {
-  return <DetailList items={[{ label, value: children }]} />;
-}
