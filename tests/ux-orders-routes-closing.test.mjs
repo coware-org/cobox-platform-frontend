@@ -90,6 +90,9 @@ test('Rutas usa tokens, copy revisado y el mapa único de estados', () => {
     assert.ok(!existsSync(pathOf(`src/features/routes/components/${file}`)), file);
   }
   assert.ok(!existsSync(pathOf('src/modules/routes')));
+  // Sus tipos en minúsculas solo los usaba el servicio que llamaba esa copia: ninguno vuelve.
+  assert.ok(!existsSync(pathOf('src/modules/fleet.types.ts')));
+  assert.ok(!existsSync(pathOf('src/services/fleet.service.ts')));
   // La tarjeta se rehace en el despacho (paso 3); aquí solo cambia su badge.
   assert.match(read('src/features/routes/components/RouteCard.tsx'), /<StatusBadge domain="route\.status"/);
 });
