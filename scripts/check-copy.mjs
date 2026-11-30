@@ -70,6 +70,7 @@ export const MIGRATED_FILES = [
   // PR 5: navegación y entidades.
   'src/config/navigation.ts',
   'src/components/layouts/Sidebar.tsx',
+  'src/components/layouts/DashboardLayout.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

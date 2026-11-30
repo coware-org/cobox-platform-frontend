@@ -32,7 +32,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="flex min-h-screen w-64 flex-col border-r border-border bg-surface text-text">
+    <aside className="flex h-full min-h-0 flex-col border-r border-border bg-surface text-text">
       <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-6">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-surface">
           <Truck className="h-5 w-5" aria-hidden="true" />
@@ -42,7 +42,7 @@ export function Sidebar() {
           <p className="text-xs text-brand">SmartVision</p>
         </div>
       </div>
-      <nav aria-label="Principal" className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+      <nav aria-label="Principal" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-4">
         {navGroups.map((group) => (
           <div key={group.id}>
             <h2 id={`nav-${group.id}`} className="px-3 pb-1 text-xs font-medium text-text-muted">
