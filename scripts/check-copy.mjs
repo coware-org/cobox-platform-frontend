@@ -33,6 +33,9 @@ export const MIGRATED_FILES = [
   'src/components/ui/kpi-card.tsx',
   'src/components/ui/empty-state.tsx',
   'src/components/common/EmptyState.tsx',
+  'src/components/ui/stale-notice.tsx',
+  'src/components/ui/degraded-notice.tsx',
+  'src/components/ui/data-boundary.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

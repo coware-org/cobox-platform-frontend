@@ -13,6 +13,10 @@ const { KpiCard, KpiGrid } = await vite.ssrLoadModule('/src/components/ui/kpi-ca
 const { MemoryRouter } = await import('react-router-dom');
 const { Truck } = await import('lucide-react');
 const { EmptyState } = await vite.ssrLoadModule('/src/components/ui/empty-state.tsx');
+const { DataBoundary } = await vite.ssrLoadModule('/src/components/ui/data-boundary.tsx');
+const { StaleNotice } = await vite.ssrLoadModule('/src/components/ui/stale-notice.tsx');
+const { DegradedNotice } = await vite.ssrLoadModule('/src/components/ui/degraded-notice.tsx');
+const { queryView } = await vite.ssrLoadModule('/src/lib/queryView.ts');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 
@@ -27,6 +31,9 @@ const PRIMITIVE_FILES = [
   'src/components/ui/page-header.tsx',
   'src/components/ui/kpi-card.tsx',
   'src/components/ui/empty-state.tsx',
+  'src/components/ui/stale-notice.tsx',
+  'src/components/ui/degraded-notice.tsx',
+  'src/components/ui/data-boundary.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -224,4 +231,124 @@ test('common/EmptyState sigue aceptando solo título y descripción, como "sin d
   assert.match(html, /No hay reportes/);
   assert.match(html, /Genera uno\./);
   assert.match(render(common.EmptyState, { variant: 'filtered' }), /data-empty="filtered"/);
+});
+
+const NOW = Date.UTC(2026, 10, 30, 15, 0, 0);
+const THREE_MIN_AGO = NOW - 3 * 60_000;
+const rows = [{ id: 'a', name: 'Choque leve' }, { id: 'b', name: 'Retraso' }];
+
+/** Estados de una consulta de incidentes, tal como los da react-query 5. */
+const QUERIES = {
+  loading: { status: 'pending', fetchStatus: 'fetching' },
+  offline: { status: 'pending', fetchStatus: 'paused' },
+  error: { status: 'error', fetchStatus: 'idle', error: new Error('503') },
+  errorWithData: { status: 'error', fetchStatus: 'idle', error: new Error('503'), data: rows, dataUpdatedAt: THREE_MIN_AGO },
+  empty: { status: 'success', fetchStatus: 'idle', data: [], dataUpdatedAt: NOW },
+  ok: { status: 'success', fetchStatus: 'idle', data: rows, dataUpdatedAt: NOW },
+  refreshing: { status: 'success', fetchStatus: 'fetching', data: rows, dataUpdatedAt: THREE_MIN_AGO },
+  stale: { status: 'success', fetchStatus: 'paused', data: rows, dataUpdatedAt: THREE_MIN_AGO },
+};
+
+function boundary(name, props = {}) {
+  const view = queryView({ data: undefined, error: null, dataUpdatedAt: 0, ...QUERIES[name] }, { now: NOW, degraded: () => props.degraded ?? [] });
+  return routed(createElement(DataBoundary, {
+    view,
+    what: 'los incidentes',
+    skeleton: createElement('div', { 'data-skeleton': 'incidents' }),
+    empty: createElement(EmptyState, { variant: 'no-data', title: 'Sin incidentes aún' }),
+    onRetry: () => {},
+    now: NOW,
+    ...props,
+    children: (data, meta) => createElement('ul', { 'data-rows': data.length, 'data-stale': String(meta.stale) },
+      data.map((row) => createElement('li', { key: row.id }, row.name))),
+  }));
+}
+
+test('DataBoundary cargando: skeleton con aria-busy y nombre de lo que carga', () => {
+  const html = boundary('loading');
+  assert.match(html, /data-view="loading"/);
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /data-skeleton="incidents"/);
+  assert.match(html, /Cargando los incidentes/);
+});
+
+test('DataBoundary sin red o con error y sin datos: "No disponible" con Reintentar, nunca vacío (U02)', () => {
+  const offline = boundary('offline');
+  assert.match(offline, /data-empty="unavailable"/);
+  assert.match(offline, /Sin conexión/);
+  assert.match(offline, /Revisa tu conexión/);
+  const error = boundary('error');
+  assert.match(error, /data-empty="unavailable"/);
+  assert.match(error, /No pudimos cargar los incidentes/);
+  for (const html of [offline, error]) {
+    assert.match(html, /Reintentar<\/button>/);
+    assert.doesNotMatch(html, /Sin incidentes aún|data-rows|>0</);
+  }
+});
+
+test('DataBoundary con error y datos previos: los datos y "No se pudo actualizar · datos de hace 3 min"', () => {
+  const html = boundary('errorWithData');
+  assert.match(html, /data-view="error"/);
+  assert.match(html, /role="status"/);
+  assert.match(html, /No se pudo actualizar/);
+  assert.match(html, /datos de hace 3 min/);
+  assert.match(html, /data-rows="2" data-stale="true"/);
+  assert.match(html, /Reintentar/);
+});
+
+test('DataBoundary vacío y con datos', () => {
+  const empty = boundary('empty');
+  assert.match(empty, /data-view="empty"/);
+  assert.match(empty, /Sin incidentes aún/);
+  assert.doesNotMatch(empty, /role="status"|role="alert"/);
+  const ok = boundary('ok');
+  assert.match(ok, /data-rows="2" data-stale="false"/);
+  assert.match(ok, /Choque leve/);
+  assert.doesNotMatch(ok, /role="status"|role="alert"|aria-busy/);
+});
+
+test('DataBoundary refrescando: conserva las filas, aria-busy y barra fina (R5.4)', () => {
+  const html = boundary('refreshing');
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /data-rows="2"/);
+  assert.match(html, /h-0\.5[^"]*animate-pulse/);
+  assert.doesNotMatch(html, /data-skeleton/);
+});
+
+test('DataBoundary con datos viejos sin red: los datos y el aviso de conexión', () => {
+  const html = boundary('stale');
+  assert.match(html, /data-view="ok"/);
+  assert.match(html, /Sin conexión: no se pudo actualizar/);
+  assert.match(html, /datos de hace 3 min/);
+  assert.match(html, /data-rows="2" data-stale="true"/);
+});
+
+test('DataBoundary degradado: aviso de secciones y, si es su sección, "No disponible" en lugar de vacío', () => {
+  const reason = 'incident-service no responde (HTTP 503)';
+  const degraded = [{ section: 'incidents', reason }, { section: 'fleet', reason: 'fleet-service no responde' }];
+  const other = boundary('ok', { degraded, sectionLabels: { incidents: 'Incidentes', fleet: 'Flota' } });
+  assert.match(other, /role="alert"/);
+  assert.match(other, /Flota:/);
+  assert.match(other, /data-rows="2"/);
+
+  const mine = boundary('empty', { degraded, section: 'incidents', sectionLabels: { incidents: 'Incidentes', fleet: 'Flota' } });
+  assert.match(mine, /data-empty="unavailable"/);
+  assert.match(mine, /Incidentes: no disponible/);
+  assert.ok(mine.includes(reason));
+  assert.match(mine, /Flota:/, 'las demás secciones siguen en el aviso');
+  assert.doesNotMatch(mine, /Sin incidentes aún|data-rows/);
+});
+
+test('StaleNotice y DegradedNotice por separado', () => {
+  const recent = render(StaleNotice, { updatedAt: NOW - 10_000, now: NOW });
+  assert.match(recent, /datos de hace un momento/);
+  assert.doesNotMatch(recent, /Reintentar/);
+  const noDate = render(StaleNotice, { offline: true });
+  assert.match(noDate, /Sin conexión: no se pudo actualizar/);
+  assert.doesNotMatch(noDate, /datos de/);
+
+  assert.equal(render(DegradedNotice, { sections: [] }), '');
+  const notice = render(DegradedNotice, { sections: [{ section: 'maintenance', reason: 'HTTP 503' }] });
+  assert.match(notice, /Parte de esta vista no está disponible/);
+  assert.match(notice, /maintenance:<\/span> HTTP 503/);
 });
