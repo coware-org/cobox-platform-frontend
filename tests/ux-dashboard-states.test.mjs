@@ -142,3 +142,31 @@ test('Dashboard: una lista de pendientes vacía es una buena noticia; una de reg
   assert.match(html, /data-empty="no-data"[^>]*>(?:(?!data-empty).)*No hay órdenes registradas\./);
   assert.match(html, /data-kpi="open-incidents"(?:(?!data-kpi).)*Nada pendiente/);
 });
+
+test('Dashboard: los estados salen del mapa único, con el glosario y sin "#"', async () => {
+  const html = await renderPage();
+  const badges = [...html.matchAll(/data-status="([^"]*)" data-tone="([^"]+)"[^>]*>(?:<svg.*?<\/svg>)?<span[^>]*>([^<]+)</g)]
+    .map(([, status, tone, label]) => `${status}:${tone}:${label}`);
+  assert.deepEqual(badges, [
+    'IN_PROGRESS:info:En curso',
+    'PLANNED:neutral:Planificada',
+    'PLANNED:neutral:Planificada',
+    'READY_FOR_DISPATCH:info:Lista para despacho',
+    'CANCELLED:neutral:Cancelada',
+    'CRITICAL:critical:Crítica',
+    'ESCALATED:critical:Escalado',
+    'HIGH:warning:Alta',
+    'OPEN:warning:Abierto',
+    'IN_PROGRESS:info:En curso',
+    'HIGH:warning:Alta',
+    'OPEN:warning:Abierta',
+    ':unavailable:Sin dato',
+  ]);
+  for (const text of ['Falla mecánica', 'Retraso', 'Sin responsable', 'Responsable 2', 'Mantenimiento correctivo', 'OT 35',
+    'Vehículo 10', 'Sin vehículo', 'Sin conductor', 'Técnico 5', 'Sin técnico', 'Sin costo registrado',
+    'Lima, Perú', 'Sin ubicación registrada', 'Sin peso registrado', '1/3 órdenes finalizadas']) {
+    assert.ok(html.includes(text), text);
+  }
+  assert.match(html, /S\/\s1,450\.00/);
+  assert.doesNotMatch(html, />[^<]*(?:#\d|#-|MECHANICAL|CORRECTIVE|PEN<)/);
+});

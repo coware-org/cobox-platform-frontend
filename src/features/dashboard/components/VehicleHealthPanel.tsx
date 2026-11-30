@@ -1,12 +1,12 @@
 import { ClipboardList, History, Truck, Wrench } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
-import { Card, Skeleton } from '@/components/ui';
+import { Card, Skeleton, StatusBadge } from '@/components/ui';
 import { useVehicleHealth } from '../hooks';
+import { formatDateTime, formatMoney, formatWeight } from '@/lib/format';
 import type { MaintenanceOrderSummary } from '../types';
-import { formatCurrency, formatDateTime, formatWeight } from '../utils/formatters';
+import { assignedLabel, maintenanceTitle } from '../utils/summaryLabels';
 import { DashboardDetailsPanel } from './DashboardDetailsPanel';
-import { DashboardStatusBadge } from './DashboardStatusBadge';
 
 type VehicleHealthPanelProps = {
   vehicleId: number;
@@ -31,8 +31,8 @@ function EmptyPanelSection({ message }: { message: string }) {
   );
 }
 
-function MaintenanceOrdersList({ orders }: { orders: MaintenanceOrderSummary[] }) {
-  if (orders.length === 0) return <EmptyPanelSection message="No hay ordenes de mantenimiento para mostrar." />;
+function MaintenanceOrdersList({ orders, emptyMessage }: { orders: MaintenanceOrderSummary[]; emptyMessage: string }) {
+  if (orders.length === 0) return <EmptyPanelSection message={emptyMessage} />;
 
   return (
     <div className="divide-y divide-slate-100">
@@ -43,12 +43,13 @@ function MaintenanceOrdersList({ orders }: { orders: MaintenanceOrderSummary[] }
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">{order.maintenanceType ?? `Orden #${order.id}`}</p>
-              <DashboardStatusBadge value={order.status} />
-              <DashboardStatusBadge value={order.priority} />
+              <p className="font-medium text-slate-950">{maintenanceTitle(order)}</p>
+              <StatusBadge domain="maintenance.status" value={order.status} size="sm" />
+              <StatusBadge domain="maintenance.priority" value={order.priority} size="sm" />
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              Tecnico #{order.technicianId ?? '-'} · {formatCurrency(order.totalCostAmount, order.totalCostCurrency)}
+              {assignedLabel('technician', order.technicianId)} ·{' '}
+              {order.totalCostAmount == null ? 'Sin costo registrado' : formatMoney(order.totalCostAmount, order.totalCostCurrency ?? 'PEN')}
             </p>
           </div>
         </div>
@@ -63,13 +64,13 @@ export function VehicleHealthPanel({ vehicleId, onClose }: VehicleHealthPanelPro
   const isNotFound = isAxiosError(vehicleQuery.error) && vehicleQuery.error.response?.status === 404;
 
   return (
-    <DashboardDetailsPanel title="Salud del vehiculo" subtitle={`Vehiculo #${vehicleId}`} onClose={onClose}>
+    <DashboardDetailsPanel title="Salud del vehículo" subtitle={`Vehículo ${vehicleId}`} onClose={onClose}>
       {vehicleQuery.isLoading ? <PanelSkeleton /> : null}
 
       {vehicleQuery.isError ? (
         <ApiErrorState
-          title={isNotFound ? 'Vehiculo no encontrado' : 'No se pudo cargar el vehiculo'}
-          message={isNotFound ? 'El vehiculo seleccionado ya no existe o no esta disponible.' : undefined}
+          title={isNotFound ? 'Vehículo no encontrado' : 'No se pudo cargar el vehículo'}
+          message={isNotFound ? 'El vehículo seleccionado ya no existe o no está disponible.' : undefined}
           onRetry={() => void vehicleQuery.refetch()}
         />
       ) : null}
@@ -84,12 +85,14 @@ export function VehicleHealthPanel({ vehicleId, onClose }: VehicleHealthPanelPro
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-semibold text-slate-950">
-                    {vehicleHealth.vehicle.plateNumber ?? `Vehiculo #${vehicleHealth.vehicle.id}`}
+                    {vehicleHealth.vehicle.plateNumber ?? `Vehículo ${vehicleHealth.vehicle.id}`}
                   </h3>
-                  <DashboardStatusBadge value={vehicleHealth.vehicle.status} />
+                  <StatusBadge domain="vehicle.status" value={vehicleHealth.vehicle.status} size="sm" />
                 </div>
                 <p className="mt-1 text-sm text-slate-500">Generado {formatDateTime(vehicleHealth.generatedAt)}</p>
-                <p className="mt-3 text-sm text-slate-600">Capacidad: {formatWeight(vehicleHealth.vehicle.capacityKg)}</p>
+                <p className="mt-3 text-sm text-slate-600">
+                  Capacidad: {vehicleHealth.vehicle.capacityKg == null ? 'sin registrar' : formatWeight(vehicleHealth.vehicle.capacityKg)}
+                </p>
               </div>
             </div>
           </Card>
@@ -99,7 +102,7 @@ export function VehicleHealthPanel({ vehicleId, onClose }: VehicleHealthPanelPro
               <ClipboardList className="h-4 w-4 text-amber-700" aria-hidden="true" />
               Mantenimiento abierto
             </div>
-            <MaintenanceOrdersList orders={vehicleHealth.openMaintenanceOrders} />
+            <MaintenanceOrdersList orders={vehicleHealth.openMaintenanceOrders} emptyMessage="No hay trabajos de mantenimiento abiertos." />
           </Card>
 
           <Card className="p-4">
@@ -107,7 +110,7 @@ export function VehicleHealthPanel({ vehicleId, onClose }: VehicleHealthPanelPro
               <History className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
               Historial de mantenimiento
             </div>
-            <MaintenanceOrdersList orders={vehicleHealth.maintenanceHistory} />
+            <MaintenanceOrdersList orders={vehicleHealth.maintenanceHistory} emptyMessage="Sin historial de mantenimiento registrado." />
           </Card>
         </div>
       ) : null}

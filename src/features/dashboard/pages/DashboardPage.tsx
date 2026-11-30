@@ -1,26 +1,19 @@
 import { AlertCircle, ClipboardList, RefreshCw, Route, Truck, UserX, Users, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Button, Card, DataBoundary, EmptyState, KpiCard, KpiGrid, PageHeader, Skeleton } from '@/components/ui';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { Button, Card, DataBoundary, EmptyState, KpiCard, KpiGrid, PageHeader, Skeleton, StatusBadge } from '@/components/ui';
+import { TERMS, incidentTypeLabel } from '@/lib/domain/glossary';
+import { formatDateTime, formatMoney, formatNumber, formatWeight } from '@/lib/format';
 import { notMeasured, value, type Measured } from '@/lib/measured';
 import { queryView } from '@/lib/queryView';
-import type { Tone } from '@/lib/tokens';
+import { STATUS_TONES, type Tone } from '@/lib/tokens';
 import { cn } from '@/utils';
-import { DashboardStatusBadge, DashboardStatusChart, RouteOverviewPanel, VehicleHealthPanel } from '../components';
+import { DashboardStatusChart, RouteOverviewPanel, VehicleHealthPanel } from '../components';
 import { useDashboardOperations } from '../hooks';
 import type { IncidentSummary, MaintenanceOrderSummary, OperationsDashboard, OrderSummary, RouteSummary } from '../types';
 import { MISSING_COUNT_REASON, dashboardKpis, type DashboardKpiKey, type DashboardKpis } from '../utils/dashboardKpis';
-import { formatCurrency, formatWeight } from '../utils/formatters';
+import { assignedLabel, maintenanceTitle, orderPlace } from '../utils/summaryLabels';
 import { STATUS_ORDER } from '../utils/statusChart';
-
-// Barras por severidad con los mismos tonos que SeverityBadge (todos >= 3:1 sobre blanco).
-const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: '#8200DB',
-  HIGH: '#C10007',
-  MEDIUM: '#BB4D00',
-  LOW: '#62748E',
-};
 
 const OPEN_MAINTENANCE_EMPTY = 'No hay trabajos de mantenimiento abiertos.';
 
@@ -178,12 +171,12 @@ function RoutesList({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">{route.title ?? `Ruta #${route.id}`}</p>
-              <DashboardStatusBadge value={route.status} />
+              <p className="font-medium text-slate-950">{route.title ?? `Ruta ${route.id}`}</p>
+              <StatusBadge domain="route.status" value={route.status} size="sm" />
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              Vehiculo #{route.vehicleId ?? '-'} · Conductor #{route.driverId ?? '-'} ·{' '}
-              {route.finishedOrderIds.length}/{route.orderIds.length} ordenes finalizadas
+              {assignedLabel('vehicle', route.vehicleId)} · {assignedLabel('driver', route.driverId)} ·{' '}
+              {route.finishedOrderIds.length}/{route.orderIds.length} órdenes finalizadas
             </p>
           </div>
         </button>
@@ -202,12 +195,11 @@ function RecentOrdersList({ orders, unavailableReason }: { orders: OrderSummary[
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">Orden #{order.id}</p>
-              <DashboardStatusBadge value={order.status} />
+              <p className="font-medium text-slate-950">Orden {order.id}</p>
+              <StatusBadge domain="order.status" value={order.status} size="sm" />
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              {order.city ?? 'Ciudad no registrada'}, {order.country ?? 'Pais no registrado'} ·{' '}
-              {formatWeight(order.weightKg)}
+              {orderPlace(order)} · {order.weightKg == null ? 'Sin peso registrado' : formatWeight(order.weightKg)}
             </p>
           </div>
         </div>
@@ -226,12 +218,13 @@ function OpenIncidentsList({ incidents, unavailableReason }: { incidents: Incide
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">{incident.type ?? `Incidente #${incident.id}`}</p>
-              <DashboardStatusBadge value={incident.status} />
-              <DashboardStatusBadge value={incident.severity} />
+              <p className="font-medium text-slate-950">{incident.type ? incidentTypeLabel(incident.type) : `Incidente ${incident.id}`}</p>
+              <StatusBadge domain="incident.severity" value={incident.severity} size="sm" />
+              <StatusBadge domain="incident.status" value={incident.status} size="sm" />
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              Reportado {formatDateTime(incident.reportedAt)} · Responsable #{incident.responsibleUserId ?? '-'}
+              Reportado el {formatDateTime(incident.reportedAt)} ·{' '}
+              {incident.responsibleUserId == null ? TERMS.responsible.none : `Responsable ${incident.responsibleUserId}`}
             </p>
           </div>
         </div>
@@ -250,13 +243,15 @@ function OpenMaintenanceList({ orders, unavailableReason }: { orders: Maintenanc
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">{order.maintenanceType ?? `Orden #${order.id}`}</p>
-              <DashboardStatusBadge value={order.status} />
-              <DashboardStatusBadge value={order.priority} />
+              <p className="font-medium text-slate-950">
+                {maintenanceTitle(order)}
+              </p>
+              <StatusBadge domain="maintenance.status" value={order.status} size="sm" />
+              <StatusBadge domain="maintenance.priority" value={order.priority} size="sm" />
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              Vehiculo #{order.vehicleId ?? '-'} · Tecnico #{order.technicianId ?? '-'} ·{' '}
-              {formatCurrency(order.totalCostAmount, order.totalCostCurrency)}
+              {assignedLabel('vehicle', order.vehicleId)} · {assignedLabel('technician', order.technicianId)} ·{' '}
+              {order.totalCostAmount == null ? 'Sin costo registrado' : formatMoney(order.totalCostAmount, order.totalCostCurrency ?? 'PEN')}
             </p>
           </div>
         </div>
@@ -273,11 +268,11 @@ function DashboardContent({ data, onSelectRoute }: { data: OperationsDashboard; 
       <KpiRow kpis={kpis} />
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <DashboardStatusChart title="Vehículos por estado" data={data.fleet.vehiclesByStatus} order={STATUS_ORDER.vehicles} unavailableReason={sections.fleet} emptyMessage="No hay vehículos registrados." />
-        <DashboardStatusChart title="Rutas por estado" data={data.fleet.routesByStatus} order={STATUS_ORDER.routes} unavailableReason={sections.fleet} emptyMessage="No hay rutas registradas." color="#2563EB" />
-        <DashboardStatusChart title="Órdenes por estado" data={data.deliveries.ordersByStatus} order={STATUS_ORDER.orders} unavailableReason={sections.deliveries} emptyMessage="No hay órdenes registradas." />
-        <DashboardStatusChart title="Incidentes por severidad" data={data.incidents.incidentsBySeverity} order={STATUS_ORDER.incidentSeverity} unavailableReason={sections.incidents} emptyMessage="No hay incidentes registrados." colors={SEVERITY_COLORS} />
-        <DashboardStatusChart title="Mantenimiento por estado" data={data.maintenance.ordersByStatus} order={STATUS_ORDER.openMaintenance} unavailableReason={sections.maintenance} emptyMessage={OPEN_MAINTENANCE_EMPTY} pending color="#BB4D00" />
+        <DashboardStatusChart title="Vehículos por estado" domain="vehicle.status" data={data.fleet.vehiclesByStatus} order={STATUS_ORDER.vehicles} unavailableReason={sections.fleet} emptyMessage="No hay vehículos registrados." />
+        <DashboardStatusChart title="Rutas por estado" domain="route.status" data={data.fleet.routesByStatus} order={STATUS_ORDER.routes} unavailableReason={sections.fleet} emptyMessage="No hay rutas registradas." color={STATUS_TONES.info.fill} />
+        <DashboardStatusChart title="Órdenes por estado" domain="order.status" data={data.deliveries.ordersByStatus} order={STATUS_ORDER.orders} unavailableReason={sections.deliveries} emptyMessage="No hay órdenes registradas." />
+        <DashboardStatusChart title="Incidentes por severidad" domain="incident.severity" data={data.incidents.incidentsBySeverity} order={STATUS_ORDER.incidentSeverity} unavailableReason={sections.incidents} emptyMessage="No hay incidentes registrados." colorByTone />
+        <DashboardStatusChart title="Mantenimiento por estado" domain="maintenance.status" data={data.maintenance.ordersByStatus} order={STATUS_ORDER.openMaintenance} unavailableReason={sections.maintenance} emptyMessage={OPEN_MAINTENANCE_EMPTY} pending color={STATUS_TONES.warning.fill} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">

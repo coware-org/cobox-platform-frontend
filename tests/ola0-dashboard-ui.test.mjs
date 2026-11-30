@@ -10,7 +10,7 @@ import { vite } from './helpers/vite.mjs';
 const { DashboardPage, DashboardSkeleton } = await vite.ssrLoadModule('/src/features/dashboard/pages/DashboardPage.tsx');
 const { KpiCard } = await vite.ssrLoadModule('/src/components/ui/kpi-card.tsx');
 const { notMeasured, value } = await vite.ssrLoadModule('/src/lib/measured.ts');
-const { DashboardStatusBadge } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusBadge.tsx');
+const { StatusBadge } = await vite.ssrLoadModule('/src/components/ui/status-badge.tsx');
 const { DashboardStatusChart } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusChart.tsx');
 
 const dashboard = (overrides = {}) => ({
@@ -96,19 +96,20 @@ test('la grafica distingue vacio de no disponible y no ocupa 224 px para decirlo
 });
 
 test('HIGH y CRITICAL se distinguen por color, texto e icono; CANCELLED es neutro', () => {
-  const badge = (value) => renderToStaticMarkup(createElement(DashboardStatusBadge, { value }));
+  // El dashboard usa el badge único con el dominio de cada valor (ux-foundations R2.5).
+  const badge = (value, domain = 'incident.severity') => renderToStaticMarkup(createElement(StatusBadge, { domain, value }));
   const high = badge('HIGH');
   const critical = badge('CRITICAL');
-  assert.match(high, /text-red-700/);
+  assert.match(high, /text-status-warning-fg/);
   assert.match(high, /Alta/);
   assert.match(high, /<svg/);
-  assert.match(critical, /text-purple-700/);
+  assert.match(critical, /text-status-critical-fg/);
   assert.match(critical, /Crítica/);
   assert.match(critical, /<svg/);
-  assert.doesNotMatch(badge('CANCELLED'), /red/);
-  assert.match(badge('CANCELLED'), /text-slate-700/);
-  for (const value of ['HIGH', 'CRITICAL', 'MEDIUM', 'OPEN', 'PENDING', 'ESCALATED', 'CANCELLED']) {
-    assert.doesNotMatch(badge(value), /#EF4444|#D97706/i, value);
+  assert.doesNotMatch(badge('CANCELLED', 'route.status'), /critical/);
+  assert.match(badge('CANCELLED', 'route.status'), /text-status-neutral-fg/);
+  for (const [value, domain] of [['HIGH'], ['CRITICAL'], ['MEDIUM'], ['OPEN', 'incident.status'], ['ESCALATED', 'incident.status'], ['CANCELLED', 'route.status']]) {
+    assert.doesNotMatch(badge(value, domain), /#EF4444|#D97706/i, value);
   }
 });
 

@@ -1,6 +1,8 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, EmptyState } from '@/components/ui';
-import { formatStatusLabel } from '../utils/formatters';
+import { statusSpec, type StatusDomain } from '@/lib/domain/statuses';
+import { formatNumber } from '@/lib/format';
+import { COLOR_TOKENS, STATUS_TONES } from '@/lib/tokens';
 import { statusChartRows } from '../utils/statusChart';
 
 /** Ancho maximo de barra: con pocas categorias Recharts reparte todo el ancho y salen bloques. */
@@ -8,6 +10,8 @@ export const STATUS_BAR_MAX_SIZE = 48;
 
 type DashboardStatusChartProps = {
   title: string;
+  /** Las etiquetas del eje salen del mapa de estados, igual que los badges. */
+  domain?: StatusDomain;
   data: Record<string, number>;
   /** Orden fijo del dominio (ver STATUS_ORDER); las categorias que falten se pintan con 0. */
   order: readonly string[];
@@ -17,21 +21,23 @@ type DashboardStatusChartProps = {
   /** Seccion degradada: se dice "No disponible" con el motivo, nunca el mensaje de vacio. */
   unavailableReason?: string | null;
   color?: string;
-  /** Color por categoria, p. ej. por severidad. Las etiquetas del eje siguen llevando el texto. */
-  colors?: Record<string, string>;
+  /** Cada barra con el relleno de su tono (por severidad). Las etiquetas del eje siguen llevando el texto. */
+  colorByTone?: boolean;
 };
 
 export function DashboardStatusChart({
   title,
+  domain,
   data,
   order,
   emptyMessage,
   pending = false,
   unavailableReason,
-  color = '#0F766E',
-  colors,
+  color = COLOR_TOKENS.brand,
+  colorByTone = false,
 }: DashboardStatusChartProps) {
-  const chartData = statusChartRows(data, order);
+  const chartData = statusChartRows(data, order, domain ? (status) => statusSpec(domain, status).label : undefined);
+  const barColor = (status: string) => (domain && colorByTone ? STATUS_TONES[statusSpec(domain, status).tone].fill : color);
   const total = chartData.reduce((sum, row) => sum + row.value, 0);
 
   return (
@@ -53,12 +59,12 @@ export function DashboardStatusChart({
               <Tooltip
                 cursor={{ fill: '#F1F5F9' }}
                 contentStyle={{ border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }}
-                formatter={(value) => [Number(value).toLocaleString('es-PE'), 'Total']}
-                labelFormatter={(_, payload) => formatStatusLabel(String(payload?.[0]?.payload?.status ?? ''))}
+                formatter={(value) => [formatNumber(Number(value)), 'Total']}
+                labelFormatter={(_, payload) => String(payload?.[0]?.payload?.label ?? '')}
               />
               <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} maxBarSize={STATUS_BAR_MAX_SIZE}>
                 {chartData.map((row) => (
-                  <Cell key={row.status} fill={colors?.[row.status] ?? color} />
+                  <Cell key={row.status} fill={barColor(row.status)} />
                 ))}
               </Bar>
             </BarChart>
