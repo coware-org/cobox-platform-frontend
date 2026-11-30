@@ -71,8 +71,33 @@ export type AiEvidenceAnalysisResource = {
   detectedLabels?: string[];
 };
 
+/**
+ * Alerta de una evidencia tal como la lista el BFF en cada fila (`SmartVisionAlertResource`).
+ * `acknowledgedBy`, `resolvedBy` y `reopenedBy` son subjects del JWT o `incident:<uuid>`: nunca se
+ * pintan tal cual (ux-foundations R11.3).
+ */
+export type EvidenceAlert = {
+  alertId: string;
+  type: string | null;
+  message: string | null;
+  messageCode: string | null;
+  messageParams: Record<string, unknown>;
+  severity: string | null;
+  status: string | null;
+  createdAt: string | null;
+  acknowledgedAt: string | null;
+  acknowledgedBy: string | null;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  reopenedAt: string | null;
+  reopenedBy: string | null;
+  linkedIncidentId: string | null;
+};
+
 export type EvidenceAnalysis = EvidenceAnalysisDetailView & {
   clientEvidenceId: string;
+  /** Las alertas de la evidencia, abiertas o cerradas; [] si no tiene (U12). */
+  alerts: EvidenceAlert[];
 };
 
 /**

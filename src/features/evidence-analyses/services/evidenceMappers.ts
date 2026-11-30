@@ -1,5 +1,5 @@
 import { degradedSections, numberField, operationalContext, record, resourceList, rowDegradedSections, textField, uniqueDegradedSections } from '../../../utils/smartvision.ts';
-import type { DetectedLabel, EvidenceAnalysis, EvidenceAnalysisDetailView, EvidenceAnalysesSummary } from '../types';
+import type { DetectedLabel, EvidenceAlert, EvidenceAnalysis, EvidenceAnalysisDetailView, EvidenceAnalysesSummary } from '../types';
 
 function textList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : [];
@@ -53,6 +53,33 @@ export function toAiEvidenceAnalysisView(data: unknown): EvidenceAnalysisDetailV
   };
 }
 
+/** `alerts` de la fila del historial; las que no traen `alertId` se descartan. */
+function evidenceAlerts(value: unknown): EvidenceAlert[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => record(item)).flatMap((alert) => {
+    const alertId = textField(alert, 'alertId');
+    if (!alertId) return [];
+    const params = alert.messageParams;
+    return [{
+      alertId,
+      type: textField(alert, 'type'),
+      message: textField(alert, 'message'),
+      messageCode: textField(alert, 'messageCode'),
+      messageParams: params && typeof params === 'object' && !Array.isArray(params) ? { ...(params as Record<string, unknown>) } : {},
+      severity: textField(alert, 'severity'),
+      status: textField(alert, 'status'),
+      createdAt: textField(alert, 'createdAt'),
+      acknowledgedAt: textField(alert, 'acknowledgedAt'),
+      acknowledgedBy: textField(alert, 'acknowledgedBy'),
+      resolvedAt: textField(alert, 'resolvedAt'),
+      resolvedBy: textField(alert, 'resolvedBy'),
+      reopenedAt: textField(alert, 'reopenedAt'),
+      reopenedBy: textField(alert, 'reopenedBy'),
+      linkedIncidentId: textField(alert, 'linkedIncidentId'),
+    }];
+  });
+}
+
 export function toEvidenceAnalysis(data: unknown): EvidenceAnalysis {
   const outer = record(data);
   const source = outer.analysis == null ? outer : record(outer.analysis);
@@ -62,6 +89,7 @@ export function toEvidenceAnalysis(data: unknown): EvidenceAnalysis {
     ...view,
     ...operationalContext(outer, source),
     clientEvidenceId: view.evidenceId,
+    alerts: evidenceAlerts(outer.alerts),
     degradedSections: rowDegradedSections(outer),
   };
 }

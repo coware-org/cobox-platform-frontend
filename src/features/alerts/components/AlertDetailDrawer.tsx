@@ -10,8 +10,6 @@ import {
   Drawer,
   DrawerSection,
   EmptyState,
-  EntityLink,
-  EntityName,
   StatusBadge,
   useToast,
 } from '@/components/ui';
@@ -23,7 +21,6 @@ import { apiErrorMessage, conflictIncidentId } from '@/utils/apiError';
 import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
 import {
-  alertActor,
   ALERT_NOTE_MAX,
   ALERT_NOTE_MIN,
   CREATE_INCIDENT_CONFIRMATION,
@@ -39,6 +36,7 @@ import {
   useReopenAlert,
   useResolveAlert,
 } from '../hooks';
+import { ActedBy } from './ActedBy';
 
 type AlertDetailDrawerProps = {
   alertId: string;
@@ -60,25 +58,6 @@ const TEXT_LINK =
 
 function sectionReason(sections: DegradedSection[] | undefined, section: string): string | null {
   return sections?.find((item) => item.section === section)?.reason ?? null;
-}
-
-/** "Por Ana Rojas" o "Cerrada por el incidente 9a4e1f72", nunca el subject (ux-foundations R11.3, U14). */
-function ActedBy({ value }: { value: string | null | undefined }) {
-  const actor = alertActor(value);
-  if (!actor) return null;
-  return (
-    <span className="block text-xs text-text-muted">
-      {actor.kind === 'incident' ? (
-        <>
-          Cerrada por el incidente <EntityLink kind="incident" id={actor.id} label={actor.id.slice(0, 8)} />
-        </>
-      ) : (
-        <>
-          Por <EntityName kind="user" id={actor.ref} />
-        </>
-      )}
-    </span>
-  );
 }
 
 function SkeletonLines({ count = 2 }: { count?: number }) {

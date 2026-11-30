@@ -270,17 +270,6 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
         </dl>
       </Section>
 
-      {context === 'evidence' && (analysis.driverName || analysis.driverId || analysis.routeTitle || analysis.routeId) ? (
-        <Section title="Contexto operativo">
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <Field label="Conductor">{analysis.driverName ?? (analysis.driverId ? `Conductor #${analysis.driverId}` : '-')}</Field>
-            <Field label="Ruta">{analysis.routeTitle ?? (analysis.routeId ? `Ruta #${analysis.routeId}` : '-')}</Field>
-            <Field label="Vehículo">{analysis.vehiclePlate ?? (analysis.vehicleId ? `Vehículo #${analysis.vehicleId}` : '-')}</Field>
-            <Field label="Orden">{analysis.orderLabel ?? (analysis.orderId ? `Orden #${analysis.orderId}` : '-')}</Field>
-          </dl>
-        </Section>
-      ) : null}
-
       <details className="rounded-lg border border-border bg-surface p-3" open={context === 'evidence'}>
         <summary className="cursor-pointer text-xs uppercase text-text-muted">Detalles técnicos</summary>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2">
