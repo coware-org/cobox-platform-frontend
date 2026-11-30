@@ -1,5 +1,6 @@
 import { Info, Loader2, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
-import { Badge, Card } from '@/components/ui';
+import { Card } from '@/components/ui';
+import { cn } from '@/utils';
 import { anomalyLine, narrativeBadge } from '../model/narrative';
 import type { ReportNarrative } from '../types';
 import { usePrintMode } from './printMode';
@@ -21,10 +22,15 @@ export function NarrativePanel({ narrative, pending }: { narrative: ReportNarrat
     <Card className="report-print-block space-y-4 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-base font-semibold text-text">Resumen</h2>
-        <Badge className={narrative.source === 'LLM' ? 'bg-brand-subtle text-brand' : 'bg-surface-muted text-text-muted'}>
+        <span
+          className={cn(
+            'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium',
+            narrative.source === 'LLM' ? 'bg-brand-subtle text-brand' : 'bg-surface-muted text-text-muted',
+          )}
+        >
           {narrative.source === 'LLM' ? <Sparkles className="mr-1 h-3 w-3" aria-hidden="true" /> : null}
           {badge.label}
-        </Badge>
+        </span>
         {print ? (
           <span className="text-xs text-text-muted">{badge.detail}</span>
         ) : (
