@@ -1,7 +1,6 @@
 import { ClipboardList, History, Truck, Wrench } from 'lucide-react';
 import { isAxiosError } from 'axios';
-import { ApiErrorState } from '@/components/shared';
-import { Card, Drawer, Skeleton, StatusBadge } from '@/components/ui';
+import { ApiErrorState, Card, Drawer, Skeleton, StatusBadge } from '@/components/ui';
 import { useVehicleHealth } from '../hooks';
 import { formatDateTime, formatMoney, formatWeight } from '@/lib/format';
 import type { MaintenanceOrderSummary } from '../types';

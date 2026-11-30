@@ -1,7 +1,6 @@
 import { ArrowRight, ClipboardList, Route, Truck, UserRound } from 'lucide-react';
 import { isAxiosError } from 'axios';
-import { ApiErrorState } from '@/components/shared';
-import { Button, Card, Drawer, Skeleton, StatusBadge } from '@/components/ui';
+import { ApiErrorState, Button, Card, Drawer, Skeleton, StatusBadge } from '@/components/ui';
 import { useRouteOverview } from '../hooks';
 import { formatDateTime, formatWeight } from '@/lib/format';
 import type { OrderSummary } from '../types';
