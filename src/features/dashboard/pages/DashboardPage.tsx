@@ -1,6 +1,6 @@
 import { AlertCircle, ClipboardList, RefreshCw, Route, Truck, UserX, Users, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button, Card, DataBoundary, EmptyState, KpiCard, KpiGrid, PageHeader, Skeleton, StatusBadge } from '@/components/ui';
+import { Button, Card, DataBoundary, EmptyState, EntityLink, KpiCard, KpiGrid, PageHeader, Skeleton, StatusBadge } from '@/components/ui';
 import { TERMS, incidentTypeLabel } from '@/lib/domain/glossary';
 import { formatDateTime, formatMoney, formatNumber, formatWeight } from '@/lib/format';
 import { notMeasured, value, type Measured } from '@/lib/measured';
@@ -195,7 +195,9 @@ function RecentOrdersList({ orders, unavailableReason }: { orders: OrderSummary[
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">Orden {order.id}</p>
+              <p className="font-medium text-slate-950">
+                <EntityLink kind="order" id={order.id} label={`Orden ${order.id}`} />
+              </p>
               <StatusBadge domain="order.status" value={order.status} size="sm" />
             </div>
             <p className="mt-1 text-sm text-slate-500">
@@ -218,7 +220,9 @@ function OpenIncidentsList({ incidents, unavailableReason }: { incidents: Incide
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">{incident.type ? incidentTypeLabel(incident.type) : `Incidente ${incident.id}`}</p>
+              <p className="font-medium text-slate-950">
+                <EntityLink kind="incident" id={incident.incidentId} label={incident.type ? incidentTypeLabel(incident.type) : `Incidente ${incident.id}`} />
+              </p>
               <StatusBadge domain="incident.severity" value={incident.severity} size="sm" />
               <StatusBadge domain="incident.status" value={incident.status} size="sm" />
             </div>
@@ -244,13 +248,16 @@ function OpenMaintenanceList({ orders, unavailableReason }: { orders: Maintenanc
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-medium text-slate-950">
-                {maintenanceTitle(order)}
+                <EntityLink kind="maintenanceOrder" id={order.id} label={maintenanceTitle(order)} />
               </p>
               <StatusBadge domain="maintenance.status" value={order.status} size="sm" />
               <StatusBadge domain="maintenance.priority" value={order.priority} size="sm" />
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              {assignedLabel('vehicle', order.vehicleId)} · {assignedLabel('technician', order.technicianId)} ·{' '}
+              {order.vehicleId == null ? assignedLabel('vehicle', null) : (
+                <EntityLink kind="vehicle" id={order.vehicleId} label={assignedLabel('vehicle', order.vehicleId)} />
+              )}{' '}
+              · {assignedLabel('technician', order.technicianId)} ·{' '}
               {order.totalCostAmount == null ? 'Sin costo registrado' : formatMoney(order.totalCostAmount, order.totalCostCurrency ?? 'PEN')}
             </p>
           </div>

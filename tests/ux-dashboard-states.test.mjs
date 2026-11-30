@@ -193,3 +193,13 @@ test('Dashboard: el detalle de la ruta y la salud del vehículo se abren desde l
 
   assert.doesNotMatch(await renderPage('?routeId=4%2Foverview'), /role="dialog"/);
 });
+
+test('Dashboard: los incidentes y las OT abiertos enlazan a su detalle sin pedir más listas (U03, R11)', async () => {
+  const html = await renderPage();
+  assert.match(html, /href="\/incidents\?incidentId=9a4e1f72-5c1d-4b52-9f0e-1d2c3b4a5e6f"[^>]*>Falla mecánica<\/a>/);
+  assert.match(html, /href="\/maintenance\?maintenanceOrderId=34"[^>]*>Mantenimiento correctivo<\/a>/);
+  assert.match(html, /href="\/maintenance\?maintenanceOrderId=35"[^>]*>OT 35<\/a>/);
+  assert.match(html, /href="\/vehicles\?vehicleId=10"[^>]*>Vehículo 10<\/a>/);
+  // Las rutas abren su propio detalle en el dashboard, con el teclado.
+  assert.match(html, /<button type="button"[^>]*>(?:(?!<\/button>).)*Lima Norte · mañana/);
+});
