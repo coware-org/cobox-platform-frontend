@@ -9,7 +9,8 @@ import { vite } from './helpers/vite.mjs';
 const { fleetApi } = await vite.ssrLoadModule('/src/services/api.ts');
 const { incidentsService } = await vite.ssrLoadModule('/src/features/incidents/services/incidentsService.ts');
 const { toIncidentDetail } = await vite.ssrLoadModule('/src/features/incidents/services/incidentMappers.ts');
-const { IncidentDetailPanel } = await vite.ssrLoadModule('/src/features/incidents/components/IncidentDetailPanel.tsx');
+const { IncidentDetailDrawer } = await vite.ssrLoadModule('/src/features/incidents/components/IncidentDetailDrawer.tsx');
+const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 
 const incidentId = '123e4567-e89b-42d3-a456-426614174099';
 const resource = {
@@ -41,19 +42,57 @@ test('el detalle de incidente se pide al BFF', async () => {
   assert.deepEqual(urls, [`/api/v1/desktop/incidents/${incidentId}`]);
 });
 
-test('el panel de incidente muestra el contexto operativo y lo que no se pudo leer', () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const detail = toIncidentDetail(resource);
-  client.setQueryData(['incidents', 'detail', incidentId], detail);
+function renderDrawer(detail, props = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(['incidents', 'detail', detail.incident.incidentId], detail);
+  client.setQueryData(['users', 'directory'], [
+    { id: '5', auth0Subject: 'auth0|lucia', email: 'lucia@cobox.test', firstName: 'Lucía', lastName: 'Paredes' },
+  ]);
   const html = renderToStaticMarkup(createElement(MemoryRouter, null,
-    createElement(QueryClientProvider, { client }, createElement(IncidentDetailPanel, {
-      incident: detail.incident, onClose: () => {}, onChangeStatus: () => {}, onAssignResponsible: () => {},
-    }))));
+    createElement(ToastContext.Provider, { value: { toast: () => {} } },
+      createElement(QueryClientProvider, { client }, createElement(IncidentDetailDrawer, {
+        incidentId: detail.incident.incidentId, onClose: () => {}, ...props,
+      })))));
   client.clear();
+  return html;
+}
+
+test('el panel de incidente muestra el contexto operativo y lo que no se pudo leer', () => {
+  const html = renderDrawer(toIncidentDetail(resource));
   assert.match(html, /Contexto operativo/);
   assert.match(html, /conductor17@fleet\.example/);
   assert.match(html, /XYZ-987/);
   assert.match(html, /Ruta 552 - centro/);
   assert.match(html, /delivery-service no responde/);
   assert.match(html, /Resuelto/);
+});
+
+test('el panel se titula con el tipo, nombra al responsable y deja el UUID en Detalles técnicos', () => {
+  const detail = toIncidentDetail({ ...resource, incident: { ...resource.incident, type: 'ACCIDENT', responsibleUserId: 5 } });
+  const html = renderDrawer(detail);
+  const title = html.match(/<h2 id="[^"]+" class="text-lg[^"]*">([^<]+)<\/h2>/)?.[1];
+  assert.equal(title, 'Accidente');
+  assert.match(html, /Lucía Paredes/);
+  assert.doesNotMatch(html, /Usuario #|Detalle de incidencia/);
+  assert.ok(html.indexOf(incidentId) > html.indexOf('Detalles técnicos'), 'el UUID solo en Detalles técnicos');
+  assert.match(html, /role="dialog"/);
+});
+
+test('un incidente de IA enlaza su alerta y su evidencia (U12)', () => {
+  const alertId = 'a0000000-0000-4000-8000-000000000001';
+  const evidenceId = 'e0000000-0000-4000-8000-000000000001';
+  const detail = toIncidentDetail({
+    ...resource,
+    incident: { ...resource.incident, sourceType: 'AI_ALERT', sourceAlertId: alertId, sourceClientEvidenceId: evidenceId },
+  });
+  const html = renderDrawer(detail);
+  assert.match(html, new RegExp(`href="/smartvision\\?alertId=${alertId}"[^>]*>Alerta a0000000<`));
+  assert.match(html, new RegExp(`href="/evidence-analyses\\?evidenceId=${evidenceId}"[^>]*>Evidencia e0000000<`));
+  assert.match(html, /Ver en Evidencias/);
+});
+
+test('un reporte del conductor sin alerta dice que no la trae, en lugar de esconder la sección', () => {
+  const html = renderDrawer(toIncidentDetail(resource));
+  assert.match(html, /Incidente sin alerta ni evidencia vinculadas/);
+  assert.match(html, /la verás en esa alerta, en Alertas IA/);
 });

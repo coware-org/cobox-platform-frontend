@@ -19,28 +19,13 @@ import {
 import { ApiErrorState, TablePagination } from '@/components/shared';
 import { EmptyState, PageHeader } from '@/components/common';
 import { usePagination } from '@/hooks';
+import { useCreateIncident, useIncidentBySourceAlert, useIncidents } from '../hooks';
+import type { CreateIncidentPayload, Incident, IncidentSeverity, IncidentStatus } from '../types';
 import {
-  useAssignResponsible,
-  useCreateIncident,
-  useIncidentBySourceAlert,
-  useIncidents,
-  useUpdateIncidentStatus,
-} from '../hooks';
-import type {
-  AssignResponsiblePayload,
-  CreateIncidentPayload,
-  Incident,
-  IncidentSeverity,
-  IncidentStatus,
-  UpdateIncidentStatusPayload,
-} from '../types';
-import {
-  AssignResponsibleDialog,
   CreateIncidentDialog,
-  IncidentDetailPanel,
+  IncidentDetailDrawer,
   IncidentSeverityBadge,
   IncidentStatusBadge,
-  UpdateIncidentStatusDialog,
 } from '../components';
 import { apiErrorMessage } from '@/utils/apiError';
 import { incidentTypeLabel } from '@/utils/smartvisionLabels';
@@ -68,8 +53,6 @@ export function IncidentsPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | IncidentStatus>('all');
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
 
   const { toast } = useToast();
@@ -77,8 +60,6 @@ export function IncidentsPage() {
   const sourceIncidentQuery = useIncidentBySourceAlert(sourceAlertId);
 
   const createIncidentMutation = useCreateIncident();
-  const updateStatusMutation = useUpdateIncidentStatus();
-  const assignMutation = useAssignResponsible();
 
   const incidents = useMemo(() => incidentsQuery.data ?? [], [incidentsQuery.data]);
 
@@ -154,46 +135,6 @@ export function IncidentsPage() {
         });
       },
     });
-  };
-
-  const handleStatusSubmit = (payload: UpdateIncidentStatusPayload) => {
-    if (!activeIncident) return;
-    updateStatusMutation.mutate(
-      { incidentId: activeIncident.incidentId, payload },
-      {
-        onSuccess: (updated) => {
-          setSelectedIncident(updated);
-          setIsStatusOpen(false);
-          toast({ title: 'Estado actualizado correctamente', type: 'success' });
-        },
-        onError: (error: unknown) => {
-          toast({
-            title: apiErrorMessage(error, 'Error al cambiar estado'),
-            type: 'error',
-          });
-        },
-      },
-    );
-  };
-
-  const handleAssignSubmit = (payload: AssignResponsiblePayload) => {
-    if (!activeIncident) return;
-    assignMutation.mutate(
-      { incidentId: activeIncident.incidentId, payload },
-      {
-        onSuccess: (updated) => {
-          setSelectedIncident(updated);
-          setIsAssignOpen(false);
-          toast({ title: 'Responsable asignado correctamente', type: 'success' });
-        },
-        onError: (error: unknown) => {
-          toast({
-            title: apiErrorMessage(error, 'Error al asignar responsable'),
-            type: 'error',
-          });
-        },
-      },
-    );
   };
 
   const columns = [
@@ -470,14 +411,10 @@ export function IncidentsPage() {
       </div>
 
       {activeIncident ? (
-        <IncidentDetailPanel
-          incident={activeIncident}
-          isUpdating={
-            updateStatusMutation.isPending || assignMutation.isPending
-          }
+        <IncidentDetailDrawer
+          incidentId={activeIncident.incidentId}
+          fallbackIncident={activeIncident}
           onClose={() => setSelectedIncident(null)}
-          onChangeStatus={() => setIsStatusOpen(true)}
-          onAssignResponsible={() => setIsAssignOpen(true)}
         />
       ) : null}
 
@@ -487,26 +424,6 @@ export function IncidentsPage() {
         onClose={() => setIsCreateOpen(false)}
         onSubmit={handleCreateSubmit}
       />
-
-      {activeIncident ? (
-        <>
-          <UpdateIncidentStatusDialog
-            open={isStatusOpen}
-            isSubmitting={updateStatusMutation.isPending}
-            currentStatus={activeIncident.status}
-            onClose={() => setIsStatusOpen(false)}
-            onSubmit={handleStatusSubmit}
-          />
-
-          <AssignResponsibleDialog
-            open={isAssignOpen}
-            isSubmitting={assignMutation.isPending}
-            currentResponsibleId={activeIncident.responsibleUserId}
-            onClose={() => setIsAssignOpen(false)}
-            onSubmit={handleAssignSubmit}
-          />
-        </>
-      ) : null}
     </div>
   );
 }
