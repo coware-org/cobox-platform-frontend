@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page` y PR 7 en `feat/ux-evidence-page`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page`, PR 7 en `feat/ux-evidence-page` y PR 10 en `feat/ux-orders-routes`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -153,9 +153,17 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - Los listados y paneles caben a 1024, 1280, 1440 y 1920 px. Enter abre el detalle, Escape restaura el foco al volver a la lista y la recarga conserva el filtro. El alta de vehículo, el cambio de estado y la asignación de ruta se verificaron con respuestas simuladas.
 
 ## PR 10 — Órdenes y Rutas como listas de consulta (`feat(orders)` + `feat(routes)`)
-- [ ] 45. Órdenes: fixture, `DataTable` ordenable, con la fecha y la ruta cuando el dato existe, detalle en `Drawer` en lugar del panel en línea, y `orderId` en la URL (U26). Borra `MetricCard` y el panel en línea.
-- [ ] 46. Rutas: fixture, `StatusBadge` (sin "CANCELLED" crudo), `routeId` en la URL y `Drawer`. **No** se rediseñan la tarjeta ni el diálogo de asignación: eso es del paso 3. Borra `RouteStatusBadge`, `RouteDetailsPanel` y `src/modules/routes`; `fleet.types.ts` se mueve a su feature.
-- [ ] 47. Grep, axe y responsive. Si el paso 3 ya tocó estas pantallas, este PR se rebasa sobre él.
+- [x] 45. Órdenes: fixture, `DataTable` ordenable, con la fecha y la ruta cuando el dato existe, detalle en `Drawer` en lugar del panel en línea, y `orderId` en la URL (U26). Borra `MetricCard` y el panel en línea.
+  - `tests/fixtures/orders.json` y `tests/ux-orders-states.test.mjs`. Por defecto, la más reciente primero (`createdAt` de delivery; sin él, "—" y al final). `q`, `status`, `sort`, `page`, `size` y `orderId` en la URL.
+  - Columnas: orden (dirección y "Orden 61"), ruta y estado (prioridad 1); conductor y fecha (2); vehículo y peso (3). Si las rutas no cargan, la ruta dice "No disponible", nunca "Sin ruta". Los KPI enlazan a la lista filtrada.
+  - El panel mantiene las acciones: asignar o cambiar ruta, marcar como lista y, solo para el conductor, tránsito y entrega. `EntityLink` ya enlaza a las órdenes.
+- [x] 46. Rutas: fixture, `StatusBadge` (sin "CANCELLED" crudo), `routeId` en la URL y `Drawer`. **No** se rediseñan la tarjeta ni el diálogo de asignación: eso es del paso 3. Borra `RouteStatusBadge`, `RouteDetailsPanel` y `src/modules/routes`; `fleet.types.ts` se mueve a su feature.
+  - `tests/fixtures/routes.json` y `tests/ux-routes-states.test.mjs`. `q`, `status`, `driver`, `vehicle` y `routeId` en la URL; conductores por nombre y no por correo.
+  - El panel enlaza conductor, vehículo y órdenes, y muestra las horas de fleet y, si llega, la cancelación (`cancelledAt`, `cancelReason`), sin acciones nuevas. "Marcar entregada" ya no se ofrece en rutas completadas o canceladas. `EntityLink` ya enlaza a las rutas.
+  - `fleet.types.ts` no se movió: sin `src/modules/routes` solo lo usaba `services/fleet.service.ts`, que nadie importaba. Se borraron los dos (R13.5).
+- [x] 47. Grep, axe y responsive. Si el paso 3 ya tocó estas pantallas, este PR se rebasa sobre él.
+  - `tests/ux-orders-routes-closing.test.mjs`: paleta, copy, código retirado y ancho de columnas por prioridad.
+  - Chromium headless con axe-core 4.10.2 sobre los fixtures: 0 infracciones en la lista y el panel de Órdenes (con y sin ruta, y con las rutas caídas), y en la lista y los paneles de Rutas (planificada, en curso y cancelada). Lo único que salió, el cuerpo del `Drawer` desplazable sin nada enfocable, se corrigió en el `Drawer`. Sin desborde horizontal a 1024, 1280, 1440 y 1920 px. Enter abre el detalle y Escape devuelve el foco a la fila o a la tarjeta.
 
 ## PR 11 — Dashboard, solo primitivas (`feat(dashboard)`)
 - [ ] 48. Sustituir `DashboardKpiCard`, `DashboardStatusBadge`, `DashboardWidgetState`, `DashboardDegradedNotice` y `DashboardDetailsPanel` por las primitivas. Los KPI enlazan a la lista filtrada por URL. Sin títulos recortados a 1280 ni a 1440 (U19).
