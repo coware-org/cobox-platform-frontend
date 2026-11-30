@@ -27,6 +27,7 @@ const { MIGRATED_FILES } = await import('../scripts/check-copy.mjs');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 const { Dialog } = await vite.ssrLoadModule('/src/components/ui/dialog.tsx');
+const { Drawer, DrawerSection } = await vite.ssrLoadModule('/src/components/ui/drawer.tsx');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
 const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
@@ -46,6 +47,7 @@ const PRIMITIVE_FILES = [
   'src/components/ui/api-error-state.tsx',
   // PR 3: diálogos, panel lateral y formularios.
   'src/components/ui/dialog.tsx',
+  'src/components/ui/drawer.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -546,4 +548,48 @@ test('Dialog: descripción enlazada, tamaños, pie fijo y alertdialog', () => {
   assert.match(html, /max-w-md/);
   assert.match(html, /overflow-y-auto p-6">cuerpo<\/div><div class="[^"]*border-t border-border[^"]*"><button type="button">Resolver<\/button><\/div>/);
   assert.match(dialog({ size: 'md' }), /max-w-xl/);
+});
+
+const drawer = (props, ...children) => render(Drawer, { open: true, title: 'ABC-123', onClose: () => {}, ...props }, ...children);
+
+test('Drawer cerrado no pinta nada', () => {
+  assert.equal(drawer({ open: false }, 'contenido'), '');
+});
+
+test('Drawer: el panel es el diálogo, con aria-modal y aria-labelledby al nombre del objeto (R8.1, R8.2)', () => {
+  const html = drawer({ subtitle: 'Operativo · hace 3 min' }, 'contenido');
+  assert.match(html, /^<div class="fixed inset-0 z-40[^"]*bg-text\/30/);
+  assert.match(html, /<div class="flex-1" aria-hidden="true"><\/div>/, 'el velo no es un control');
+  assert.match(html, /<div tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="[^"]+" class="[^"]*md:w-\[32rem\]/);
+  assertLabelledBy(html, 'ABC-123');
+  assert.match(html, /Operativo · hace 3 min/);
+  assert.equal(count(html, 'aria-label="Cerrar"'), 1);
+  assert.doesNotMatch(html, /Cerrar panel|Cerrar detalle/);
+  assert.match(html, /overflow-y-auto p-5">contenido<\/div><\/div><\/div>$/, 'sin pie si no hay acciones');
+});
+
+test('Drawer: anchos sm, md y lg y pie fijo', () => {
+  assert.match(drawer({ width: 'sm' }), /md:w-\[24rem\]/);
+  assert.match(drawer({ width: 'lg' }), /md:w-\[48rem\]/);
+  const html = drawer({ footer: createElement('button', { type: 'button' }, 'Resolver') }, 'contenido');
+  assert.match(html, /<div class="border-t border-border bg-surface p-5"><button type="button">Resolver<\/button><\/div>/);
+});
+
+test('common/DetailDrawer reexporta el Drawer: abierto por defecto y con el ancho antiguo como clase', () => {
+  const html = render(common.DetailDrawer, { title: 'Detalle de evidencia', onClose: () => {}, width: 'md:w-[36rem]' }, 'contenido');
+  assert.match(html, /role="dialog" aria-modal="true"/);
+  assertLabelledBy(html, 'Detalle de evidencia');
+  assert.match(html, /md:w-\[36rem\]/);
+  assert.doesNotMatch(html, /md:w-\[32rem\]/);
+  assert.match(render(common.DetailDrawer, { title: 'Ruta 7', onClose: () => {}, width: 'lg' }, 'x'), /md:w-\[48rem\]/);
+  assert.equal(render(common.DetailDrawer, { title: 'Ruta 7', onClose: () => {}, open: false }, 'x'), '');
+  assert.equal(common.DetailSection, DrawerSection);
+});
+
+test('DrawerSection: título de sección con tokens, descripción y acciones', () => {
+  const html = render(DrawerSection, { title: 'Contexto', description: 'Ruta y conductor', actions: createElement('a', { href: '#x' }, 'Ver') }, 'cuerpo');
+  assert.match(html, /^<section/);
+  assert.match(html, /<h3 class="[^"]*text-brand">Contexto<\/h3>/);
+  assert.match(html, /Ruta y conductor/);
+  assert.match(html, /<a href="#x">Ver<\/a>/);
 });
