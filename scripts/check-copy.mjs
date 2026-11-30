@@ -28,6 +28,8 @@ export const MIGRATED_FILES = [
   'src/lib/queryView.ts',
   'src/components/ui/tone.ts',
   'src/components/ui/status-badge.tsx',
+  'src/components/ui/page-header.tsx',
+  'src/components/common/PageHeader.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
