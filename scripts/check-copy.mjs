@@ -63,6 +63,7 @@ export const MIGRATED_FILES = [
   'src/features/smartvision/components/CategoryProgress.tsx',
   'src/features/smartvision/model/inbox.ts',
   'src/features/alerts/components/AlertDetailDrawer.tsx',
+  'src/features/alerts/components/ActedBy.tsx',
   'src/features/alerts/services/alertDetailState.ts',
   'src/features/evidence-analyses/components/AiAnalysisCard.tsx',
   'src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx',
