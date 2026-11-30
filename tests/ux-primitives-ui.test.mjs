@@ -212,6 +212,16 @@ test('KpiCard con href: toda la tarjeta es un enlace con su contenido como nombr
   assert.match(html, /Alertas abiertas[\s\S]*>4</);
 });
 
+test('KpiCard data-value: el número medido, vacío sin dato o cargando (attention-dashboard R10.3)', () => {
+  assert.match(kpi({ value: measured(1450) }), /data-kpi="open-incidents" data-state="value" data-value="1450"/);
+  assert.match(kpi({ value: measured(0) }), /data-value="0"/);
+  assert.match(kpi({ value: { kind: 'not_measured', reason: 'HTTP 503' } }), /data-state="not_measured" data-value=""/);
+  assert.match(kpi({ value: { kind: 'not_applicable', reason: 'Sin paradas' } }), /data-value=""/);
+  assert.match(kpi({ value: 'loading' }), /data-state="loading" data-value=""/);
+  const link = routed(createElement(KpiCard, { id: 'K6', title: 'Alertas IA sin revisar', value: measured(5), href: '/smartvision?status=OPEN' }));
+  assert.match(link, /^<a [^>]*data-kpi="K6" data-state="value" data-value="5"/);
+});
+
 test('KpiGrid: auto-fit con ancho mínimo', () => {
   const html = render(KpiGrid, { minItemWidth: '12rem' }, kpi({ value: measured(1) }));
   assert.match(html, /grid-cols-\[repeat\(auto-fit,minmax\(min\(var\(--kpi-min\),100%\),1fr\)\)\]/);
