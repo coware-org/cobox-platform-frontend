@@ -9,6 +9,7 @@ import { vite } from './helpers/vite.mjs';
 
 const { AlertDetailDrawer } = await vite.ssrLoadModule('/src/features/alerts/components/AlertDetailDrawer.tsx');
 const { mapAlerts, toAlertDetail } = await vite.ssrLoadModule('/src/features/alerts/services/alertMappers.ts');
+const { EvidenceAnalysisDetail } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx');
 const { EvidenceAnalysisStatusBadge } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/EvidenceAnalysisStatusBadge.tsx');
 const { toAiEvidenceAnalysisView } = await vite.ssrLoadModule('/src/features/evidence-analyses/services/evidenceMappers.ts');
 const { IncidentDetailPanel } = await vite.ssrLoadModule('/src/features/incidents/components/IncidentDetailPanel.tsx');
@@ -60,6 +61,29 @@ test('crear incidente queda deshabilitado con el motivo visible en una alerta re
   const button = html.match(/<button[^>]*>(?:(?!<\/button>).)*Crear incidente(?:(?!<\/button>).)*<\/button>/)?.[0] ?? '';
   assert.match(button, /disabled=""/);
   assert.match(html, /La alerta ya está resuelta/);
+});
+
+test('las dos confianzas tienen nombre y escala propios y el fraude degradado es no evaluado', () => {
+  const html = render(createElement(EvidenceAnalysisDetail, { evidenceId, analysis: toAiEvidenceAnalysisView(degradedAnalysis) }));
+  assert.match(html, /Señal del proveedor de visión/);
+  assert.match(html, />94%</);
+  assert.match(html, /Confianza visual \(validación dimensional\)/);
+  assert.match(html, /83%/);
+  assert.match(html, /No evaluado/);
+  assert.match(html, /Contexto insuficiente/);
+  assert.doesNotMatch(html, />0%</);
+  assert.match(html, /Foto de entrega/);
+  assert.doesNotMatch(html, />DELIVERY_PHOTO</);
+});
+
+test('las metricas nulas se muestran no disponibles, nunca 0', () => {
+  const html = render(createElement(EvidenceAnalysisDetail, {
+    evidenceId,
+    analysis: toAiEvidenceAnalysisView({ clientEvidenceId: evidenceId, status: 'COMPLETED', evidenceType: 'SIGNED_RECEIPT', confidenceScore: null, fraudScore: null }),
+  }));
+  assert.match(html, /No disponible/);
+  assert.doesNotMatch(html, />0%</);
+  assert.match(html, /Signed Receipt/);
 });
 
 test('el estado degradado se explica en lugar de mostrarse como codigo', () => {

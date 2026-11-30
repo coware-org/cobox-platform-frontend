@@ -4,6 +4,7 @@ import { AxiosError } from 'axios';
 import fixtures from './fixtures/smartvision.json' with { type: 'json' };
 import { mapAlerts, toAlertDetail } from '../src/features/alerts/services/alertMappers.ts';
 import { createIncidentAction, mergeAlertDetail } from '../src/features/alerts/services/alertDetailState.ts';
+import { formatProviderSignal, fraudScoreDisplay } from '../src/features/evidence-analyses/services/scores.ts';
 import { incidentSourceLabel } from '../src/features/incidents/labels.ts';
 import {
   alertTypeLabel,
@@ -159,3 +160,18 @@ test('sin traduccion usa el mensaje del backend y si no hay, un generico por est
 
 // F0.4 — dos confianzas, fraude no evaluado y nulos
 
+test('la senal del proveedor esta en 0-100 y un nulo nunca se pinta como 0', () => {
+  assert.equal(formatProviderSignal(93.5), '94%');
+  assert.equal(formatProviderSignal(1), '1%');
+  assert.equal(formatProviderSignal(null), 'No disponible');
+  assert.equal(formatProviderSignal(Number.NaN), 'No disponible');
+});
+
+test('el fraude de un analisis degradado es no evaluado, no 0%', () => {
+  const degraded = fraudScoreDisplay('DEGRADED', 0);
+  assert.equal(degraded.value, 'No evaluado');
+  assert.match(degraded.note ?? '', /Contexto insuficiente/);
+  assert.deepEqual(fraudScoreDisplay('COMPLETED', null), { value: 'No disponible', note: null });
+  assert.deepEqual(fraudScoreDisplay('FRAUD_SUSPECTED', 0.95), { value: '95%', note: null });
+  assert.deepEqual(fraudScoreDisplay('COMPLETED', 0), { value: '0%', note: null });
+});

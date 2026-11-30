@@ -56,7 +56,7 @@ function AxisItem({
 }: {
   label: string;
   value: string;
-  confidence?: string | null;
+  confidence?: { label: string; value: string };
   dot: string;
 }) {
   return (
@@ -67,7 +67,7 @@ function AxisItem({
         <p className="text-sm font-medium text-gray-900">{value}</p>
       </div>
       {confidence !== undefined ? (
-        <p className="mt-1 text-xs text-gray-500">Confianza: {confidence}</p>
+        <p className="mt-1 text-xs text-gray-500">{confidence.label}: {confidence.value}</p>
       ) : null}
     </div>
   );
@@ -105,7 +105,10 @@ export function EvidenceDimensionalSection({ dimensional }: { dimensional: Dimen
         <AxisItem
           label="Visual"
           value={visualLabels[dimensional.visualAssessment ?? ''] ?? '—'}
-          confidence={formatConfidence01(dimensional.visualConfidence)}
+          confidence={{
+            label: 'Confianza visual (validación dimensional)',
+            value: formatConfidence01(dimensional.visualConfidence),
+          }}
           dot={axisDot(dimensional.visualAssessment, ['COMPATIBLE'], ['INCOMPATIBLE'])}
         />
         <AxisItem
