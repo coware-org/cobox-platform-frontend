@@ -12,27 +12,12 @@ import {
   verdictLabel,
   visionServiceLabel,
 } from '../../../utils/smartvisionLabels.ts';
+import { notApplicable, notMeasured, value, type Measured } from '../../../lib/measured.ts';
 import { explainDimensional, reasonExplanations, reasonLabels } from './dimensionalExplanations.ts';
 import type { DetectedLabel, EvidenceAnalysisDetailView, ReasonCode } from '../types/index.ts';
 
-/**
- * Una metrica del analisis (R10.2). Un null del backend nunca se pinta como 0: es `not_measured`
- * (se debia medir y no hay dato) o `not_applicable` (no tiene sentido medirlo), siempre con motivo.
- */
-export type Measured<T> =
-  | { kind: 'value'; value: T }
-  | { kind: 'not_measured'; reason: string }
-  | { kind: 'not_applicable'; reason: string };
-
-export const value = <T>(item: T): Measured<T> => ({ kind: 'value', value: item });
-export const notMeasured = <T>(reason: string): Measured<T> => ({ kind: 'not_measured', reason });
-export const notApplicable = <T>(reason: string): Measured<T> => ({ kind: 'not_applicable', reason });
-
-/** Texto de una metrica: el valor formateado, o "No medido" / "No aplica" con su motivo aparte. */
-export function measuredText<T>(item: Measured<T>, format: (value: T) => string): string {
-  if (item.kind === 'value') return format(item.value);
-  return item.kind === 'not_applicable' ? 'No aplica' : 'No medido';
-}
+// Measured<T> se movio a lib/measured (ux-foundations R5.3); se reexporta sin cambiar la API.
+export { measuredText, notApplicable, notMeasured, value, type Measured } from '../../../lib/measured.ts';
 
 /** Vista desde la que se mira el analisis: decide encabezado y enfasis (02b §5). */
 export type AiAnalysisContext = 'alert' | 'evidence' | 'incident';
