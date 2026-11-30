@@ -1,4 +1,4 @@
-import { AlertCircle, ClipboardList, RefreshCw, Route, Truck, Users, Wrench } from 'lucide-react';
+import { AlertCircle, ClipboardList, RefreshCw, Route, Truck, UserX, Users, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Button, Card, Skeleton } from '@/components/ui';
@@ -13,6 +13,7 @@ import {
 } from '../components';
 import { useDashboardOperations } from '../hooks';
 import type { IncidentSummary, MaintenanceOrderSummary, OrderSummary, RouteSummary } from '../types';
+import { dashboardKpis } from '../utils/dashboardKpis';
 import { formatCurrency, formatDateTime, formatWeight } from '../utils/formatters';
 
 function DashboardSkeleton() {
@@ -62,9 +63,17 @@ function SectionCard({
   );
 }
 
-function ActiveRoutesList({ routes, onSelectRoute }: { routes: RouteSummary[]; onSelectRoute: (routeId: number) => void }) {
+function RoutesList({
+  title,
+  routes,
+  onSelectRoute,
+}: {
+  title: string;
+  routes: RouteSummary[];
+  onSelectRoute: (routeId: number) => void;
+}) {
   return (
-    <SectionCard title="Rutas activas" empty={routes.length === 0}>
+    <SectionCard title={title} empty={routes.length === 0}>
       {routes.map((route) => (
         <button
           key={route.id}
@@ -169,6 +178,7 @@ export function DashboardPage() {
   const [selectedRouteId, setSelectedRouteId] = useState<number>();
   const [selectedVehicleId, setSelectedVehicleId] = useState<number>();
   const data = dashboardQuery.data;
+  const kpis = data ? dashboardKpis(data) : undefined;
 
   const closeDetailsPanel = () => {
     setSelectedRouteId(undefined);
@@ -182,7 +192,7 @@ export function DashboardPage() {
 
   if (dashboardQuery.isLoading) return <DashboardSkeleton />;
 
-  if (dashboardQuery.isError || !data) {
+  if (dashboardQuery.isError || !data || !kpis) {
     return <ApiErrorState onRetry={() => void dashboardQuery.refetch()} />;
   }
 
@@ -207,12 +217,15 @@ export function DashboardPage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-7">
         <DashboardKpiCard title="Vehiculos" value={data.fleet.totalVehicles} detail="Unidades registradas" icon={Truck} tone="teal" />
         <DashboardKpiCard title="Conductores" value={data.fleet.totalDrivers} detail="Conductores registrados" icon={Users} tone="blue" />
-        <DashboardKpiCard title="Rutas activas" value={data.fleet.activeRoutes.length} detail={`${data.fleet.totalRoutes} rutas totales`} icon={Route} tone="blue" />
+        <DashboardKpiCard title="Rutas activas" value={kpis.activeRoutes} detail={`${data.fleet.totalRoutes} rutas totales`} icon={Route} tone="blue" />
+        {kpis.unassignedRoutes !== null ? (
+          <DashboardKpiCard title="Rutas sin asignar" value={kpis.unassignedRoutes} detail="Sin conductor o sin vehiculo" icon={UserX} tone="amber" />
+        ) : null}
         <DashboardKpiCard title="Ordenes" value={data.deliveries.totalOrders} detail="Ordenes agregadas" icon={ClipboardList} tone="teal" />
-        <DashboardKpiCard title="Incidentes" value={data.incidents.openIncidents.length} detail={`${data.incidents.totalIncidents} incidentes totales`} icon={AlertCircle} tone="red" />
+        <DashboardKpiCard title="Incidentes" value={kpis.openIncidents} detail={`${data.incidents.totalIncidents} incidentes totales`} icon={AlertCircle} tone="red" />
         <DashboardKpiCard title="Mantenimiento" value={data.maintenance.totalOpenWork} detail="Trabajos abiertos" icon={Wrench} tone="amber" />
       </div>
 
@@ -225,7 +238,10 @@ export function DashboardPage() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <ActiveRoutesList routes={data.fleet.activeRoutes} onSelectRoute={selectRoute} />
+        <RoutesList title="Rutas activas" routes={data.fleet.activeRoutes} onSelectRoute={selectRoute} />
+        {kpis.unassignedRoutes !== null ? (
+          <RoutesList title="Rutas sin asignar" routes={kpis.unassignedRouteList} onSelectRoute={selectRoute} />
+        ) : null}
         <RecentOrdersList orders={data.deliveries.recentOrders} />
         <OpenIncidentsList incidents={data.incidents.openIncidents} />
         <OpenMaintenanceList orders={data.maintenance.openOrders} />

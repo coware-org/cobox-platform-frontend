@@ -67,6 +67,11 @@ export type FleetDashboard = {
   driversByStatus: Record<string, number>;
   routesByStatus: Record<string, number>;
   activeRoutes: RouteSummary[];
+  /** Conteo real; activeRoutes es una muestra. Opcional hasta que el BFF lo publique en todos los entornos. */
+  activeRoutesCount?: number;
+  /** Rutas PLANNED o IN_PROGRESS sin conductor o sin vehiculo. */
+  unassignedRoutesCount?: number;
+  unassignedRoutes?: RouteSummary[];
 };
 
 export type DeliveriesDashboard = {
@@ -80,6 +85,8 @@ export type IncidentsDashboard = {
   incidentsByStatus: Record<string, number>;
   incidentsBySeverity: Record<string, number>;
   openIncidents: IncidentSummary[];
+  /** Conteo real; openIncidents es una muestra de los mas recientes. */
+  openIncidentsCount?: number;
 };
 
 export type MaintenanceDashboard = {
