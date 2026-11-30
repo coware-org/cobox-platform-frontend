@@ -87,15 +87,16 @@ test('se ignoran los identificadores de orden desconocidos', () => {
   assert.equal(isPlanEmpty(plan), true);
 });
 
-test('las ordenes en RECEIVED y PROCESSING requieren marcado previo', () => {
+// Ola 0: el backend solo marca como lista una orden RECEIVED; PROCESSING deja de ser asignable.
+test('las ordenes en RECEIVED requieren marcado previo y las PROCESSING se descartan', () => {
   const plan = buildPlan(
     route(),
     selection({ orderIds: ['1', '2', '3'] }),
     [order('1', 'RECEIVED'), order('2', 'PROCESSING'), order('3', 'READY_FOR_DISPATCH')],
   );
 
-  assert.deepEqual(plan.orderIdsToMarkReady, ['1', '2']);
-  assert.deepEqual(plan.orderIdsToAdd, ['1', '2', '3']);
+  assert.deepEqual(plan.orderIdsToMarkReady, ['1']);
+  assert.deepEqual(plan.orderIdsToAdd, ['1', '3']);
 });
 
 test('nunca se marcan ordenes en transito, entregadas ni canceladas', () => {
@@ -114,7 +115,7 @@ test('el plan conserva el orden de la seleccion del usuario', () => {
   const plan = buildPlan(
     route(),
     selection({ orderIds: ['30', '10', '20'] }),
-    [order('10', 'RECEIVED'), order('20', 'PROCESSING'), order('30', 'READY_FOR_DISPATCH')],
+    [order('10', 'RECEIVED'), order('20', 'RECEIVED'), order('30', 'READY_FOR_DISPATCH')],
   );
 
   assert.deepEqual(plan.orderIdsToMarkReady, ['10', '20']);
@@ -205,11 +206,13 @@ test('los conductores asignables incluyen el ya asignado aunque no este disponib
   );
 });
 
+// Ola 0: una orden que ya esta en una ruta activa no admite otro destino (409),
+// por eso la ruta que la contiene aqui esta completada.
 test('las rutas para una orden excluyen las completadas y las que ya la contienen', () => {
   const routes = [
     { ...route({ id: '1' }) },
     { ...route({ id: '2', status: 'COMPLETED' as RouteStatus }) },
-    { ...route({ id: '3', orderIds: ['50'] }) },
+    { ...route({ id: '3', status: 'COMPLETED' as RouteStatus, orderIds: ['50'] }) },
     { ...route({ id: '4', status: 'IN_PROGRESS' as RouteStatus }) },
   ];
 

@@ -1,5 +1,6 @@
 import { ClipboardList, RouteIcon, Truck, UserRound } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
+import { assignmentAvailability } from '../services/routeAssignmentPlan';
 import type { Route } from '../types';
 import { RouteStatusBadge } from './RouteStatusBadge';
 
@@ -78,7 +79,7 @@ export function RouteCard({
       <div className="mt-5 border-t border-[#E2E8F0] pt-3">
         <Button
           className="h-9 w-full text-xs"
-          disabled={route.status === 'COMPLETED'}
+          disabled={!assignmentAvailability(route).canEditOrders}
           onClick={() => onAssign(route)}
         >
           Asignar

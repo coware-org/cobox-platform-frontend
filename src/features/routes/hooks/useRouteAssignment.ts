@@ -149,7 +149,7 @@ export function useAssignRoutePlan() {
       try {
         for (const orderId of plan.orderIdsToMarkReady) {
           const status = statusByOrderId.get(orderId);
-          if (status !== ('RECEIVED' satisfies OrderStatus) && status !== ('PROCESSING' satisfies OrderStatus)) {
+          if (status !== ('RECEIVED' satisfies OrderStatus)) {
             continue;
           }
 
