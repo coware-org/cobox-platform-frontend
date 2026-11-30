@@ -76,6 +76,16 @@ export const MIGRATED_FILES = [
   'src/components/ui/entity-link.tsx',
   'src/components/ui/entity-select.tsx',
   'src/components/ui/entity-select-state.ts',
+  // PR 6: Incidentes.
+  'src/features/incidents/pages/IncidentsPage.tsx',
+  'src/features/incidents/model/incidentList.ts',
+  'src/features/incidents/components/IncidentDetailDrawer.tsx',
+  'src/features/incidents/components/AssignResponsibleDialog.tsx',
+  'src/features/incidents/components/CreateIncidentDialog.tsx',
+  'src/features/incidents/components/UpdateIncidentStatusDialog.tsx',
+  'src/features/incidents/components/responsible.ts',
+  'src/features/incidents/labels.ts',
+  'src/features/incidents/navigation.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
