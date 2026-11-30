@@ -95,8 +95,9 @@ test('evidencia, origen de ubicacion, OCR y estados se muestran en espanol', () 
 test('un incidente reportado por el conductor no se etiqueta como manual', () => {
   assert.equal(incidentSourceLabel('DRIVER'), 'Conductor');
   assert.equal(incidentSourceLabel('AI_ALERT'), 'Alerta IA');
-  assert.equal(incidentSourceLabel('MANUAL'), 'Manual');
-  assert.equal(incidentSourceLabel(null), 'Manual');
+  // El glosario (ux-foundations R2): el alta manual la hace el gestor.
+  assert.equal(incidentSourceLabel('MANUAL'), 'Gestor');
+  assert.equal(incidentSourceLabel(null), 'Gestor');
 });
 
 // F0.2c — mensajes de error para el gestor

@@ -85,7 +85,7 @@ const JARGON = /VITE_API_URL|gateway|backend|\/api\/v1|token|incident-service/i;
 const INCIDENT_1 = '10000000-0000-4000-8000-000000000001';
 const INCIDENT_2 = '10000000-0000-4000-8000-000000000002';
 
-test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', { todo: 'la página actual cae en el estado vacío: "Total Activo 0" y "No hay incidencias" (U02)' }, async () => {
+test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', async () => {
   const html = await renderPage('/incidents', 'offline');
   assert.doesNotMatch(html, ZERO_OR_NONE);
   assert.match(html, /Sin conexión/);
@@ -104,12 +104,12 @@ test('con un 503: el aviso habla al gestor, sin rutas de la API ni jerga', async
   assert.doesNotMatch(html, JARGON);
 });
 
-test('con un 503: los KPI dicen "No disponible", no se esconden', { todo: 'hoy la página entera se sustituye por el error, sin KPI' }, async () => {
+test('con un 503: los KPI dicen "No disponible", no se esconden', async () => {
   const html = await renderPage('/incidents', 503);
   for (const id of KPIS) assert.match(html, new RegExp(`data-kpi="${id}" data-state="not_measured"`), id);
 });
 
-test('con datos: los KPI de activos por severidad coinciden con el fixture', { todo: 'el bloque KPI en línea no expone data-kpi' }, async () => {
+test('con datos: los KPI de activos por severidad coinciden con el fixture', async () => {
   const html = await renderPage('/incidents', 200);
   assert.equal(kpiValue(html, 'active'), '4', 'abiertos, en curso y escalados');
   assert.equal(kpiValue(html, 'critical'), '1', 'el crítico cerrado no cuenta');
@@ -118,18 +118,18 @@ test('con datos: los KPI de activos por severidad coinciden con el fixture', { t
   assert.equal(kpiValue(html, 'low'), '0', 'el bajo resuelto no cuenta: 0 medido');
 });
 
-test('con datos: por defecto, los activos por severidad y antigüedad', { todo: 'hoy muestra todos, en el orden del backend' }, async () => {
+test('con datos: por defecto, los activos por severidad y antigüedad', async () => {
   const html = await renderPage('/incidents', 200);
   assert.deepEqual(rowIds(html), ['1', '3', '2', '4'], 'Crítica; Alta del 29 antes que Alta del 30; Media');
 });
 
-test('?status=all: todos, más grave primero y, a igual severidad, el más antiguo primero', { todo: 'hoy sin orden ni estado en la URL' }, async () => {
+test('?status=all: todos, más grave primero y, a igual severidad, el más antiguo primero', async () => {
   const html = await renderPage('/incidents?status=all', 200);
   assert.deepEqual(rowIds(html), ['6', '1', '3', '2', '4', '5']);
   assert.match(html, /<th[^>]*data-column="severity"[^>]*aria-sort="descending"/);
 });
 
-test('con datos: cada fila lleva fecha, antigüedad, conductor, ruta y responsable con su nombre (U31, U14)', { todo: 'hoy la primera columna es el UUID y el responsable "Usuario #5"' }, async () => {
+test('con datos: cada fila lleva fecha, antigüedad, conductor, ruta y responsable con su nombre (U31, U14)', async () => {
   const html = await renderPage('/incidents?status=all', 200);
   for (const column of ['reportedAt', 'date', 'driver', 'route', 'responsible']) {
     assert.match(html, new RegExp(`<th[^>]*data-column="${column}"`), column);
@@ -143,7 +143,7 @@ test('con datos: cada fila lleva fecha, antigüedad, conductor, ruta y responsab
   assert.doesNotMatch(html, /Usuario #|Conductor #|\b10000000\.\.\./);
 });
 
-test('glosario: "Incidente", severidad en femenino y "En curso" (U38, U31)', { todo: 'hoy dice "Incidencia", "Crítico/Alto" y "En Progreso"' }, async () => {
+test('glosario: "Incidente", severidad en femenino y "En curso" (U38, U31)', async () => {
   const html = await renderPage('/incidents?status=all', 200);
   assert.doesNotMatch(html, /[Ii]ncidencia|>Crítico<|>Alto<|>Medio<|>Bajo<|En Progreso/);
   assert.match(html, /<h1[^>]*>Incidentes<\/h1>/);
@@ -151,7 +151,7 @@ test('glosario: "Incidente", severidad en femenino y "En curso" (U38, U31)', { t
   assert.match(html, /En curso/);
 });
 
-test('?incidentId=: el panel se titula con el tipo y enlaza la alerta y la evidencia (U12)', { todo: 'hoy el panel se abre con un efecto, se titula "Detalle de incidencia" y lleva el UUID' }, async () => {
+test('?incidentId=: el panel se titula con el tipo y enlaza la alerta y la evidencia (U12)', async () => {
   const html = await renderPage(`/incidents?incidentId=${INCIDENT_1}`, 200);
   assert.match(html, new RegExp(`<tr[^>]*data-row-id="${INCIDENT_1}"[^>]*aria-selected="true"`));
   const title = html.match(/<h2 id="[^"]+" class="text-lg[^"]*">([^<]+)<\/h2>/)?.[1];
@@ -166,7 +166,7 @@ test('?incidentId=: el panel se titula con el tipo y enlaza la alerta y la evide
   assert.ok(dialog.indexOf(INCIDENT_1) > dialog.indexOf('Detalles técnicos'), 'el UUID solo en Detalles técnicos');
 });
 
-test('?incidentId= de un reporte del conductor: dice qué no trae y qué parte no se pudo leer', { todo: 'hoy la sección de origen solo existe para AI_ALERT' }, async () => {
+test('?incidentId= de un reporte del conductor: dice qué no trae y qué parte no se pudo leer', async () => {
   const html = await renderPage(`/incidents?incidentId=${INCIDENT_2}`, 200);
   assert.match(html, /Accidente/);
   assert.match(html, /sin alerta ni evidencia vinculadas/);
