@@ -31,6 +31,8 @@ const { Drawer, DrawerSection } = await vite.ssrLoadModule('/src/components/ui/d
 const { FormField } = await vite.ssrLoadModule('/src/components/ui/form-field.tsx');
 const { Input } = await vite.ssrLoadModule('/src/components/ui/input.tsx');
 const { Select } = await vite.ssrLoadModule('/src/components/ui/select.tsx');
+const { ConfirmDialog } = await vite.ssrLoadModule('/src/components/ui/confirm-dialog.tsx');
+const { validateConfirmNote } = await vite.ssrLoadModule('/src/components/ui/confirm-note.ts');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
 const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
@@ -54,6 +56,8 @@ const PRIMITIVE_FILES = [
   'src/components/ui/form-field.tsx',
   'src/components/ui/input.tsx',
   'src/components/ui/select.tsx',
+  'src/components/ui/confirm-dialog.tsx',
+  'src/components/ui/confirm-note.ts',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -646,4 +650,60 @@ test('Input y Select exigen nombre accesible por tipo (R8.5): lo comprueba tsc',
     const control = readFileSync(new URL(`../src/components/ui/${file}`, import.meta.url), 'utf8');
     assert.match(control, /HTMLAttributes<HTML\w+Element> & AccessibleName/, file);
   }
+});
+
+const confirm = (props) => render(ConfirmDialog, {
+  open: true, onClose: () => {}, onConfirm: () => {},
+  title: 'Resolver alerta', body: 'La alerta pasa a resuelta.', confirmLabel: 'Resolver', ...props,
+});
+
+test('ConfirmDialog cerrado no pinta nada', () => {
+  assert.equal(confirm({ open: false }), '');
+});
+
+test('ConfirmDialog sin nota: diálogo pequeño, qué pasará, Cancelar y la acción que envía el formulario (R8.3)', () => {
+  const html = confirm({});
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /max-w-md/);
+  assertLabelledBy(html, 'Resolver alerta');
+  assert.match(html, /La alerta pasa a resuelta\./);
+  assert.doesNotMatch(html, /<textarea/);
+  const formId = attr(html, 'form', 'id');
+  assert.match(html, /<form id="[^"]+" novalidate=""/i);
+  assert.match(html, new RegExp(`<button type="submit" form="${formId.replace(/[^\w-]/g, '\\$&')}" class="[^"]*bg-brand[^"]*">Resolver</button>`));
+  assert.match(html, /<button type="button"[^>]*>Cancelar<\/button>/);
+  assert.ok(html.indexOf('>Cancelar<') < html.indexOf('>Resolver<'), 'la acción va a la derecha');
+});
+
+test('ConfirmDialog danger con nota obligatoria: alertdialog, rojo y nota enlazada a su etiqueta', () => {
+  const html = confirm({
+    title: 'Reabrir alerta', confirmLabel: 'Reabrir', tone: 'danger',
+    note: { label: 'Motivo de la reapertura', required: true, minLength: 5, maxLength: 2000, help: 'Queda en el historial.' },
+  });
+  assert.match(html, /role="alertdialog"/);
+  assert.match(html, /bg-status-critical-fill/);
+  const id = attr(html, 'textarea', 'id');
+  assert.equal(attr(html, 'label', 'for'), id);
+  assert.match(html, /<label[^>]*>Motivo de la reapertura<span[^>]*aria-hidden="true"> \*<\/span><\/label>/);
+  assert.match(html, /<textarea[^>]*aria-required="true"[^>]*maxLength="2000"|<textarea[^>]*maxLength="2000"[^>]*aria-required="true"/);
+  assert.match(html, /Queda en el historial\. · 0\/2000/);
+  assert.doesNotMatch(html, /aria-invalid/, 'sin error hasta que se intenta confirmar');
+});
+
+test('ConfirmDialog pendiente: botones desactivados y la acción ocupada', () => {
+  const html = confirm({ pending: true });
+  assert.equal(count(html, 'disabled=""'), 2);
+  assert.match(html, /aria-busy="true"[^>]*>Resolver</);
+});
+
+test('validateConfirmNote: obligatoria, opcional, mínimo, máximo y espacios', () => {
+  const required = { label: 'Motivo', required: true, minLength: 5, maxLength: 10 };
+  assert.deepEqual(validateConfirmNote('', required), { ok: false, error: 'Escribe una nota para continuar.' });
+  assert.deepEqual(validateConfirmNote('   ', required), { ok: false, error: 'Escribe una nota para continuar.' });
+  assert.deepEqual(validateConfirmNote(' abc ', required), { ok: false, error: 'La nota debe tener al menos 5 caracteres.' });
+  assert.deepEqual(validateConfirmNote('12345678901', required), { ok: false, error: 'La nota no puede tener más de 10 caracteres.' });
+  assert.deepEqual(validateConfirmNote('  Foto nueva ', { ...required, maxLength: undefined }), { ok: true, note: 'Foto nueva' });
+  const optional = { label: 'Nota', required: false, minLength: 5 };
+  assert.deepEqual(validateConfirmNote('  ', optional), { ok: true, note: undefined });
+  assert.deepEqual(validateConfirmNote('ok', optional), { ok: false, error: 'La nota debe tener al menos 5 caracteres.' });
 });
