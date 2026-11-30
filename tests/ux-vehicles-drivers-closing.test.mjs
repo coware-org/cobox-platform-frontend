@@ -32,3 +32,16 @@ test('Vehículos usa tokens, copy revisado y primitivas compartidas', () => {
   }
   assert.ok(!existsSync(pathOf('src/modules/vehicles')));
 });
+
+test('Conductores usa tokens, copy revisado y primitivas compartidas', () => {
+  checkScreen([
+    'src/lib/domain/useEntityName.ts',
+    'src/features/drivers/pages/DriversPage.tsx',
+    'src/features/drivers/components/DriverDrawer.tsx',
+    'src/features/routes/components/AssignDriverToRouteDialog.tsx',
+  ]);
+  for (const file of ['DriverDetailsPanel.tsx', 'DriverCard.tsx']) {
+    assert.ok(!existsSync(pathOf(`src/features/drivers/components/${file}`)), file);
+  }
+  assert.ok(!existsSync(pathOf('src/modules/drivers')));
+});

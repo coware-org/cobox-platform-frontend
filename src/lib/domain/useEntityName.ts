@@ -57,12 +57,23 @@ export const usersDirectoryService = {
  */
 const NAMES_STALE_MS = 5 * 60_000;
 
+export function useUsersDirectory(enabled = true) {
+  return useQuery({
+    queryKey: ENTITY_QUERY_KEYS.users,
+    queryFn: usersDirectoryService.getUsers,
+    staleTime: NAMES_STALE_MS,
+    retry: false,
+    retryOnMount: false,
+    enabled,
+  });
+}
+
 function useEntitySources(needs: SourceName[]) {
   const options = (name: SourceName) => ({ enabled: needs.includes(name), staleTime: NAMES_STALE_MS });
   const queries = {
     vehicles: useQuery({ queryKey: ENTITY_QUERY_KEYS.vehicles, queryFn: vehiclesService.getVehicles, ...options('vehicles') }),
     drivers: useQuery({ queryKey: ENTITY_QUERY_KEYS.drivers, queryFn: driversService.getDrivers, ...options('drivers') }),
-    users: useQuery({ queryKey: ENTITY_QUERY_KEYS.users, queryFn: usersDirectoryService.getUsers, retry: false, retryOnMount: false, ...options('users') }),
+    users: useUsersDirectory(needs.includes('users')),
     routes: useQuery({ queryKey: ENTITY_QUERY_KEYS.routes, queryFn: routesService.getRoutes, ...options('routes') }),
     orders: useQuery({ queryKey: ENTITY_QUERY_KEYS.orders, queryFn: ordersService.getOrders, ...options('orders') }),
   };

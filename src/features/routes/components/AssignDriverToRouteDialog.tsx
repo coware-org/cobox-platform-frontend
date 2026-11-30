@@ -38,7 +38,7 @@ export function AssignDriverToRouteDialog({
       <div className="space-y-4">
         {routes ? (
           routes.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+            <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-muted">
               No hay rutas candidatas para asignar.
             </div>
           ) : (
@@ -52,12 +52,12 @@ export function AssignDriverToRouteDialog({
             </Select>
           )
         ) : route ? (
-          <p className="text-sm text-slate-500">Ruta: {route.title}</p>
+          <p className="text-sm text-text-muted">Ruta: {route.title}</p>
         ) : null}
         {fixedDriverLabel ? (
-          <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{fixedDriverLabel}</div>
+          <div className="rounded-lg bg-surface-muted p-3 text-sm text-text">{fixedDriverLabel}</div>
         ) : drivers.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-muted">
             No hay conductores disponibles.
           </div>
         ) : (
@@ -70,7 +70,7 @@ export function AssignDriverToRouteDialog({
             ))}
           </Select>
         )}
-        <div className="flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
+        <div className="flex justify-end gap-3 border-t border-border pt-4">
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>

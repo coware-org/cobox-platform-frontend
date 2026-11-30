@@ -112,6 +112,10 @@ export const MIGRATED_FILES = [
   'src/features/vehicles/components/VehicleDrawer.tsx',
   'src/features/vehicles/services/vehicleMapper.ts',
   'src/features/vehicles/validations/index.ts',
+  // PR 9: Conductores.
+  'src/features/drivers/pages/DriversPage.tsx',
+  'src/features/drivers/components/DriverDrawer.tsx',
+  'src/features/routes/components/AssignDriverToRouteDialog.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

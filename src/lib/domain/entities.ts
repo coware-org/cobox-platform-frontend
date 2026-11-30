@@ -53,7 +53,7 @@ const ENTITY_DETAIL: Record<Exclude<EntityKind, 'user'>, { path: string; param: 
  * Pantallas que ya abren su detalle desde la URL. Cada PR de pantalla añade la suya al migrarla;
  * hasta entonces `EntityLink` pinta el nombre sin enlace, para no llevar a una lista que lo ignora.
  */
-export const ENTITY_ROUTES_READY: ReadonlySet<EntityKind> = new Set<EntityKind>(['alert', 'incident', 'evidence', 'maintenanceOrder', 'vehicle']);
+export const ENTITY_ROUTES_READY: ReadonlySet<EntityKind> = new Set<EntityKind>(['alert', 'incident', 'evidence', 'maintenanceOrder', 'vehicle', 'driver']);
 
 /** La URL del detalle (`/vehicles?vehicleId=10`), o null para el usuario. */
 export function entityHref(kind: EntityKind, id: string): string | null {
@@ -131,10 +131,12 @@ function userName(ref: string, users: UserSource[] = []): EntityNameResult {
 function driverName(id: string, sources: EntitySources): EntityNameResult {
   const driver = sources.drivers?.find((candidate) => candidate.id === id);
   const email = text(driver?.email);
+  const contact = email && !isSubject(email) ? email : null;
   const user = email ? sources.users?.find((candidate) => sameEmail(candidate.email, email)) : undefined;
-  const name = (user && fullName(user)) || text(driver?.fullName);
-  if (name) return found(name, email);
-  if (email) return { name: `Conductor sin nombre (${email})`, known: false };
+  const provided = text(driver?.fullName);
+  const name = provided && !isSubject(provided) ? provided : user && fullName(user);
+  if (name) return found(name, contact === name ? null : contact);
+  if (contact) return { name: `Conductor sin nombre (${contact})`, known: false };
   return { name: `Conductor ${id} (sin nombre)`, known: false };
 }
 
