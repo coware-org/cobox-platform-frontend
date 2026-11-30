@@ -66,6 +66,8 @@ const PRIMITIVE_FILES = [
   // PR 4: tabla.
   'src/components/ui/data-table.tsx',
   'src/components/ui/data-table-layout.ts',
+  // attention-dashboard W1: barra segmentada.
+  'src/components/ui/status-breakdown.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
