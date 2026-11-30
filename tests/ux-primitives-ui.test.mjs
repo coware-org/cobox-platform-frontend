@@ -66,6 +66,8 @@ const PRIMITIVE_FILES = [
   // PR 4: tabla.
   'src/components/ui/data-table.tsx',
   'src/components/ui/data-table-layout.ts',
+  // attention-dashboard W1: barra segmentada.
+  'src/components/ui/status-breakdown.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -208,6 +210,16 @@ test('KpiCard con href: toda la tarjeta es un enlace con su contenido como nombr
   assert.match(html, /focus-visible:outline-focus/);
   assert.equal(count(html, '<a '), 1);
   assert.match(html, /Alertas abiertas[\s\S]*>4</);
+});
+
+test('KpiCard data-value: el número medido, vacío sin dato o cargando (attention-dashboard R10.3)', () => {
+  assert.match(kpi({ value: measured(1450) }), /data-kpi="open-incidents" data-state="value" data-value="1450"/);
+  assert.match(kpi({ value: measured(0) }), /data-value="0"/);
+  assert.match(kpi({ value: { kind: 'not_measured', reason: 'HTTP 503' } }), /data-state="not_measured" data-value=""/);
+  assert.match(kpi({ value: { kind: 'not_applicable', reason: 'Sin paradas' } }), /data-value=""/);
+  assert.match(kpi({ value: 'loading' }), /data-state="loading" data-value=""/);
+  const link = routed(createElement(KpiCard, { id: 'K6', title: 'Alertas IA sin revisar', value: measured(5), href: '/smartvision?status=OPEN' }));
+  assert.match(link, /^<a [^>]*data-kpi="K6" data-state="value" data-value="5"/);
 });
 
 test('KpiGrid: auto-fit con ancho mínimo', () => {

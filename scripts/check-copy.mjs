@@ -136,6 +136,8 @@ export const MIGRATED_FILES = [
   'src/features/dashboard/utils/summaryLabels.ts',
   // attention-dashboard W2: destinos de los KPI.
   'src/features/dashboard/model/targets.ts',
+  // attention-dashboard W1: barra segmentada.
+  'src/components/ui/status-breakdown.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
