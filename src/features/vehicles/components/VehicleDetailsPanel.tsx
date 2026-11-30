@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDismissableLayer } from '@/hooks/useDismissableLayer';
 import { Package, Truck, X } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
@@ -90,6 +91,8 @@ function HistoryRow({ order }: { order: VehicleHealthOrderSummary }) {
 }
 
 export function VehicleDetailsPanel({ vehicleId, onClose, onChangeStatus }: VehicleDetailsPanelProps) {
+  const panelRef = useRef<HTMLElement>(null);
+  useDismissableLayer(true, onClose, panelRef);
   const vehicleQuery = useVehicle(vehicleId);
   const healthQuery = useVehicleHealth(vehicleId);
   const vehicle = vehicleQuery.data;
@@ -97,7 +100,11 @@ export function VehicleDetailsPanel({ vehicleId, onClose, onChangeStatus }: Vehi
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-950/30">
-      <aside className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl">
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl focus:outline-none"
+      >
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-slate-950">Detalle de vehiculo</h2>

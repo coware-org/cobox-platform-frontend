@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardList, Eye, Plus, Search, Settings2, Wrench, X } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState, TablePagination } from '@/components/shared';
 import { Badge, Button, Card, Dialog, Input, Select, Skeleton, useToast } from '@/components/ui';
-import { usePagination, useResetWhen } from '@/hooks';
+import { useDismissableLayer, usePagination, useResetWhen } from '@/hooks';
 import { formatApiDateTime } from '@/utils/dates';
 import {
   useActivateMaintenanceSchedule,
@@ -523,10 +523,16 @@ function OrderDetailsDrawer({
   onReceiveParts: () => void;
   onCost: () => void;
 }) {
+  const panelRef = useRef<HTMLElement>(null);
+  useDismissableLayer(true, onClose, panelRef);
   const requestedParts = order.partsRequests?.filter((part) => part.status === 'REQUESTED') ?? [];
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-950/30">
-      <aside className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl">
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl focus:outline-none"
+      >
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-950">Detalle de orden #{order.id}</h2>
