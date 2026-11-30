@@ -31,9 +31,9 @@ export function DeleteDialog({ open, ticket, onClose, onDeleted }: DeleteDialogP
   return (
     <Dialog open={open} title="Eliminar ticket" onClose={onClose}>
       <div className="space-y-5">
-        <p className="text-sm text-[#64748B]">¿Seguro que quieres eliminar este ticket?</p>
+        <p className="text-sm text-text-muted">¿Seguro que quieres eliminar este ticket?</p>
         {ticket ? (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900">
+          <p className="rounded-lg bg-canvas px-3 py-2 text-sm font-medium text-text">
             {ticket.title}
           </p>
         ) : null}
