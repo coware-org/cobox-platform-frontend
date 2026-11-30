@@ -1,5 +1,8 @@
 import { isAxiosError } from 'axios';
 import { Button, Skeleton } from '@/components/ui';
+import { apiErrorMessage } from '@/utils/apiError';
+import { evidenceTypeLabel, locationSourceLabel, ocrStatusLabel } from '@/utils/smartvisionLabels';
+import { formatProviderSignal, fraudScoreDisplay } from '../services/scores';
 import type { EvidenceAnalysisDetailView } from '../types';
 import { EvidenceAnalysisStatusBadge } from './EvidenceAnalysisStatusBadge';
 import { EvidencePhoto } from './EvidencePhoto';
@@ -25,17 +28,12 @@ function formatDateTime(value?: string | null) {
   }).format(date);
 }
 
-function formatScore(value: number | null, scale: number) {
-  if (value === null || value === undefined) return '-';
-  const normalized = value * scale;
-  return `${Math.round(normalized)}%`;
-}
-
-function Field({ label, value }: { label: string; value: string }) {
+function Field({ label, value, hint }: { label: string; value: string; hint?: string | null }) {
   return (
     <div>
       <p className="text-xs font-medium text-gray-500">{label}</p>
       <p className="mt-1 text-sm text-gray-900">{value}</p>
+      {hint ? <p className="mt-0.5 text-xs text-gray-500">{hint}</p> : null}
     </div>
   );
 }
@@ -46,8 +44,7 @@ function errorMessage(error: unknown, evidenceId?: string | null) {
       ? `Todavía no hay un análisis registrado para la evidencia ${evidenceId}.`
       : 'Todavía no hay un análisis registrado para esta evidencia.';
   }
-  if (error instanceof Error && error.message) return error.message;
-  return 'No se pudo cargar el analisis de evidencia.';
+  return apiErrorMessage(error, 'No se pudo cargar el análisis de evidencia.');
 }
 
 /**
@@ -96,6 +93,7 @@ function EvidenceAnalysisResult({
   }
 
   const labels = analysis.detectedLabels ?? [];
+  const fraud = fraudScoreDisplay(analysis.status, analysis.fraudScore);
 
   return (
     <div className="space-y-5">
@@ -105,9 +103,9 @@ function EvidenceAnalysisResult({
           <EvidenceAnalysisStatusBadge status={analysis.status} />
         </div>
         <div className="flex flex-col gap-1 text-right">
-          <p className="text-xs uppercase text-[#64748B]">Tipo</p>
-          <p className="text-sm font-semibold text-[#111827]">
-            {analysis.evidenceType ?? '-'}
+          <p className="text-xs uppercase text-[#64748B]">Tipo de evidencia</p>
+          <p className="text-sm font-semibold text-[#111827]" title={analysis.evidenceType ?? undefined}>
+            {evidenceTypeLabel(analysis.evidenceType)}
           </p>
         </div>
       </div>
@@ -118,10 +116,11 @@ function EvidenceAnalysisResult({
 
       <dl className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="Confianza (confidence)"
-          value={formatScore(analysis.confidence, 1)}
+          label="Señal del proveedor de visión"
+          value={formatProviderSignal(analysis.confidence)}
+          hint="Confianza media de las etiquetas que detectó Rekognition (0–100 %)."
         />
-        <Field label="Fraude (fraud score)" value={formatScore(analysis.fraudScore, 100)} />
+        <Field label="Riesgo de fraude" value={fraud.value} hint={fraud.note} />
         <Field label="Fecha de analisis" value={formatDateTime(analysis.createdAt)} />
         <Field
           label="Fecha de finalizacion"
@@ -129,6 +128,12 @@ function EvidenceAnalysisResult({
         />
         <Field label="Proveedor" value={analysis.provider ?? '-'} />
         <Field label="Evidencia" value={analysis.evidenceId ?? '-'} />
+        {analysis.locationSource ? (
+          <Field label="Origen de la ubicación" value={locationSourceLabel(analysis.locationSource)} />
+        ) : null}
+        {analysis.ocrStatus ? (
+          <Field label="Lectura de texto (OCR)" value={ocrStatusLabel(analysis.ocrStatus)} />
+        ) : null}
       </dl>
 
       {showContext ? (

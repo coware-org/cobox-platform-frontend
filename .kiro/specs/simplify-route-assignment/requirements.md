@@ -8,6 +8,13 @@ Esta feature reemplaza ese recorrido por un unico dialogo de asignacion donde or
 
 La restriccion dura del trabajo es que no se agregan ni se eliminan endpoints. Todo el comportamiento nuevo se construye orquestando los siete endpoints de rutas y ordenes que el frontend ya consume.
 
+> **Enmienda 2026-11-30 (Ola 0 del diagnostico de UI).** Algunos criterios ofrecian candidatos que el backend rechaza. Se corrigen para seguir las reglas de `fleet-service` y `delivery-service`:
+> - `Order.markAsReadyForDispatch` solo acepta `RECEIVED` (Req 3.1, 4.1).
+> - Conductor y vehiculo solo se asignan en rutas `PLANNED`, y responden 409 si la ruta ya tiene uno (`Route.java`, `RouteCommandServiceImpl.java:111-113`) (Req 3.9, 3.10).
+> - Una orden no puede estar en dos rutas activas (`OrderAlreadyInActiveRouteException`) (Req 3.8, 6.4).
+>
+> La restriccion de endpoints (Req 8) se mantiene, pero solo dentro del alcance de este spec. El despacho con disponibilidad por ventana, reemplazo de recursos, quitar o mover ordenes y cancelar rutas necesita endpoints nuevos y se tratara en un spec propio.
+
 ## Requirements
 
 ### Requirement 1: Dialogo unico de asignacion
@@ -39,20 +46,23 @@ La restriccion dura del trabajo es que no se agregan ni se eliminan endpoints. T
 
 #### Acceptance Criteria
 
-1. WHEN el dialogo de asignacion lista ordenes candidatas THEN el sistema SHALL incluir las ordenes en estado "READY_FOR_DISPATCH", "RECEIVED" o "PROCESSING" que no pertenezcan a la ruta.
+1. WHEN el dialogo de asignacion lista ordenes candidatas THEN el sistema SHALL incluir las ordenes en estado "READY_FOR_DISPATCH" o "RECEIVED" que no pertenezcan a la ruta. *(Enmienda 2026-11-30: se retira "PROCESSING", que el backend no puede marcar como lista para despacho.)*
 2. WHEN el dialogo de asignacion lista ordenes candidatas THEN el sistema SHALL excluir cualquier orden que ya figure en la lista de ordenes de la ruta o en su lista de ordenes finalizadas.
 3. WHEN el dialogo de asignacion lista ordenes candidatas THEN el sistema SHALL excluir las ordenes en estado "IN_TRANSIT", "DELIVERED" o "CANCELLED".
 4. WHEN el dialogo de asignacion lista vehiculos THEN el sistema SHALL incluir los vehiculos en estado "OPERATIONAL" junto con el vehiculo que la ruta ya tiene asignado.
 5. WHEN el dialogo de asignacion lista conductores THEN el sistema SHALL incluir los conductores en estado "AVAILABLE" junto con el conductor que la ruta ya tiene asignado.
 6. WHEN hay mas candidatas que las que caben en pantalla THEN el sistema SHALL ofrecer un filtro de busqueda dentro del dialogo.
 7. WHEN el dialogo se abre en modo orden fija THEN el sistema SHALL mostrar un unico candidato, la orden en edicion, sin permitir quitarla de la seleccion.
+8. WHEN el dialogo de asignacion lista ordenes candidatas THEN el sistema SHALL excluir las ordenes que ya pertenecen a otra ruta activa ("PLANNED" o "IN_PROGRESS"). *(Enmienda 2026-11-30.)*
+9. WHEN la ruta ya tiene vehiculo o conductor asignado THEN el sistema SHALL mostrarlo en solo lectura e indicar que cambiarlo aun no esta disponible, en lugar de ofrecer un selector que el backend rechaza con 409. *(Enmienda 2026-11-30.)*
+10. WHEN la ruta esta en "IN_PROGRESS" THEN el sistema SHALL permitir solo agregar ordenes; WHEN esta en "COMPLETED" o "CANCELLED" THEN el sistema SHALL NOT ofrecer ninguna asignacion. *(Enmienda 2026-11-30.)*
 
 ### Requirement 4: Preparacion automatica del estado de la orden
 **Objective:** Como despachista, quiero que las ordenes queden listas para despacho sin un paso previo, para no perder un clic en un estado que es un trampolin tecnico.
 
 #### Acceptance Criteria
 
-1. WHEN el plan incluye una orden seleccionada en estado "RECEIVED" o "PROCESSING" THEN el sistema SHALL invocar el endpoint de marcar lista para despacho antes de agregar esa orden a la ruta.
+1. WHEN el plan incluye una orden seleccionada en estado "RECEIVED" THEN el sistema SHALL invocar el endpoint de marcar lista para despacho antes de agregar esa orden a la ruta. *(Enmienda 2026-11-30: se retira "PROCESSING".)*
 2. WHEN el plan incluye una orden seleccionada que ya esta en estado "READY_FOR_DISPATCH" THEN el sistema SHALL NOT invocar el endpoint de marcar lista para despacho.
 3. THE sistema SHALL NOT invocar el endpoint de marcar lista para despacho sobre ordenes en estado "IN_TRANSIT", "DELIVERED" o "CANCELLED".
 4. WHEN el marcado de una orden falla THEN el sistema SHALL omitir esa orden, SHALL NOT agregarla a la ruta y SHALL continuar con las ordenes restantes del plan.
@@ -84,7 +94,7 @@ La restriccion dura del trabajo es que no se agregan ni se eliminan endpoints. T
 1. WHEN el despachista abre el dialogo desde una tarjeta de ruta THEN el sistema SHALL fijar la ruta y SHALL ofrecer la seleccion multiple de ordenes.
 2. WHEN el despachista abre el dialogo desde el detalle de una orden THEN el sistema SHALL fijar la orden y SHALL ofrecer la seleccion de ruta destino.
 3. WHEN el dialogo se abre desde el detalle de una orden THEN el sistema SHALL informar que el conductor y el vehiculo quedan determinados por la ruta elegida.
-4. WHEN el dialogo se abre desde el detalle de una orden THEN el sistema SHALL limitar las rutas ofrecidas a las no completadas y a las que no contengan ya la orden en edicion.
+4. WHEN el dialogo se abre desde el detalle de una orden THEN el sistema SHALL limitar las rutas ofrecidas a las activas ("PLANNED" o "IN_PROGRESS") que no contengan ya la orden en edicion, y SHALL NOT ofrecer ninguna si la orden ya esta en una ruta activa, explicando el motivo. *(Enmienda 2026-11-30: antes, "las no completadas".)*
 5. WHEN el despachista crea una ruta nueva THEN el sistema SHALL abrir el dialogo de asignacion para esa ruta recien creada.
 
 ### Requirement 7: Superficie de acciones
@@ -104,7 +114,7 @@ La restriccion dura del trabajo es que no se agregan ni se eliminan endpoints. T
 #### Acceptance Criteria
 
 1. THE sistema SHALL implementar el comportamiento de asignacion unicamente mediante los endpoints de rutas y ordenes ya existentes.
-2. THE sistema SHALL NOT introducir endpoints nuevos ni eliminar o renombrar endpoints existentes.
+2. THE sistema SHALL NOT introducir endpoints nuevos ni eliminar o renombrar endpoints existentes. *(Enmienda 2026-11-30: aplica al alcance de este spec; el spec de despacho que lo continue podra definir endpoints nuevos.)*
 3. THE sistema SHALL NOT modificar el contrato ni el comportamiento del servicio de rutas ni de sus hooks de consulta y mutacion individuales.
 4. WHEN la feature necessitate reutilizar un endpoint existente THEN el sistema SHALL orquestarlo desde una capa nueva, sin alterar su firma publica.
 

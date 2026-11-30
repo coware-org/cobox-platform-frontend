@@ -10,6 +10,8 @@ import {
   EvidenceAnalysisDetail,
   useEvidenceAnalysisDetail,
 } from '@/features/evidence-analyses';
+import { incidentTypeLabel } from '@/utils/smartvisionLabels';
+import { incidentSourceLabel } from '../labels';
 import type { Incident } from '../types';
 import { IncidentSeverityBadge } from './IncidentSeverityBadge';
 import { IncidentStatusBadge } from './IncidentStatusBadge';
@@ -75,7 +77,7 @@ export function IncidentDetailPanel({
         </div>
 
         <dl className="grid gap-4 sm:grid-cols-2">
-          <DetailField label="Tipo">{incident.type}</DetailField>
+          <DetailField label="Tipo de incidente">{incidentTypeLabel(incident.type)}</DetailField>
           <DetailField label="Reportado">{formatDate(incident.reportedAt)}</DetailField>
           <DetailField label="Responsable">
             {incident.responsibleUserId
@@ -89,7 +91,7 @@ export function IncidentDetailPanel({
               </Badge>
             ) : (
               <Badge className="border border-slate-200 bg-slate-100 text-slate-700">
-                Manual
+                {incidentSourceLabel(incident.sourceType)}
               </Badge>
             )}
           </DetailField>

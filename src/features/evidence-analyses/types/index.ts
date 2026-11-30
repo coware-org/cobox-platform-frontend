@@ -100,6 +100,10 @@ export type EvidenceAnalysisDetailView = {
   createdAt: string | null;
   processedAt: string | null;
   ocrText?: string | null;
+  /** `LocationSource` (DEVICE_AT_CAPTURE, DEVICE_AT_UPLOAD, EXIF, NONE), si el backend lo expone. */
+  locationSource?: string | null;
+  /** `OcrStatus` (NOT_APPLICABLE, TEXT_DETECTED, NO_TEXT_DETECTED, FAILED), si el backend lo expone. */
+  ocrStatus?: string | null;
   degradedSections?: DegradedSection[];
 };
 

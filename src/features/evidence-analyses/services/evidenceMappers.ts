@@ -21,6 +21,8 @@ export function toAiEvidenceAnalysisView(data: unknown): EvidenceAnalysisDetailV
     failureReason: textField(source, 'failureReason'),
     detectedLabels: Array.isArray(labels) ? labels.filter((label): label is string => typeof label === 'string') : null,
     ocrText: textField(source, 'ocrText'),
+    locationSource: textField(source, 'locationSource'),
+    ocrStatus: textField(source, 'ocrStatus'),
     analysisData: source.analysisData == null ? null : record(source.analysisData),
     dimensional: toDimensionalValidation(source),
     createdAt: textField(source, 'createdAt'),

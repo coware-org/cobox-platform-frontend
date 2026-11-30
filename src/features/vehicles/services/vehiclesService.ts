@@ -1,5 +1,6 @@
 import { fleetApi } from '@/services';
 import type { BackendVehicleResource, CreateVehiclePayload, UpdateVehicleStatusPayload, Vehicle, VehicleHealthResource } from '../types';
+import { toVehicle } from './vehicleMapper';
 
 type VehicleListResponse = BackendVehicleResource[] | { value?: BackendVehicleResource[]; data?: BackendVehicleResource[] };
 
@@ -8,24 +9,6 @@ function ensureArray(value: VehicleListResponse): BackendVehicleResource[] {
   if (Array.isArray(value.value)) return value.value;
   if (Array.isArray(value.data)) return value.data;
   return [];
-}
-
-function toVehicle(resource: BackendVehicleResource): Vehicle {
-  const statusByLegacyValue = {
-    operational: 'OPERATIONAL',
-    maintenance: 'IN_MAINTENANCE',
-    out_of_service: 'OUT_OF_SERVICE',
-  } as const;
-  const status = resource.vehicleStatus ?? (resource.status && resource.status in statusByLegacyValue
-    ? statusByLegacyValue[resource.status as keyof typeof statusByLegacyValue]
-    : resource.status);
-
-  return {
-    id: String(resource.id),
-    plateNumber: resource.plateNumber ?? resource.plate ?? `Vehiculo #${resource.id}`,
-    capacityKg: resource.capacityKg ?? resource.capacity ?? 0,
-    status: (status ?? 'OPERATIONAL') as Vehicle['status'],
-  };
 }
 
 export const vehiclesService = {

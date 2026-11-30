@@ -3,17 +3,22 @@ import { AlertTriangle, Check, ClipboardList, Play, Search, Trash2, Truck, UserR
 import { Button, Dialog, Input, Select } from '@/components/ui';
 import type { Driver } from '@/features/drivers/types';
 import type { Order } from '@/features/orders/types';
+import { formatVehicleCapacity } from '@/features/vehicles/services/vehicleMapper';
 import type { Vehicle } from '@/features/vehicles/types';
 import type { RouteAssignmentFailure, OrderWarning } from '../hooks/useRouteAssignment';
 import {
   assignableDrivers,
   assignableVehicles,
+  assignmentAvailability,
   buildPlan,
   candidateOrdersForRoute,
   candidateRoutesForOrder,
+  isAssignableOrderStatus,
   isPlanEmpty,
 } from '../services/routeAssignmentPlan';
 import type { RouteAssignmentSelection, RouteAssignmentSnapshot } from '../services/routeAssignmentPlan';
+import { routeLoad } from '../services/routeCapacity';
+import type { RouteLoad } from '../services/routeCapacity';
 import type { Route } from '../types';
 
 type RouteAssignmentDialogProps = {
@@ -40,11 +45,70 @@ type RouteAssignmentDialogProps = {
   onSubmit: (selection: RouteAssignmentSelection) => void;
 };
 
+const NO_ORDER_IDS: string[] = [];
+
 const orderStatusLabels: Record<string, string> = {
   RECEIVED: 'Recibido',
   PROCESSING: 'Procesando',
   READY_FOR_DISPATCH: 'Listo para despacho',
 };
+
+function ReadOnlyAssignment({ value, note }: { value: string; note: string }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+      <p className="text-sm font-medium text-slate-800">{value}</p>
+      <p className="mt-0.5 text-xs text-[#64748B]">{note}</p>
+    </div>
+  );
+}
+
+function formatKg(value: number): string {
+  return `${value.toLocaleString('es-PE')} kg`;
+}
+
+function CapacityIndicator({ load }: { load: RouteLoad }) {
+  if (load.kind === 'KNOWN') {
+    const percent = load.capacityKg > 0 ? Math.min(100, (load.loadKg / load.capacityKg) * 100) : 100;
+
+    return (
+      <div className="space-y-1.5" aria-label="Capacidad del vehiculo">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-slate-700">Carga de la ruta</span>
+          <span className={load.exceeded ? 'font-semibold text-[#DC2626]' : 'text-[#64748B]'}>
+            {formatKg(load.loadKg)} de {formatKg(load.capacityKg)}
+          </span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+          <div
+            className={`h-full rounded-full ${load.exceeded ? 'bg-[#DC2626]' : 'bg-[#0F766E]'}`}
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+        {load.exceeded ? (
+          <p className="text-xs font-medium text-[#DC2626]">La carga supera la capacidad del vehiculo.</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (load.kind === 'UNKNOWN') {
+    const missing = load.missingWeightOrderIds.map((id) => `#${id}`).join(', ');
+
+    return (
+      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-[#92400E]" aria-label="Capacidad del vehiculo">
+        <p className="font-semibold">Capacidad desconocida</p>
+        {load.capacityKg === null ? <p className="mt-0.5">El vehiculo no tiene capacidad registrada.</p> : null}
+        {missing ? <p className="mt-0.5">Ordenes sin peso registrado: {missing}.</p> : null}
+      </div>
+    );
+  }
+
+  return (
+    <p className="text-xs text-[#64748B]">
+      Carga de la ruta: {load.loadKg === null ? 'peso desconocido' : formatKg(load.loadKg)} · Sin vehiculo asignado.
+    </p>
+  );
+}
 
 function matchesSearch(order: Order, term: string): boolean {
   if (!term) return true;
@@ -132,14 +196,19 @@ export function RouteAssignmentDialog({
     return routes.find((candidate) => candidate.id === selectedRouteId) ?? null;
   }, [route, routes, selectedRouteId]);
 
+  const availability = useMemo(
+    () => (selectedRoute ? assignmentAvailability(selectedRoute) : null),
+    [selectedRoute],
+  );
+
   const candidateOrders = useMemo(() => {
     if (lockedOrderId) {
       const found = orders.find((order) => order.id === lockedOrderId);
       return found ? [found] : [];
     }
-    if (!selectedRoute) return [];
-    return candidateOrdersForRoute(orders, selectedRoute);
-  }, [lockedOrderId, orders, selectedRoute]);
+    if (!selectedRoute || !availability?.canEditOrders) return [];
+    return candidateOrdersForRoute(orders, selectedRoute, routes);
+  }, [availability, lockedOrderId, orders, routes, selectedRoute]);
 
   const visibleOrders = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -171,20 +240,64 @@ export function RouteAssignmentDialog({
     return candidates;
   }, [lockedOrderId, orders, routes]);
 
+  // Con la orden ya en una ruta activa no hay otro destino posible: el backend
+  // no tiene endpoint para sacarla de su ruta actual.
+  const isLockedOrderInActiveRoute = useMemo(
+    () =>
+      lockedOrderId !== null &&
+      routes.some(
+        (candidate) =>
+          (candidate.status === 'PLANNED' || candidate.status === 'IN_PROGRESS') &&
+          (candidate.orderIds ?? []).includes(lockedOrderId),
+      ),
+    [lockedOrderId, routes],
+  );
+
+  // Lo que el backend no admite cambiar se fija al valor vigente de la ruta,
+  // asi el plan nunca emite un reemplazo que acabaria en 409.
+  const effectiveOrderIds = availability?.canEditOrders ? selectedOrderIds : NO_ORDER_IDS;
+  const effectiveVehicleId = availability?.canEditVehicle ? selectedVehicleId : (selectedRoute?.vehicleId ?? '');
+  const effectiveDriverId = availability?.canEditDriver ? selectedDriverId : (selectedRoute?.driverId ?? '');
+
   const plan = useMemo(() => {
     if (!selectedRoute) return null;
     return buildPlan(
       selectedRoute,
-      { orderIds: selectedOrderIds, vehicleId: selectedVehicleId, driverId: selectedDriverId, startRoute },
+      { orderIds: effectiveOrderIds, vehicleId: effectiveVehicleId, driverId: effectiveDriverId, startRoute },
       orders.map((order) => ({ id: order.id, status: order.status })),
     );
-  }, [selectedRoute, selectedOrderIds, selectedVehicleId, selectedDriverId, startRoute, orders]);
+  }, [selectedRoute, effectiveOrderIds, effectiveVehicleId, effectiveDriverId, startRoute, orders]);
+
+  const load = useMemo<RouteLoad | null>(() => {
+    if (!selectedRoute) return null;
+    const capacityKg = effectiveVehicleId
+      ? (vehicles.find((vehicle) => vehicle.id === effectiveVehicleId)?.capacityKg ?? null)
+      : undefined;
+    return routeLoad({
+      routeOrderIds: selectedRoute.orderIds ?? [],
+      finishedOrderIds: selectedRoute.finishedOrderIds ?? [],
+      selectedOrderIds: effectiveOrderIds,
+      orders,
+      capacityKg,
+    });
+  }, [selectedRoute, effectiveOrderIds, effectiveVehicleId, orders, vehicles]);
+
+  const assignedVehicle = selectedRoute?.vehicleId
+    ? vehicles.find((vehicle) => vehicle.id === selectedRoute.vehicleId)
+    : undefined;
+  const assignedDriver = selectedRoute?.driverId
+    ? drivers.find((driver) => driver.id === selectedRoute.driverId)
+    : undefined;
+  const isRouteActive = availability?.canEditOrders ?? false;
 
   const lockedOrderStatusLabel = useMemo(() => {
   if (!lockedOrderId) return '';
   const status = orders.find((order) => order.id === lockedOrderId)?.status;
   return status ? (orderStatusLabels[status] ?? '') : '';
 }, [lockedOrderId, orders]);
+
+  const lockedOrderStatus = lockedOrderId ? orders.find((order) => order.id === lockedOrderId)?.status : undefined;
+  const isLockedOrderAssignable = lockedOrderStatus === undefined || isAssignableOrderStatus(lockedOrderStatus);
 
   const hasChanges = plan !== null && !isPlanEmpty(plan);
   const canSubmit = hasChanges && !isSubmitting && !isLoading && selectedRoute !== null;
@@ -207,7 +320,7 @@ export function RouteAssignmentDialog({
 
   const handleSubmit = () => {
     if (!canSubmit || !selectedRoute) return;
-    onSubmit({ orderIds: selectedOrderIds, vehicleId: selectedVehicleId, driverId: selectedDriverId, startRoute });
+    onSubmit({ orderIds: effectiveOrderIds, vehicleId: effectiveVehicleId, driverId: effectiveDriverId, startRoute });
   };
 
   return (
@@ -232,6 +345,8 @@ export function RouteAssignmentDialog({
               value={selectedRouteId}
               onChange={(event) => {
                 setSelectedRouteId(event.target.value);
+                setSelectedVehicleId('');
+                setSelectedDriverId('');
                 onSelectedVehicleChange('');
                 onSelectedDriverChange('');
                 setStartRoute(false);
@@ -253,6 +368,11 @@ export function RouteAssignmentDialog({
             ) : (
               <p className="text-xs text-[#64748B]">El conductor y el vehiculo se heredan de la ruta seleccionada.</p>
             )}
+            {isLockedOrderInActiveRoute ? (
+              <p className="text-xs text-[#D97706]">
+                La orden ya esta en una ruta activa. Moverla a otra ruta aun no esta disponible.
+              </p>
+            ) : null}
           </div>
         )}
 
@@ -266,6 +386,13 @@ export function RouteAssignmentDialog({
             <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
               <span className="font-semibold">Orden #{lockedOrderId}</span>
               <span className="ml-2 text-[#64748B]">{lockedOrderStatusLabel}</span>
+              {!isLockedOrderAssignable ? (
+                <p className="mt-1 text-xs text-[#D97706]">Esta orden no se puede asignar en su estado actual.</p>
+              ) : null}
+            </div>
+          ) : selectedRoute && !isRouteActive ? (
+            <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+              Esta ruta ya no admite ordenes.
             </div>
           ) : (
             <>
@@ -281,7 +408,7 @@ export function RouteAssignmentDialog({
 
               {candidateOrders.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-                  No hay ordenes disponibles para esta ruta. Las ordenes deben estar recibidas, en proceso o listas para despacho.
+                  No hay ordenes disponibles para esta ruta. Las ordenes deben estar recibidas o listas para despacho y no pertenecer a otra ruta activa.
                 </div>
               ) : visibleOrders.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
@@ -339,23 +466,40 @@ export function RouteAssignmentDialog({
               <Truck className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
               Vehiculo
             </label>
-            <Select
-              id="route-assignment-vehicle"
-              value={selectedVehicleId}
-              onChange={(event) => {
-                setSelectedVehicleId(event.target.value);
-                onSelectedVehicleChange(event.target.value);
-              }}
-              className="w-full"
-              disabled={!selectedRoute}
-            >
-              <option value="">Selecciona un vehiculo</option>
-              {availableVehicles.map((vehicle) => (
-                <option key={vehicle.id} value={vehicle.id}>
-                  {vehicle.plateNumber} ({Number(vehicle.capacityKg ?? 0).toLocaleString('es-PE')} kg)
-                </option>
-              ))}
-            </Select>
+            {availability && !availability.canEditVehicle ? (
+              <ReadOnlyAssignment
+                value={
+                  selectedRoute?.vehicleId
+                    ? assignedVehicle
+                      ? `${assignedVehicle.plateNumber} (${formatVehicleCapacity(assignedVehicle.capacityKg)})`
+                      : `Vehiculo #${selectedRoute.vehicleId}`
+                    : 'Sin vehiculo'
+                }
+                note={
+                  selectedRoute?.vehicleId
+                    ? 'Cambiar el vehiculo asignado aun no esta disponible.'
+                    : 'La ruta ya no esta planificada: no admite asignar vehiculo.'
+                }
+              />
+            ) : (
+              <Select
+                id="route-assignment-vehicle"
+                value={selectedVehicleId}
+                onChange={(event) => {
+                  setSelectedVehicleId(event.target.value);
+                  onSelectedVehicleChange(event.target.value);
+                }}
+                className="w-full"
+                disabled={!selectedRoute}
+              >
+                <option value="">Selecciona un vehiculo</option>
+                {availableVehicles.map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>
+                    {vehicle.plateNumber} ({formatVehicleCapacity(vehicle.capacityKg)})
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -363,25 +507,44 @@ export function RouteAssignmentDialog({
               <UserRound className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
               Conductor
             </label>
-            <Select
-              id="route-assignment-driver"
-              value={selectedDriverId}
-              onChange={(event) => {
-                setSelectedDriverId(event.target.value);
-                onSelectedDriverChange(event.target.value);
-              }}
-              className="w-full"
-              disabled={!selectedRoute}
-            >
-              <option value="">Selecciona un conductor</option>
-              {availableDrivers.map((driver) => (
-                <option key={driver.id} value={driver.id}>
-                  {driver.fullName ?? driver.email} - {driver.licenceNumber}
-                </option>
-              ))}
-            </Select>
+            {availability && !availability.canEditDriver ? (
+              <ReadOnlyAssignment
+                value={
+                  selectedRoute?.driverId
+                    ? assignedDriver
+                      ? `${assignedDriver.fullName ?? assignedDriver.email} - ${assignedDriver.licenceNumber}`
+                      : `Conductor #${selectedRoute.driverId}`
+                    : 'Sin conductor'
+                }
+                note={
+                  selectedRoute?.driverId
+                    ? 'Cambiar el conductor asignado aun no esta disponible.'
+                    : 'La ruta ya no esta planificada: no admite asignar conductor.'
+                }
+              />
+            ) : (
+              <Select
+                id="route-assignment-driver"
+                value={selectedDriverId}
+                onChange={(event) => {
+                  setSelectedDriverId(event.target.value);
+                  onSelectedDriverChange(event.target.value);
+                }}
+                className="w-full"
+                disabled={!selectedRoute}
+              >
+                <option value="">Selecciona un conductor</option>
+                {availableDrivers.map((driver) => (
+                  <option key={driver.id} value={driver.id}>
+                    {driver.fullName ?? driver.email} - {driver.licenceNumber}
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
         </div>
+
+        {load ? <CapacityIndicator load={load} /> : null}
 
         {selectedRoute?.status === 'PLANNED' ? (
           <label className="flex items-center gap-2 text-sm text-slate-700" htmlFor="route-assignment-start">

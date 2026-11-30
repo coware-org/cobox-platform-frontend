@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Truck } from 'lucide-react';
+import { vite } from './helpers/vite.mjs';
+
+const { DashboardPage, DashboardSkeleton } = await vite.ssrLoadModule('/src/features/dashboard/pages/DashboardPage.tsx');
+const { DashboardKpiCard } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardKpiCard.tsx');
+const { DashboardStatusBadge } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusBadge.tsx');
+const { DashboardStatusChart } = await vite.ssrLoadModule('/src/features/dashboard/components/DashboardStatusChart.tsx');
+
+const dashboard = (overrides = {}) => ({
+  generatedAt: '2026-11-29T10:00:00Z',
+  fleet: { totalVehicles: 4, totalDrivers: 3, totalRoutes: 2, vehiclesByStatus: { OPERATIONAL: 4 }, driversByStatus: {},
+    routesByStatus: { IN_PROGRESS: 1, PLANNED: 1 }, activeRoutes: [], activeRoutesCount: 1, unassignedRoutesCount: 0, unassignedRoutes: [] },
+  deliveries: { totalOrders: 0, ordersByStatus: {}, recentOrders: [] },
+  incidents: { totalIncidents: 0, incidentsByStatus: {}, incidentsBySeverity: {}, openIncidents: [], openIncidentsCount: 0 },
+  maintenance: { totalOpenWork: 0, ordersByStatus: {}, openOrders: [] },
+  degradedSections: [],
+  ...overrides,
+});
+
+function renderPage(data) {
+  const client = new QueryClient();
+  client.setQueryData(['dashboard', 'operations'], data);
+  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(DashboardPage)));
+  client.clear();
+  return html;
+}
+
+const count = (html, pattern) => html.match(new RegExp(pattern, 'g'))?.length ?? 0;
+const kpi = (props) => renderToStaticMarkup(createElement(DashboardKpiCard, { title: 'Mantenimiento', detail: 'Trabajos abiertos', icon: Truck, ...props }));
+
+test('un KPI null se pinta como "—" y "No disponible" con el motivo; un 0 es un 0 normal', () => {
+  const unavailable = kpi({ value: null, unavailableReason: 'maintenance-service esta caido' });
+  assert.match(unavailable, /—/);
+  assert.match(unavailable, /No disponible/);
+  assert.match(unavailable, /maintenance-service esta caido/);
+  assert.doesNotMatch(unavailable, />0</);
+
+  const zero = kpi({ value: 0 });
+  assert.match(zero, />0</);
+  assert.match(zero, /Trabajos abiertos/);
+  assert.doesNotMatch(zero, /No disponible|—/);
+});
+
+test('una seccion degradada muestra un aviso y "No disponible" en vez de ceros', () => {
+  const reason = 'maintenance-service esta caido o no responde (HTTP 503)';
+  const html = renderPage(dashboard({ degradedSections: [{ section: 'maintenance', reason }] }));
+  assert.match(html, /role="alert"/);
+  assert.match(html, /Mantenimiento/);
+  assert.ok(count(html, reason.replace(/[()]/g, '\\$&')) >= 2, 'el motivo aparece en el aviso y en los widgets');
+  assert.doesNotMatch(html, /No hay trabajos de mantenimiento abiertos/);
+  assert.doesNotMatch(html, /No hay informacion disponible/);
+});
+
+test('mantenimiento vacio de verdad: un solo mensaje de vacio, sin "No disponible"', () => {
+  const html = renderPage(dashboard());
+  assert.doesNotMatch(html, /role="alert"/);
+  assert.doesNotMatch(html, /No disponible/);
+  assert.doesNotMatch(html, /No hay informacion disponible|Sin estados de/);
+  assert.equal(count(html, 'No hay trabajos de mantenimiento abiertos\\.'), 2, 'grafica y lista dicen lo mismo');
+});
+
+test('sin conteo de rutas sin asignar el KPI se muestra como no disponible, no se oculta', () => {
+  const data = dashboard();
+  delete data.fleet.unassignedRoutesCount;
+  delete data.fleet.unassignedRoutes;
+  const html = renderPage(data);
+  assert.match(html, /Rutas sin asignar/);
+  assert.match(html, /No disponible/);
+});
+
+test('la grafica distingue vacio de no disponible y no ocupa 224 px para decirlo', () => {
+  const empty = renderToStaticMarkup(createElement(DashboardStatusChart, {
+    title: 'Mantenimiento por estado', data: { OPEN: 0 }, order: ['OPEN', 'SCHEDULED'], emptyMessage: 'No hay trabajos de mantenimiento abiertos.',
+  }));
+  assert.match(empty, /No hay trabajos de mantenimiento abiertos/);
+  assert.doesNotMatch(empty, /h-56|No disponible/);
+
+  const unavailable = renderToStaticMarkup(createElement(DashboardStatusChart, {
+    title: 'Mantenimiento por estado', data: {}, order: ['OPEN'], emptyMessage: 'No hay trabajos.', unavailableReason: 'caido',
+  }));
+  assert.match(unavailable, /No disponible/);
+  assert.match(unavailable, /caido/);
+  assert.doesNotMatch(unavailable, /No hay trabajos/);
+});
+
+test('HIGH y CRITICAL se distinguen por color, texto e icono; CANCELLED es neutro', () => {
+  const badge = (value) => renderToStaticMarkup(createElement(DashboardStatusBadge, { value }));
+  const high = badge('HIGH');
+  const critical = badge('CRITICAL');
+  assert.match(high, /text-red-700/);
+  assert.match(high, /Alta/);
+  assert.match(high, /<svg/);
+  assert.match(critical, /text-purple-700/);
+  assert.match(critical, /Crítica/);
+  assert.match(critical, /<svg/);
+  assert.doesNotMatch(badge('CANCELLED'), /red/);
+  assert.match(badge('CANCELLED'), /text-slate-700/);
+  for (const value of ['HIGH', 'CRITICAL', 'MEDIUM', 'OPEN', 'PENDING', 'ESCALATED', 'CANCELLED']) {
+    assert.doesNotMatch(badge(value), /#EF4444|#D97706/i, value);
+  }
+});
+
+test('el skeleton tiene la misma geometria que el dashboard: 7 KPIs y 5 graficas', () => {
+  const html = renderToStaticMarkup(createElement(DashboardSkeleton));
+  assert.match(html, /xl:grid-cols-7/);
+  assert.equal(count(html, 'h-32'), 7);
+  assert.equal(count(html, 'h-72'), 5);
+});

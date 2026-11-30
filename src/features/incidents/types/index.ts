@@ -9,6 +9,9 @@ export type IncidentStatus =
   | "RESOLVED"
   | "CLOSED";
 
+/** Origen: alerta de SmartVision, reporte del conductor (app movil) o alta manual web. */
+export type IncidentSourceType = 'AI_ALERT' | 'DRIVER' | 'MANUAL';
+
 export type BackendIncidentResource = {
   id: number;
   incidentId: string; // UUID
@@ -18,7 +21,7 @@ export type BackendIncidentResource = {
   severity: IncidentSeverity;
   status: IncidentStatus;
   responsibleUserId?: number;
-  sourceType?: 'AI_ALERT' | 'MANUAL' | null;
+  sourceType?: IncidentSourceType | null;
   sourceAlertId?: string | null;
   sourceClientEvidenceId?: string | null;
 };
@@ -34,7 +37,7 @@ export type Incident = {
   severity: IncidentSeverity;
   status: IncidentStatus;
   responsibleUserId?: number;
-  sourceType?: 'AI_ALERT' | 'MANUAL' | null;
+  sourceType?: IncidentSourceType | null;
   sourceAlertId?: string | null;
   sourceClientEvidenceId?: string | null;
 };

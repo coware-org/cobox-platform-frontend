@@ -22,7 +22,10 @@ import {
   IncidentStatusBadge,
 } from '@/features/incidents/components';
 import { useIncidentBySourceAlert } from '@/features/incidents/hooks';
+import { apiErrorMessage } from '@/utils/apiError';
+import { alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
+import { createIncidentAction, mergeAlertDetail } from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
   useAlertDetail,
@@ -98,7 +101,10 @@ export function AlertDetailDrawer({
 
   const detailQuery = useAlertDetail(alertId);
   const detail = detailQuery.data;
-  const alert = detail ?? fallbackAlert ?? null;
+  // El detalle (ai-validation) no trae conductor/vehiculo/ruta/orden: se fusiona
+  // con la fila del listado (BFF) en lugar de sustituirla.
+  const mergedDetail = detail ? mergeAlertDetail(fallbackAlert, detail) : null;
+  const alert = mergedDetail ?? fallbackAlert ?? null;
   const evidenceId = detail?.evidenceId ?? fallbackAlert?.evidenceId ?? null;
 
   const evidenceQuery = useEvidenceAnalysisDetail(evidenceId);
@@ -123,7 +129,7 @@ export function AlertDetailDrawer({
     vehiclePlate: evidenceQuery.data.vehiclePlate ?? alert?.vehiclePlate ?? null,
     orderLabel: evidenceQuery.data.orderLabel ?? alert?.orderLabel ?? null,
     degradedSections: fallbackAlert?.degradedSections,
-  } : detail ? toAlertEvidenceView(detail) : null;
+  } : mergedDetail ? toAlertEvidenceView(mergedDetail) : null;
 
   const goToIncident = () => {
     navigate(`/incidents?sourceAlertId=${encodeURIComponent(alertId)}`);
@@ -135,9 +141,7 @@ export function AlertDetailDrawer({
       toast({ title: 'Alerta reconocida', type: 'success' });
     } catch (error) {
       toast({
-        title:
-          (error as { message?: string }).message ??
-          'Error al reconocer la alerta',
+        title: apiErrorMessage(error, 'Error al reconocer la alerta'),
         type: 'error',
       });
     }
@@ -153,7 +157,7 @@ export function AlertDetailDrawer({
       toast({ title: 'Alerta resuelta correctamente', type: 'success' });
     } catch (error) {
       toast({
-        title: (error as { message?: string }).message ?? 'Error al resolver la alerta',
+        title: apiErrorMessage(error, 'Error al resolver la alerta'),
         type: 'error',
       });
     }
@@ -172,15 +176,13 @@ export function AlertDetailDrawer({
       toast({
         title: result.created
           ? 'Incidente creado desde la alerta'
-          : 'La alerta ya tenia un incidente vinculado',
+          : 'La alerta ya tenía un incidente vinculado',
         type: 'success',
       });
       goToIncident();
     } catch (error) {
       toast({
-        title:
-          (error as { message?: string }).message ??
-          'Error al crear el incidente desde la alerta',
+        title: apiErrorMessage(error, 'Error al crear el incidente desde la alerta'),
         type: 'error',
       });
     }
@@ -189,6 +191,7 @@ export function AlertDetailDrawer({
   const hasIncident = Boolean(incident || alert?.linkedIncidentId);
   const canAcknowledge = alert?.status === 'OPEN';
   const canResolve = alert?.status !== 'RESOLVED';
+  const incidentAction = createIncidentAction(alert?.status, hasIncident);
 
   return (
     <>
@@ -225,7 +228,9 @@ export function AlertDetailDrawer({
                 </Button>
                 <Button
                   className="w-full"
-                  disabled={isMutating}
+                  disabled={incidentAction.disabled || isMutating}
+                  aria-describedby={incidentAction.reason ? 'create-incident-reason' : undefined}
+                  title={incidentAction.reason ?? undefined}
                   onClick={() => setIsCreateIncidentOpen(true)}
                 >
                   {hasIncident ? (
@@ -233,9 +238,14 @@ export function AlertDetailDrawer({
                   ) : (
                     <Plus className="h-4 w-4" />
                   )}
-                  {hasIncident ? 'Ir al incidente' : 'Crear incidente'}
+                  {incidentAction.label}
                 </Button>
               </div>
+              {incidentAction.reason ? (
+                <p id="create-incident-reason" className="text-xs text-amber-800">
+                  {incidentAction.reason}
+                </p>
+              ) : null}
             </div>
           ) : null
         }
@@ -276,7 +286,11 @@ export function AlertDetailDrawer({
               </div>
 
               <dl className="grid gap-4 sm:grid-cols-2">
-                <DetailField label="Tipo">{alert.type ?? '-'}</DetailField>
+                <DetailField label="Tipo de alerta">
+                  <span title={alert.type ?? undefined}>
+                    {alertTypeLabel(alert.type, alert.message)}
+                  </span>
+                </DetailField>
                 <DetailField label="Fecha">{formatDate(alert.createdAt)}</DetailField>
                 <DetailField label="Conductor">
                   {alert.driverName ??
@@ -306,9 +320,9 @@ export function AlertDetailDrawer({
                 <DetailField label="Mensaje">{alert.message}</DetailField>
               ) : null}
 
-              {detail?.resolutionNotes ? (
-                <DetailField label="Notas de resolucion">
-                  {detail.resolutionNotes}
+              {mergedDetail?.resolutionNotes ? (
+                <DetailField label="Notas de resolución">
+                  {mergedDetail.resolutionNotes}
                 </DetailField>
               ) : null}
             </>
@@ -387,7 +401,9 @@ export function AlertDetailDrawer({
                 <IncidentSeverityBadge severity={incident.severity} />
               </div>
               <dl className="grid gap-4 sm:grid-cols-2">
-                <DetailField label="Tipo">{incident.type}</DetailField>
+                <DetailField label="Tipo de incidente">
+                  {incidentTypeLabel(incident.type)}
+                </DetailField>
                 <DetailField label="Reportado">
                   {formatDate(incident.reportedAt)}
                 </DetailField>

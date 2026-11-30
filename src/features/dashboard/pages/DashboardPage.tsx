@@ -5,9 +5,12 @@ import { Button, Card, Skeleton } from '@/components/ui';
 import { ApiErrorState } from '@/components/shared';
 import { cn } from '@/utils';
 import {
+  DashboardDegradedNotice,
+  DashboardEmptyState,
   DashboardKpiCard,
   DashboardStatusBadge,
   DashboardStatusChart,
+  DashboardUnavailableState,
   RouteOverviewPanel,
   VehicleHealthPanel,
 } from '../components';
@@ -15,8 +18,20 @@ import { useDashboardOperations } from '../hooks';
 import type { IncidentSummary, MaintenanceOrderSummary, OrderSummary, RouteSummary } from '../types';
 import { dashboardKpis } from '../utils/dashboardKpis';
 import { formatCurrency, formatDateTime, formatWeight } from '../utils/formatters';
+import { STATUS_ORDER } from '../utils/statusChart';
 
-function DashboardSkeleton() {
+// Barras por severidad con los mismos tonos que SeverityBadge (todos >= 3:1 sobre blanco).
+const SEVERITY_COLORS: Record<string, string> = {
+  CRITICAL: '#8200DB',
+  HIGH: '#C10007',
+  MEDIUM: '#BB4D00',
+  LOW: '#62748E',
+};
+
+const OPEN_MAINTENANCE_EMPTY = 'No hay trabajos de mantenimiento abiertos.';
+
+/** Misma geometria que el dashboard cargado: 7 KPIs y 5 graficas. */
+export function DashboardSkeleton() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -26,13 +41,13 @@ function DashboardSkeleton() {
         </div>
         <Skeleton className="h-10 w-32" />
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, index) => (
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-7">
+        {Array.from({ length: 7 }).map((_, index) => (
           <Skeleton key={index} className="h-32" />
         ))}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, index) => (
+        {Array.from({ length: 5 }).map((_, index) => (
           <Skeleton key={index} className="h-72" />
         ))}
       </div>
@@ -40,22 +55,31 @@ function DashboardSkeleton() {
   );
 }
 
+type ListState = {
+  /** Mensaje cuando el dato es real y no hay registros. */
+  emptyMessage: string;
+  /** Motivo cuando la seccion esta degradada: entonces la lista no esta vacia, es desconocida. */
+  unavailableReason?: string | null;
+};
+
 function SectionCard({
   title,
   children,
-  empty,
-}: {
+  count,
+  emptyMessage,
+  unavailableReason,
+}: ListState & {
   title: string;
   children: ReactNode;
-  empty: boolean;
+  count: number;
 }) {
   return (
     <Card className="p-4">
       <h2 className="mb-4 text-sm font-semibold text-slate-950">{title}</h2>
-      {empty ? (
-        <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed border-slate-200 px-4 text-center text-sm text-slate-500">
-          No hay informacion disponible.
-        </div>
+      {unavailableReason ? (
+        <DashboardUnavailableState reason={unavailableReason} />
+      ) : count === 0 ? (
+        <DashboardEmptyState message={emptyMessage} />
       ) : (
         <div className="divide-y divide-slate-100">{children}</div>
       )}
@@ -67,13 +91,14 @@ function RoutesList({
   title,
   routes,
   onSelectRoute,
-}: {
+  ...state
+}: ListState & {
   title: string;
   routes: RouteSummary[];
   onSelectRoute: (routeId: number) => void;
 }) {
   return (
-    <SectionCard title={title} empty={routes.length === 0}>
+    <SectionCard title={title} count={routes.length} {...state}>
       {routes.map((route) => (
         <button
           key={route.id}
@@ -100,9 +125,9 @@ function RoutesList({
   );
 }
 
-function RecentOrdersList({ orders }: { orders: OrderSummary[] }) {
+function RecentOrdersList({ orders, unavailableReason }: { orders: OrderSummary[]; unavailableReason?: string }) {
   return (
-    <SectionCard title="Ordenes recientes" empty={orders.length === 0}>
+    <SectionCard title="Ordenes recientes" count={orders.length} emptyMessage="No hay ordenes registradas." unavailableReason={unavailableReason}>
       {orders.map((order) => (
         <div key={order.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-[#0F766E]">
@@ -124,12 +149,12 @@ function RecentOrdersList({ orders }: { orders: OrderSummary[] }) {
   );
 }
 
-function OpenIncidentsList({ incidents }: { incidents: IncidentSummary[] }) {
+function OpenIncidentsList({ incidents, unavailableReason }: { incidents: IncidentSummary[]; unavailableReason?: string }) {
   return (
-    <SectionCard title="Incidentes abiertos" empty={incidents.length === 0}>
+    <SectionCard title="Incidentes abiertos" count={incidents.length} emptyMessage="No hay incidentes abiertos." unavailableReason={unavailableReason}>
       {incidents.map((incident) => (
         <div key={incident.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#EF4444]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-700">
             <AlertCircle className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
@@ -148,12 +173,12 @@ function OpenIncidentsList({ incidents }: { incidents: IncidentSummary[] }) {
   );
 }
 
-function OpenMaintenanceList({ orders }: { orders: MaintenanceOrderSummary[] }) {
+function OpenMaintenanceList({ orders, unavailableReason }: { orders: MaintenanceOrderSummary[]; unavailableReason?: string }) {
   return (
-    <SectionCard title="Mantenimiento abierto" empty={orders.length === 0}>
+    <SectionCard title="Mantenimiento abierto" count={orders.length} emptyMessage={OPEN_MAINTENANCE_EMPTY} unavailableReason={unavailableReason}>
       {orders.map((order) => (
         <div key={order.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-[#D97706]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
             <Wrench className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
@@ -196,6 +221,8 @@ export function DashboardPage() {
     return <ApiErrorState onRetry={() => void dashboardQuery.refetch()} />;
   }
 
+  const { reasons, unavailableSections: sections } = kpis;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -217,34 +244,32 @@ export function DashboardPage() {
         </Button>
       </div>
 
+      <DashboardDegradedNotice sections={kpis.unavailableSections} />
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-7">
-        <DashboardKpiCard title="Vehiculos" value={data.fleet.totalVehicles} detail="Unidades registradas" icon={Truck} tone="teal" />
-        <DashboardKpiCard title="Conductores" value={data.fleet.totalDrivers} detail="Conductores registrados" icon={Users} tone="blue" />
-        <DashboardKpiCard title="Rutas activas" value={kpis.activeRoutes} detail={`${data.fleet.totalRoutes} rutas totales`} icon={Route} tone="blue" />
-        {kpis.unassignedRoutes !== null ? (
-          <DashboardKpiCard title="Rutas sin asignar" value={kpis.unassignedRoutes} detail="Sin conductor o sin vehiculo" icon={UserX} tone="amber" />
-        ) : null}
-        <DashboardKpiCard title="Ordenes" value={data.deliveries.totalOrders} detail="Ordenes agregadas" icon={ClipboardList} tone="teal" />
-        <DashboardKpiCard title="Incidentes" value={kpis.openIncidents} detail={`${data.incidents.totalIncidents} incidentes totales`} icon={AlertCircle} tone="red" />
-        <DashboardKpiCard title="Mantenimiento" value={data.maintenance.totalOpenWork} detail="Trabajos abiertos" icon={Wrench} tone="amber" />
+        <DashboardKpiCard title="Vehiculos" value={kpis.totalVehicles} unavailableReason={reasons.totalVehicles} detail="Unidades registradas" icon={Truck} tone="teal" />
+        <DashboardKpiCard title="Conductores" value={kpis.totalDrivers} unavailableReason={reasons.totalDrivers} detail="Conductores registrados" icon={Users} tone="blue" />
+        <DashboardKpiCard title="Rutas activas" value={kpis.activeRoutes} unavailableReason={reasons.activeRoutes} detail={`${kpis.totalRoutes ?? '—'} rutas totales`} icon={Route} tone="blue" />
+        <DashboardKpiCard title="Rutas sin asignar" value={kpis.unassignedRoutes} unavailableReason={reasons.unassignedRoutes} detail="Sin conductor o sin vehiculo" icon={UserX} tone="amber" />
+        <DashboardKpiCard title="Ordenes" value={kpis.totalOrders} unavailableReason={reasons.totalOrders} detail="Ordenes agregadas" icon={ClipboardList} tone="teal" />
+        <DashboardKpiCard title="Incidentes" value={kpis.openIncidents} unavailableReason={reasons.openIncidents} detail={`${kpis.totalIncidents ?? '—'} incidentes totales`} icon={AlertCircle} tone="red" />
+        <DashboardKpiCard title="Mantenimiento" value={kpis.openMaintenance} unavailableReason={reasons.openMaintenance} detail="Trabajos abiertos" icon={Wrench} tone="amber" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <DashboardStatusChart title="Vehiculos por estado" data={data.fleet.vehiclesByStatus} emptyMessage="Sin estados de vehiculos." />
-        <DashboardStatusChart title="Rutas por estado" data={data.fleet.routesByStatus} emptyMessage="Sin estados de rutas." color="#2563EB" />
-        <DashboardStatusChart title="Ordenes por estado" data={data.deliveries.ordersByStatus} emptyMessage="Sin estados de ordenes." />
-        <DashboardStatusChart title="Incidentes por severidad" data={data.incidents.incidentsBySeverity} emptyMessage="Sin severidades de incidentes." color="#EF4444" />
-        <DashboardStatusChart title="Mantenimiento por estado" data={data.maintenance.ordersByStatus} emptyMessage="Sin estados de mantenimiento." color="#D97706" />
+        <DashboardStatusChart title="Vehiculos por estado" data={data.fleet.vehiclesByStatus} order={STATUS_ORDER.vehicles} unavailableReason={sections.fleet} emptyMessage="No hay vehiculos registrados." />
+        <DashboardStatusChart title="Rutas por estado" data={data.fleet.routesByStatus} order={STATUS_ORDER.routes} unavailableReason={sections.fleet} emptyMessage="No hay rutas registradas." color="#2563EB" />
+        <DashboardStatusChart title="Ordenes por estado" data={data.deliveries.ordersByStatus} order={STATUS_ORDER.orders} unavailableReason={sections.deliveries} emptyMessage="No hay ordenes registradas." />
+        <DashboardStatusChart title="Incidentes por severidad" data={data.incidents.incidentsBySeverity} order={STATUS_ORDER.incidentSeverity} unavailableReason={sections.incidents} emptyMessage="No hay incidentes registrados." colors={SEVERITY_COLORS} />
+        <DashboardStatusChart title="Mantenimiento por estado" data={data.maintenance.ordersByStatus} order={STATUS_ORDER.openMaintenance} unavailableReason={sections.maintenance} emptyMessage={OPEN_MAINTENANCE_EMPTY} color="#BB4D00" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <RoutesList title="Rutas activas" routes={data.fleet.activeRoutes} onSelectRoute={selectRoute} />
-        {kpis.unassignedRoutes !== null ? (
-          <RoutesList title="Rutas sin asignar" routes={kpis.unassignedRouteList} onSelectRoute={selectRoute} />
-        ) : null}
-        <RecentOrdersList orders={data.deliveries.recentOrders} />
-        <OpenIncidentsList incidents={data.incidents.openIncidents} />
-        <OpenMaintenanceList orders={data.maintenance.openOrders} />
+        <RoutesList title="Rutas activas" routes={data.fleet.activeRoutes} onSelectRoute={selectRoute} emptyMessage="No hay rutas en progreso." unavailableReason={sections.fleet} />
+        <RoutesList title="Rutas sin asignar" routes={kpis.unassignedRouteList} onSelectRoute={selectRoute} emptyMessage="No hay rutas sin asignar." unavailableReason={reasons.unassignedRoutes} />
+        <RecentOrdersList orders={data.deliveries.recentOrders} unavailableReason={sections.deliveries} />
+        <OpenIncidentsList incidents={data.incidents.openIncidents} unavailableReason={sections.incidents} />
+        <OpenMaintenanceList orders={data.maintenance.openOrders} unavailableReason={sections.maintenance} />
       </div>
 
       {selectedRouteId !== undefined && selectedVehicleId === undefined ? (

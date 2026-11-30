@@ -14,6 +14,7 @@ import {
   EmptyState,
   PageHeader,
 } from '@/components/common';
+import { analysisStatusLabel } from '@/utils/smartvisionLabels';
 import { mergeEvidenceDetail, toEvidenceAnalysisView } from '../services';
 import { evidenceAnalysisStatuses } from '../types';
 import { useEvidenceAnalyses, useEvidenceAnalysisDetail } from '../hooks';
@@ -212,7 +213,7 @@ export function EvidenceAnalysesPage() {
                 <option value="">Todos</option>
                 {statusOptions.map((option) => (
                   <option key={option} value={option}>
-                    {option}
+                    {analysisStatusLabel(option)}
                   </option>
                 ))}
               </Select>

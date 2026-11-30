@@ -43,6 +43,19 @@ import type {
   ScheduleMaintenanceOrderPayload,
   UpdateMaintenanceRulesPayload,
 } from '../types';
+import { emptyRuleDraft, parseRuleDrafts, parseVehicleId, toRuleDraft } from '../services/ruleDrafts';
+import type { RuleDraft } from '../services/ruleDrafts';
+import {
+  parseCancelOrder,
+  parseCompleteOrder,
+  parseCreateOrder,
+  parseReceiveParts,
+  parseRegisterCost,
+  parseRegisterJob,
+  parseRequestParts,
+  parseScheduleOrder,
+} from '../services/orderDialogPayloads';
+import type { ParsedPayload } from '../services/orderDialogPayloads';
 
 type TabKey = 'orders' | 'schedules';
 type OrderDialog =
@@ -120,26 +133,12 @@ function formatKilometers(value?: number | null) {
   return typeof value === 'number' ? `${value.toLocaleString('es-PE')} km` : '-';
 }
 
-type RuleDraft = { name: string; thresholdKm: string; thresholdDays: string };
-
-function emptyRule(): RuleDraft {
-  return { name: '', thresholdKm: '', thresholdDays: '' };
-}
-
-function toRuleDraft(rule: MaintenanceRule): RuleDraft {
-  return {
-    name: rule.name ?? '',
-    thresholdKm: rule.thresholdKm === null || rule.thresholdKm === undefined ? '' : String(rule.thresholdKm),
-    thresholdDays: rule.thresholdDays === null || rule.thresholdDays === undefined ? '' : String(rule.thresholdDays),
-  };
-}
-
-function toMaintenanceRule(draft: RuleDraft): MaintenanceRule {
-  return {
-    name: draft.name,
-    thresholdKm: Number(draft.thresholdKm),
-    thresholdDays: Number(draft.thresholdDays),
-  };
+function formatRuleThresholds(rule: MaintenanceRule) {
+  const parts = [
+    rule.thresholdKm === null || rule.thresholdKm === undefined ? null : formatKilometers(rule.thresholdKm),
+    rule.thresholdDays === null || rule.thresholdDays === undefined ? null : `${rule.thresholdDays} dias`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(' o ')}, lo que ocurra primero` : 'Sin umbral definido';
 }
 
 export function MaintenancePage() {
@@ -659,30 +658,29 @@ function MaintenanceOrderDialog({
   onCost: (payload: RegisterCostPayload) => void;
 }) {
   const [form, setForm] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<string[]>([]);
 
-  useResetWhen(Boolean(type), [type], () => setForm({}));
+  useResetWhen(Boolean(type), [type], () => {
+    setForm({});
+    setErrors([]);
+  });
 
   if (!type) return null;
   const set = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  // Valida con los esquemas Zod antes de enviar: un campo vacio se reporta, no viaja como 0.
+  const send = <T,>(parsed: ParsedPayload<T>, action: (payload: T) => void) => {
+    setErrors(parsed.ok ? [] : parsed.errors);
+    if (parsed.ok) action(parsed.payload);
+  };
   const submit = () => {
-    if (type === 'create-order') {
-      onCreate({
-        vehicleId: Number(form.vehicleId),
-        maintenanceType: (form.maintenanceType || 'PREVENTIVE') as MaintenanceType,
-        priority: (form.priority || 'MEDIUM') as MaintenancePriority,
-        reason: (form.reason || 'SCHEDULED') as MaintenanceReason,
-        openingOdometer: Number(form.openingOdometer),
-        scheduledTimelapseDays: Number(form.scheduledTimelapseDays),
-        technicianId: form.technicianId ? Number(form.technicianId) : undefined,
-      });
-    }
-    if (type === 'schedule') onSchedule({ scheduledTimelapseDays: Number(form.scheduledTimelapseDays) });
-    if (type === 'complete') onComplete({ closingOdometer: Number(form.closingOdometer) });
-    if (type === 'cancel') onCancel({ reason: form.reason ?? '' });
-    if (type === 'job') onJob({ description: form.description ?? '', completed: form.completed === 'true' });
-    if (type === 'parts') onParts({ partName: form.partName ?? '', quantity: Number(form.quantity) });
-    if (type === 'receive-parts') onReceiveParts({ partsRequestId: Number(form.partsRequestId) });
-    if (type === 'cost') onCost({ amount: Number(form.amount), currency: form.currency || 'PEN' });
+    if (type === 'create-order') send(parseCreateOrder(form), onCreate);
+    if (type === 'schedule') send(parseScheduleOrder(form), onSchedule);
+    if (type === 'complete') send(parseCompleteOrder(form), onComplete);
+    if (type === 'cancel') send(parseCancelOrder(form), onCancel);
+    if (type === 'job') send(parseRegisterJob(form), onJob);
+    if (type === 'parts') send(parseRequestParts(form), onParts);
+    if (type === 'receive-parts') send(parseReceiveParts(form), onReceiveParts);
+    if (type === 'cost') send(parseRegisterCost(form), onCost);
   };
 
   const titleByType: Record<Exclude<OrderDialog, null>, string> = {
@@ -743,6 +741,11 @@ function MaintenanceOrderDialog({
           </>
         ) : null}
       </div>
+      {errors.length ? (
+        <ul role="alert" className="mt-4 space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {errors.map((error) => <li key={error}>{error}</li>)}
+        </ul>
+      ) : null}
       <div className="mt-6 flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>
         <Button onClick={submit} disabled={isSubmitting}>Guardar</Button>
@@ -814,7 +817,7 @@ function SchedulesView({
               {(schedule.rules ?? []).map((rule, index) => (
                 <div key={`${rule.name}-${index}`} className="rounded-lg border border-[#E2E8F0] p-3 text-sm">
                   <p className="font-medium text-slate-950">{rule.name}</p>
-                  <p className="mt-1 text-slate-500">{formatKilometers(rule.thresholdKm)} · {rule.thresholdDays ?? '-'} dias</p>
+                  <p className="mt-1 text-slate-500">{formatRuleThresholds(rule)}</p>
                 </div>
               ))}
             </div>
@@ -846,17 +849,19 @@ function MaintenanceScheduleDialog({
   onRules: (payload: UpdateMaintenanceRulesPayload) => void;
 }) {
   const [vehicleId, setVehicleId] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
   const [rules, setRules] = useState<RuleDraft[]>(() =>
-    type !== 'create-schedule' && schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRule()],
+    type !== 'create-schedule' && schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRuleDraft()],
   );
 
   useResetWhen(Boolean(type), [schedule, type], () => {
+    setErrors([]);
     if (type === 'create-schedule') {
       setVehicleId('');
-      setRules([emptyRule()]);
+      setRules([emptyRuleDraft()]);
     }
     if (type === 'rules') {
-      setRules(schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRule()]);
+      setRules(schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRuleDraft()]);
     }
   });
 
@@ -865,8 +870,16 @@ function MaintenanceScheduleDialog({
     setRules((current) => current.map((rule, ruleIndex) => (ruleIndex === index ? { ...rule, [field]: value } : rule)));
   };
   const submit = () => {
-    const payload = { rules: rules.filter((rule) => rule.name.trim()).map(toMaintenanceRule) };
-    if (type === 'create-schedule') onCreate({ vehicleId: Number(vehicleId), ...payload });
+    const parsed = parseRuleDrafts(rules);
+    const parsedVehicleId = type === 'create-schedule' ? parseVehicleId(vehicleId) : null;
+    const nextErrors = [
+      ...(type === 'create-schedule' && parsedVehicleId === null ? ['Indica el ID del vehiculo (entero positivo).'] : []),
+      ...(parsed.ok ? [] : parsed.errors),
+    ];
+    setErrors(nextErrors);
+    if (!parsed.ok || nextErrors.length) return;
+    const payload = { rules: parsed.rules };
+    if (type === 'create-schedule' && parsedVehicleId !== null) onCreate({ vehicleId: parsedVehicleId, ...payload });
     if (type === 'rules') onRules(payload);
   };
   return (
@@ -877,12 +890,18 @@ function MaintenanceScheduleDialog({
           {rules.map((rule, index) => (
             <div key={index} className="grid gap-3 rounded-lg border border-[#E2E8F0] p-3 md:grid-cols-3">
               <Input value={rule.name} onChange={(event) => updateRule(index, 'name', event.target.value)} placeholder="Nombre" />
-              <Input value={rule.thresholdKm} onChange={(event) => updateRule(index, 'thresholdKm', event.target.value)} placeholder="Km" type="number" />
-              <Input value={rule.thresholdDays} onChange={(event) => updateRule(index, 'thresholdDays', event.target.value)} placeholder="Dias" type="number" />
+              <Input value={rule.thresholdKm} onChange={(event) => updateRule(index, 'thresholdKm', event.target.value)} placeholder="Cada cuantos km (opcional)" type="number" min={1} step={1} />
+              <Input value={rule.thresholdDays} onChange={(event) => updateRule(index, 'thresholdDays', event.target.value)} placeholder="Cada cuantos dias (opcional)" type="number" min={1} step={1} />
             </div>
           ))}
         </div>
-        <Button variant="secondary" onClick={() => setRules((current) => [...current, emptyRule()])}>Agregar regla</Button>
+        <p className="text-xs text-slate-500">Cada regla necesita al menos un umbral; vence con el que ocurra primero.</p>
+        {errors.length ? (
+          <ul role="alert" className="space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            {errors.map((error) => <li key={error}>{error}</li>)}
+          </ul>
+        ) : null}
+        <Button variant="secondary" onClick={() => setRules((current) => [...current, emptyRuleDraft()])}>Agregar regla</Button>
       </div>
       <div className="mt-6 flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>

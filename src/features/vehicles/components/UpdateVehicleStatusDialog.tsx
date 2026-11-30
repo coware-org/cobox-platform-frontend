@@ -1,6 +1,6 @@
 import { Button, Dialog, Select } from '@/components/ui';
 import type { UpdateVehicleStatusPayload, Vehicle } from '../types';
-import { vehicleStatusLabels } from './vehicleStatus';
+import { getVehicleStatusLabel, vehicleStatusLabels } from './vehicleStatus';
 
 type UpdateVehicleStatusDialogProps = {
   open: boolean;
@@ -32,7 +32,7 @@ export function UpdateVehicleStatusDialog({
       <div className="space-y-4">
         {vehicle ? (
           <p className="text-sm text-slate-500">
-            Vehiculo: {vehicle.plateNumber} · Estado actual: {vehicleStatusLabels[vehicle.status]}
+            Vehiculo: {vehicle.plateNumber} · Estado actual: {getVehicleStatusLabel(vehicle.status)}
           </p>
         ) : null}
         <Select

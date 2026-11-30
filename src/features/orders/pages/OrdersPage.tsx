@@ -40,6 +40,8 @@ import {
   OrderFormDialog,
   CompleteOrderDialog,
 } from '../components';
+import { orderDetailActions } from '../services/orderActions';
+import { useCoboxRoles } from '@/app/auth';
 import { isAxiosError } from 'axios';
 
 const columnHelper = createColumnHelper<Order>();
@@ -72,6 +74,7 @@ export function OrdersPage() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   const { toast } = useToast();
+  const { roles } = useCoboxRoles();
   const ordersQuery = useOrders();
   const clientsQuery = useClients(isCreateOpen);
   const routesQuery = useRoutes();
@@ -95,6 +98,9 @@ export function OrdersPage() {
     () => orders.find((order) => order.id === selectedOrderId) ?? null,
     [orders, selectedOrderId],
   );
+
+  // Transito y entrega son acciones del conductor: al gestor el backend le responde 403.
+  const detailActions = selectedOrder ? orderDetailActions(selectedOrder.status, roles) : null;
 
   const filteredOrders = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -463,7 +469,7 @@ export function OrdersPage() {
               >
                 {selectedOrder.assignment.routeId ? 'Cambiar Ruta' : 'Asignar Ruta'}
               </Button>
-              {selectedOrder.status === 'RECEIVED' && (
+              {detailActions?.canMarkReady && (
                 <Button
                   className="w-full"
                   onClick={() => handleMarkReady(selectedOrder.id)}
@@ -472,7 +478,7 @@ export function OrdersPage() {
                   Marcar como Listo para Despacho
                 </Button>
               )}
-              {selectedOrder.status === 'READY_FOR_DISPATCH' && (
+              {detailActions?.canMarkInTransit && (
                 <Button
                   className="w-full"
                   onClick={() => handleMarkInTransit(selectedOrder.id)}
@@ -481,7 +487,7 @@ export function OrdersPage() {
                   Iniciar Tránsito
                 </Button>
               )}
-              {selectedOrder.status === 'IN_TRANSIT' && (
+              {detailActions?.canComplete && (
                 <Button className="w-full" onClick={() => setIsCompleteOpen(true)}>
                   Confirmar y Entregar Orden
                 </Button>

@@ -1,32 +1,47 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card } from '@/components/ui';
 import { formatStatusLabel } from '../utils/formatters';
+import { statusChartRows } from '../utils/statusChart';
+import { DashboardEmptyState, DashboardUnavailableState } from './DashboardWidgetState';
+
+/** Ancho maximo de barra: con pocas categorias Recharts reparte todo el ancho y salen bloques. */
+export const STATUS_BAR_MAX_SIZE = 48;
 
 type DashboardStatusChartProps = {
   title: string;
   data: Record<string, number>;
+  /** Orden fijo del dominio (ver STATUS_ORDER); las categorias que falten se pintan con 0. */
+  order: readonly string[];
   emptyMessage: string;
+  /** Seccion degradada: se dice "No disponible" con el motivo, nunca el mensaje de vacio. */
+  unavailableReason?: string | null;
   color?: string;
+  /** Color por categoria, p. ej. por severidad. Las etiquetas del eje siguen llevando el texto. */
+  colors?: Record<string, string>;
 };
 
 export function DashboardStatusChart({
   title,
   data,
+  order,
   emptyMessage,
+  unavailableReason,
   color = '#0F766E',
+  colors,
 }: DashboardStatusChartProps) {
-  const chartData = Object.entries(data).map(([status, value]) => ({
-    status,
-    label: formatStatusLabel(status),
-    value,
-  }));
+  const chartData = statusChartRows(data, order);
+  const total = chartData.reduce((sum, row) => sum + row.value, 0);
 
   return (
     <Card className="p-4">
       <div className="mb-4">
         <h2 className="text-sm font-semibold text-slate-950">{title}</h2>
       </div>
-      {chartData.length > 0 ? (
+      {unavailableReason ? (
+        <DashboardUnavailableState reason={unavailableReason} />
+      ) : total === 0 ? (
+        <DashboardEmptyState message={emptyMessage} />
+      ) : (
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -39,13 +54,13 @@ export function DashboardStatusChart({
                 formatter={(value) => [Number(value).toLocaleString('es-PE'), 'Total']}
                 labelFormatter={(_, payload) => formatStatusLabel(String(payload?.[0]?.payload?.status ?? ''))}
               />
-              <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} />
+              <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} maxBarSize={STATUS_BAR_MAX_SIZE}>
+                {chartData.map((row) => (
+                  <Cell key={row.status} fill={colors?.[row.status] ?? color} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </div>
-      ) : (
-        <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500">
-          {emptyMessage}
         </div>
       )}
     </Card>

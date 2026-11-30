@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
 import { Button, Card, Skeleton } from '@/components/ui';
 import { useVehicle, useVehicleHealth } from '../hooks';
+import { formatVehicleCapacity } from '../services/vehicleMapper';
 import type { Vehicle, VehicleHealthOrderSummary, VehicleHealthScheduleSummary } from '../types';
 import { VehicleStatusBadge } from './VehicleStatusBadge';
 
@@ -13,9 +14,6 @@ type VehicleDetailsPanelProps = {
   onChangeStatus: (vehicle: Vehicle) => void;
 };
 
-function formatCapacity(value: number) {
-  return `${value.toLocaleString('es-PE')} kg`;
-}
 
 function priorityTone(priority?: string | null): string {
   return priority === 'HIGH'
@@ -132,7 +130,7 @@ export function VehicleDetailsPanel({ vehicleId, onClose, onChangeStatus }: Vehi
                       <h3 className="font-semibold text-slate-950">{vehicle.plateNumber}</h3>
                       <VehicleStatusBadge status={vehicle.status} />
                     </div>
-                    <p className="mt-2 text-sm text-slate-500">Capacidad: {formatCapacity(vehicle.capacityKg)}</p>
+                    <p className="mt-2 text-sm text-slate-500">Capacidad: {formatVehicleCapacity(vehicle.capacityKg)}</p>
                   </div>
                 </div>
               </Card>
@@ -150,7 +148,7 @@ export function VehicleDetailsPanel({ vehicleId, onClose, onChangeStatus }: Vehi
                     <Package className="h-4 w-4" aria-hidden="true" />
                     Capacidad
                   </span>
-                  <p className="mt-2 text-sm font-medium text-slate-950">{formatCapacity(vehicle.capacityKg)}</p>
+                  <p className="mt-2 text-sm font-medium text-slate-950">{formatVehicleCapacity(vehicle.capacityKg)}</p>
                 </div>
               </Card>
 
