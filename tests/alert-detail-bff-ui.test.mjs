@@ -22,9 +22,12 @@ async function withAdapter(adapter, run) {
   try { return await run(); } finally { fleetApi.defaults.adapter = previous; }
 }
 
-function render(detail) {
+const SUBJECT = 'google-oauth2|100508715177471048649';
+
+function render(detail, users) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(['alerts', 'detail', alertId], detail);
+  if (users) client.setQueryData(['users', 'directory'], users);
   const html = renderToStaticMarkup(createElement(MemoryRouter, null,
     createElement(ToastContext.Provider, { value: { toast: () => {} } },
       createElement(QueryClientProvider, { client }, createElement(AlertDetailDrawer, { alertId, onClose: () => {} })))));
@@ -80,7 +83,32 @@ test('una alerta cerrada por su incidente lo dice', () => {
     ...fixtures.alertDetail,
     alert: { ...fixtures.alertDetail.alert, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z', resolvedBy: 'incident:9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31', resolutionNotes: 'Cerrada por el incidente 9a4e1f72' },
   }));
-  assert.match(html, /Cerrada por el incidente 9a4e1f72/);
+  assert.match(html, /Cerrada por el incidente <a [^>]*href="\/incidents\?incidentId=9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31"[^>]*>9a4e1f72<\/a>/);
+});
+
+test('quien reconoció, resolvió o reabrió sale con su nombre, nunca con su subject de Auth0 (R11.3, U14)', () => {
+  const users = [
+    { id: '41', auth0Subject: SUBJECT, email: 'ana@cobox.pe', firstName: 'Ana', lastName: 'Rojas' },
+    { id: '42', auth0Subject: 'auth0|6650c0f1', email: 'luis@cobox.pe', firstName: 'Luis', lastName: 'Paz' },
+  ];
+  const base = fixtures.alertDetail.alert;
+  const resolved = render(toAlertDetail({
+    ...fixtures.alertDetail,
+    alert: { ...base, status: 'RESOLVED', acknowledgedAt: '2026-10-05T15:00:00Z', acknowledgedBy: 'auth0|6650c0f1', resolvedAt: '2026-10-05T16:00:00Z', resolvedBy: SUBJECT },
+  }), users);
+  assert.match(resolved, /Por <span title="luis@cobox\.pe">Luis Paz<\/span>/);
+  assert.match(resolved, /Por <span title="ana@cobox\.pe">Ana Rojas<\/span>/);
+  const reopened = render(toAlertDetail({
+    ...fixtures.alertDetail,
+    alert: { ...base, status: 'OPEN', reopenedAt: '2026-10-05T17:00:00Z', reopenedBy: SUBJECT, reopenNotes: 'Otra foto' },
+  }), users);
+  assert.match(reopened, /Por <span title="ana@cobox\.pe">Ana Rojas<\/span>/);
+  const unknown = render(toAlertDetail({
+    ...fixtures.alertDetail,
+    alert: { ...base, status: 'RESOLVED', resolvedAt: '2026-10-05T16:00:00Z', resolvedBy: 'auth0|desconocido' },
+  }), users);
+  assert.match(unknown, /Por <span class="text-text-muted">Usuario sin perfil<\/span>/);
+  for (const html of [resolved, reopened, unknown]) assert.doesNotMatch(html, /google-oauth2|auth0\|/);
 });
 
 test('reabrir envia la nota a ai-validation', async () => {

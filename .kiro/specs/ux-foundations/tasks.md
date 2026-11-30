@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms` y PR 4 en `feat/ux-table-url-alerts`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts` y PR 5 en `feat/ux-nav-entities`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -75,15 +75,28 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - En Chrome sobre el fixture: sin scroll horizontal a 1024, 1280, 1440 y 1920 px; Lighthouse Accesibilidad 100 (con y sin el panel). axe-core 4.10.2 sobre el preview queda para la descripción del PR.
 
 ## PR 5 — Navegación y entidades (`feat(ui)`)
-- [ ] 28. `navGroups` en `config/navigation.ts`, `Sidebar` con grupos, `aria-current` y marca no cromática, y `DashboardLayout` con `minmax(0,1fr)` y `min-w-0`. Los nombres según [D4] (R12.1–R12.5).
-- [ ] 29. `src/lib/domain/entities.ts`:
+- [x] 28. `navGroups` en `config/navigation.ts`, `Sidebar` con grupos, `aria-current` y marca no cromática, y `DashboardLayout` con `minmax(0,1fr)` y `min-w-0`. Los nombres según [D4] (R12.1–R12.5).
+  - `navGroups` y `navFooter` (Soporte, Perfil y Configuración, junto a "Cerrar sesión"); `isNavItemActive` cubre las subrutas y el alias `/alerts`. Se borra `sidebarItems`.
+  - El título de la página de Evidencias pasa a "Evidencias", para que coincida con su entrada.
+  - `DashboardShell` (rejilla `16rem minmax(0,1fr)`) se puede renderizar sin sesión en los tests. `tests/ux-navigation.test.mjs`.
+- [x] 29. `src/lib/domain/entities.ts`:
   - `entityHref`;
   - `useEntityName`, con `buildDriverNameIndex` movido desde `reports/model/driverNames.ts` (que reexporta) y la resolución por `auth0Subject`;
   - `ENTITY_ROUTES_READY`.
 
   Con `tests/ux-entities.test.ts` (R11.2, R11.5).
-- [ ] 30. `EntityLink` y `EntitySelect` (combobox ARIA 1.2), con sus tests SSR (R11.1, R11.4).
-- [ ] **Hito:** núcleo listo. Se avisa de que el paso 3 (despacho) puede empezar sobre estas primitivas (R13.3).
+  - `entities.ts` solo tiene lógica pura (`resolveEntityName`, `entityLinkHref`, `entityOptions`, `toUserSources`), porque `node:test` lo importa sin Vite. El hook vive en `src/lib/domain/useEntityName.ts`, sobre las claves de caché de las pantallas, y devuelve además `loading`, `title` (nunca se pinta) y `link` (actor `incident:<uuid>`).
+  - `ENTITY_ROUTES_READY` = alerta, incidente y evidencia: las únicas pantallas que ya leen su parámetro de detalle.
+- [x] 30. `EntityLink` y `EntitySelect` (combobox ARIA 1.2), con sus tests SSR (R11.1, R11.4).
+  - Más `EntityName` (R11.3). El teclado del combobox es una función pura (`entity-select-state.ts`). `tests/ux-entities-ui.test.mjs`.
+  - Primer consumidor (R13.1): el detalle de la alerta nombra a quien reconoció, resolvió o reabrió, en lugar del subject de Auth0 (U14).
+- [x] **Hito:** núcleo listo. Se avisa de que el paso 3 (despacho) puede empezar sobre estas primitivas (R13.3).
+
+**Huecos de datos del backend para los nombres** (BE-p, sin endpoints nuevos en este spec):
+- **Conductor:** `DriverResource` de fleet solo trae `email` y `licenceNumber`. El nombre sale de cruzar con `GET /api/v1/users` por correo; si no casa, se pinta "Conductor sin nombre (correo)".
+- **Usuario:** solo hay el directorio completo `GET /api/v1/users`. Si un rol no puede leerlo, quien actuó sale como "Usuario sin perfil", nunca con su subject.
+- **Vehículo:** `VehicleResource` trae `brand` y `model`, pero el mapper del frontend los descarta. El dato secundario (el modelo) queda para el PR 9.
+- **Alerta, incidente, evidencia y OT:** no hay una lista barata con un título humano. Se nombran con un identificador corto ("Alerta 907d425d", "OT 3") hasta que el BFF devuelva los nombres (R11.5).
 
 ## PR 6 — Incidentes (`feat(incidents)`)
 - [ ] 31. Fixture de la página sin red, con 503 y con datos (R5.5).

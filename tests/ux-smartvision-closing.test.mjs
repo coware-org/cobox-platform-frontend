@@ -55,7 +55,7 @@ test('lo que se borra no vuelve: ni StatsCard, ni los badges de alerta, ni el sk
 // --- Responsive: la tabla cabe sin scroll horizontal a 1024, 1280 y 1440 px de ventana ---
 
 const REM = 16;
-const SIDEBAR = 16 * REM; // `w-64` de Sidebar
+const SIDEBAR = 16 * REM; // la columna de 16rem de DashboardLayout
 const MAIN_PADDING = 2 * 2 * REM; // `lg:p-8` de DashboardLayout
 const SCROLLBAR = 17; // el de `main`
 const SIDEBAR_BORDER = 1;

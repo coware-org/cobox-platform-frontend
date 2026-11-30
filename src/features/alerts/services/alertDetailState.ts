@@ -1,15 +1,22 @@
 import type { Alert, AlertStatus, CreateIncidentFromAlertResult } from '../types';
 
+/** Quién actuó sobre la alerta: un usuario (subject del JWT) o el incidente que la cerró (R7.2). */
+export type AlertActor = { kind: 'user'; ref: string } | { kind: 'incident'; id: string };
+
+const SYSTEM_INCIDENT = 'incident:';
+
 /**
- * Quien resolvio la alerta (R8.1): el subject del JWT del gestor o `incident:<id>` cuando la cerro
- * su incidente al resolverse (R7.2). null si no consta.
+ * `acknowledgedBy`, `resolvedBy` y `reopenedBy` (R8.1). El subject nunca se pinta: el usuario se
+ * nombra con `EntityName` (ux-foundations R11.3) y el incidente se enlaza. null si no consta.
  */
-export function resolvedByLabel(resolvedBy: string | null | undefined): string | null {
-  if (!resolvedBy || !resolvedBy.trim()) return null;
-  if (resolvedBy.startsWith('incident:')) {
-    return `Cerrada por el incidente ${resolvedBy.slice('incident:'.length).slice(0, 8)}`;
+export function alertActor(value: string | null | undefined): AlertActor | null {
+  const ref = value?.trim();
+  if (!ref) return null;
+  if (ref.startsWith(SYSTEM_INCIDENT)) {
+    const id = ref.slice(SYSTEM_INCIDENT.length).trim();
+    return id ? { kind: 'incident', id } : null;
   }
-  return `Por ${resolvedBy}`;
+  return { kind: 'user', ref };
 }
 
 export type CreateIncidentAction = {

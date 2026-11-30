@@ -185,7 +185,7 @@ export function EvidenceAnalysesPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       <PageHeader
-        title="Historial de Análisis"
+        title="Evidencias"
         description="Todos los análisis de evidencia de IA, incluidos los que no generan alerta"
       />
 
