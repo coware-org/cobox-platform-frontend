@@ -43,7 +43,7 @@ export function DashboardStatusChart({
   return (
     <Card className="p-4">
       <div className="mb-4">
-        <h2 className="text-sm font-semibold text-slate-950">{title}</h2>
+        <h2 className="text-sm font-semibold text-text">{title}</h2>
       </div>
       {unavailableReason ? (
         <EmptyState variant="unavailable" compact reason={unavailableReason} />
@@ -53,12 +53,12 @@ export function DashboardStatusChart({
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748B' }} />
-              <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748B' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_TOKENS.border} vertical={false} />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: COLOR_TOKENS['text-muted'] }} />
+              <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: COLOR_TOKENS['text-muted'] }} />
               <Tooltip
-                cursor={{ fill: '#F1F5F9' }}
-                contentStyle={{ border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }}
+                cursor={{ fill: COLOR_TOKENS['surface-muted'] }}
+                contentStyle={{ border: `1px solid ${COLOR_TOKENS.border}`, borderRadius: 8, fontSize: 12 }}
                 formatter={(value) => [formatNumber(Number(value)), 'Total']}
                 labelFormatter={(_, payload) => String(payload?.[0]?.payload?.label ?? '')}
               />

@@ -135,13 +135,13 @@ function SectionCard({
 }) {
   return (
     <Card className="p-4">
-      <h2 className="mb-4 text-sm font-semibold text-slate-950">{title}</h2>
+      <h2 className="mb-4 text-sm font-semibold text-text">{title}</h2>
       {unavailableReason ? (
         <EmptyState variant="unavailable" compact reason={unavailableReason} />
       ) : count === 0 ? (
         <EmptyState variant={pending ? 'clear' : 'no-data'} compact title={emptyMessage} />
       ) : (
-        <div className="divide-y divide-slate-100">{children}</div>
+        <div className="divide-y divide-border">{children}</div>
       )}
     </Card>
   );
@@ -163,18 +163,18 @@ function RoutesList({
         <button
           key={route.id}
           type="button"
-          className="flex w-full gap-3 py-3 text-left transition-colors first:pt-0 last:pb-0 hover:bg-slate-50"
+          className="flex w-full gap-3 py-3 text-left transition-colors first:pt-0 last:pb-0 hover:bg-canvas"
           onClick={() => onSelectRoute(route.id)}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-status-info-bg text-status-info-fg">
             <Route className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">{route.title ?? `Ruta ${route.id}`}</p>
+              <p className="font-medium text-text">{route.title ?? `Ruta ${route.id}`}</p>
               <StatusBadge domain="route.status" value={route.status} size="sm" />
             </div>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-text-muted">
               {assignedLabel('vehicle', route.vehicleId)} · {assignedLabel('driver', route.driverId)} ·{' '}
               {route.finishedOrderIds.length}/{route.orderIds.length} órdenes finalizadas
             </p>
@@ -190,17 +190,17 @@ function RecentOrdersList({ orders, unavailableReason }: { orders: OrderSummary[
     <SectionCard title="Órdenes recientes" count={orders.length} emptyMessage="No hay órdenes registradas." unavailableReason={unavailableReason}>
       {orders.map((order) => (
         <div key={order.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-[#0F766E]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-subtle text-brand">
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">
+              <p className="font-medium text-text">
                 <EntityLink kind="order" id={order.id} label={`Orden ${order.id}`} />
               </p>
               <StatusBadge domain="order.status" value={order.status} size="sm" />
             </div>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-text-muted">
               {orderPlace(order)} · {order.weightKg == null ? 'Sin peso registrado' : formatWeight(order.weightKg)}
             </p>
           </div>
@@ -215,18 +215,18 @@ function OpenIncidentsList({ incidents, unavailableReason }: { incidents: Incide
     <SectionCard title="Incidentes abiertos" count={incidents.length} emptyMessage="No hay incidentes abiertos." pending unavailableReason={unavailableReason}>
       {incidents.map((incident) => (
         <div key={incident.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-700">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-status-critical-bg text-status-critical-fg">
             <AlertCircle className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">
+              <p className="font-medium text-text">
                 <EntityLink kind="incident" id={incident.incidentId} label={incident.type ? incidentTypeLabel(incident.type) : `Incidente ${incident.id}`} />
               </p>
               <StatusBadge domain="incident.severity" value={incident.severity} size="sm" />
               <StatusBadge domain="incident.status" value={incident.status} size="sm" />
             </div>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-text-muted">
               Reportado el {formatDateTime(incident.reportedAt)} ·{' '}
               {incident.responsibleUserId == null ? TERMS.responsible.none : `Responsable ${incident.responsibleUserId}`}
             </p>
@@ -242,18 +242,18 @@ function OpenMaintenanceList({ orders, unavailableReason }: { orders: Maintenanc
     <SectionCard title="Mantenimiento abierto" count={orders.length} emptyMessage={OPEN_MAINTENANCE_EMPTY} pending unavailableReason={unavailableReason}>
       {orders.map((order) => (
         <div key={order.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-status-warning-bg text-status-warning-fg">
             <Wrench className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">
+              <p className="font-medium text-text">
                 <EntityLink kind="maintenanceOrder" id={order.id} label={maintenanceTitle(order)} />
               </p>
               <StatusBadge domain="maintenance.status" value={order.status} size="sm" />
               <StatusBadge domain="maintenance.priority" value={order.priority} size="sm" />
             </div>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-text-muted">
               {order.vehicleId == null ? assignedLabel('vehicle', null) : (
                 <EntityLink kind="vehicle" id={order.vehicleId} label={assignedLabel('vehicle', order.vehicleId)} />
               )}{' '}

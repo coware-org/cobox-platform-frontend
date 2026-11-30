@@ -25,7 +25,7 @@ function PanelSkeleton() {
 
 function EmptyPanelSection({ message }: { message: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+    <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-text-muted">
       {message}
     </div>
   );
@@ -35,18 +35,18 @@ function RouteOrdersList({ orders, finishedOrderIds }: { orders: OrderSummary[];
   if (orders.length === 0) return <EmptyPanelSection message="Esta ruta no tiene órdenes." />;
 
   return (
-    <div className="divide-y divide-slate-100">
+    <div className="divide-y divide-border">
       {orders.map((order) => (
         <div key={order.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-[#0F766E]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-subtle text-brand">
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium text-slate-950">Orden {order.id}</p>
+              <p className="font-medium text-text">Orden {order.id}</p>
               <StatusBadge domain="order.status" value={finishedOrderIds.includes(order.id) ? 'DELIVERED' : order.status} size="sm" />
             </div>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-text-muted">
               {orderPlace(order)} · {order.weightKg == null ? 'Sin peso registrado' : formatWeight(order.weightKg)}
             </p>
           </div>
@@ -77,18 +77,18 @@ export function RouteOverviewPanel({ routeId, onClose, onOpenVehicle }: RouteOve
         <div className="space-y-4">
           <Card className="p-4">
             <div className="flex gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-status-info-bg text-status-info-fg">
                 <Route className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-slate-950">
+                  <h3 className="font-semibold text-text">
                     {routeOverview.route.title ?? `Ruta ${routeOverview.route.id}`}
                   </h3>
                   <StatusBadge domain="route.status" value={routeOverview.route.status} size="sm" />
                 </div>
-                <p className="mt-1 text-sm text-slate-500">Generado {formatDateTime(routeOverview.generatedAt)}</p>
-                <p className="mt-3 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-text-muted">Generado {formatDateTime(routeOverview.generatedAt)}</p>
+                <p className="mt-3 text-sm text-text-muted">
                   {routeOverview.finishedOrderIds.length}/{routeOverview.route.orderIds.length} órdenes finalizadas
                 </p>
               </div>
@@ -97,13 +97,13 @@ export function RouteOverviewPanel({ routeId, onClose, onOpenVehicle }: RouteOve
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Card className="p-4">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-950">
-                <UserRound className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-text">
+                <UserRound className="h-4 w-4 text-status-info-fg" aria-hidden="true" />
                 Conductor
               </div>
               {routeOverview.driver ? (
-                <div className="space-y-2 text-sm text-slate-600">
-                  <p className="font-medium text-slate-950">{routeOverview.driver.email ?? `Conductor ${routeOverview.driver.id}`}</p>
+                <div className="space-y-2 text-sm text-text-muted">
+                  <p className="font-medium text-text">{routeOverview.driver.email ?? `Conductor ${routeOverview.driver.id}`}</p>
                   <p>Licencia: {routeOverview.driver.licenceNumber ?? 'sin registrar'}</p>
                   <StatusBadge domain="driver.status" value={routeOverview.driver.status} size="sm" />
                 </div>
@@ -113,13 +113,13 @@ export function RouteOverviewPanel({ routeId, onClose, onOpenVehicle }: RouteOve
             </Card>
 
             <Card className="p-4">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-950">
-                <Truck className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-text">
+                <Truck className="h-4 w-4 text-brand" aria-hidden="true" />
                 Vehículo
               </div>
               {routeOverview.vehicle ? (
-                <div className="space-y-3 text-sm text-slate-600">
-                  <p className="font-medium text-slate-950">{routeOverview.vehicle.plateNumber ?? `Vehículo ${routeOverview.vehicle.id}`}</p>
+                <div className="space-y-3 text-sm text-text-muted">
+                  <p className="font-medium text-text">{routeOverview.vehicle.plateNumber ?? `Vehículo ${routeOverview.vehicle.id}`}</p>
                   <p>Capacidad: {routeOverview.vehicle.capacityKg == null ? 'sin registrar' : formatWeight(routeOverview.vehicle.capacityKg)}</p>
                   <StatusBadge domain="vehicle.status" value={routeOverview.vehicle.status} size="sm" />
                   <Button variant="secondary" className="w-full" onClick={() => onOpenVehicle(routeOverview.vehicle!.id)}>
@@ -134,7 +134,7 @@ export function RouteOverviewPanel({ routeId, onClose, onOpenVehicle }: RouteOve
           </div>
 
           <Card className="p-4">
-            <h3 className="mb-4 text-sm font-semibold text-slate-950">Órdenes de la ruta</h3>
+            <h3 className="mb-4 text-sm font-semibold text-text">Órdenes de la ruta</h3>
             <RouteOrdersList orders={routeOverview.orders} finishedOrderIds={routeOverview.finishedOrderIds} />
           </Card>
         </div>
