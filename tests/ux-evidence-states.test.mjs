@@ -197,3 +197,40 @@ test('si la lista no trae la evidencia, sus alertas salen "No disponible", nunca
   assert.match(drawer, /data-empty="unavailable"[\s\S]*no incluye esta evidencia con los filtros actuales/);
   assert.doesNotMatch(drawer, /Sin alertas/);
 });
+
+// --- Conclusiones con IA (POST /api/v1/reports/insights): el resultado, sin red ni mutación ---
+
+const { InsightsResult } = await vite.ssrLoadModule('/src/features/evidence-analyses/components/AnalysisInsightsPanel.tsx');
+const { parseInsightsResponse } = await vite.ssrLoadModule('/src/features/evidence-analyses/services/insightsMapper.ts');
+
+const insights = (overrides = {}) => parseInsightsResponse({
+  summary: 'Dos de cinco evidencias requieren atención; una tiene riesgo de fraude alto.',
+  source: 'AI', model: 'claude-test', generatedAt: '2026-11-30T15:12:00Z',
+  scope: { analyses: 5, incidents: 1 },
+  metrics: { attentionRate: 0.4, fraudRate: 0.25 },
+  findings: [
+    { title: 'Fotos sin etiquetas', detail: 'El proveedor no devolvió etiquetas.', severity: 'INFO' },
+    { title: 'Fraude en Miraflores', detail: 'La huella del archivo no coincide.', severity: 'CRITICAL' },
+    { title: 'Revisiones pendientes', detail: 'Una evidencia espera revisión.', severity: 'WARNING' },
+  ],
+  recommendations: ['Revisa la evidencia de Ana Rojas.'],
+  ...overrides,
+});
+
+test('las conclusiones pintan los hallazgos por gravedad, con texto y forma, y su origen', () => {
+  const html = renderToStaticMarkup(createElement(InsightsResult, { insights: insights(), stale: false }));
+  assert.deepEqual([...html.matchAll(/data-severity="([A-Z]+)"/g)].map((match) => match[1]), ['CRITICAL', 'WARNING', 'INFO']);
+  for (const label of ['Crítico', 'Atención', 'Informativo']) assert.match(html, new RegExp(`>${label}<`));
+  assert.match(html, />40%</);
+  assert.match(html, />25%</);
+  assert.match(html, /Revisa la evidencia de Ana Rojas/);
+  assert.match(html, /Generado por IA \(claude-test\)\. Verifica los datos antes de tomar decisiones\. · 30 nov 2026, 10:12/);
+  assert.doesNotMatch(html, /Regenera para actualizar/);
+});
+
+test('sin modelo, las conclusiones dicen que salen de reglas; y avisan si los filtros cambiaron', () => {
+  const html = renderToStaticMarkup(createElement(InsightsResult, { insights: insights({ source: 'RULES', model: null, findings: [] }), stale: true }));
+  assert.match(html, /salen de reglas automáticas/);
+  assert.match(html, /Regenera para actualizar las conclusiones/);
+  assert.doesNotMatch(html, /Hallazgos/);
+});
