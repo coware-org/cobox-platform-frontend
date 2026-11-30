@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   DataTable,
-  Dialog,
   EmptyState,
   EntityLink,
   EntityName,
@@ -21,7 +20,6 @@ import {
   useToast,
   type EmptyStateProps,
 } from '@/components/ui';
-import { useResetWhen } from '@/hooks';
 import { TERMS } from '@/lib/domain/glossary';
 import { statusSpec, type StatusDomain } from '@/lib/domain/statuses';
 import { useEntityOptions } from '@/lib/domain/useEntityName';
@@ -31,7 +29,13 @@ import { enumValue, int, sort, text, useUrlDetail, useUrlState } from '@/lib/url
 import { cn } from '@/utils';
 import { apiErrorMessage } from '@/utils/apiError';
 import { formatApiDateTime } from '@/utils/dates';
-import { WorkOrderDrawer, type WorkOrderAction } from '../components';
+import {
+  MaintenancePlanDialog,
+  WorkOrderDialog,
+  WorkOrderDrawer,
+  type MaintenancePlanDialogType,
+  type WorkOrderDialogType,
+} from '../components';
 import {
   useActivateMaintenanceSchedule,
   useCancelMaintenanceOrder,
@@ -67,37 +71,11 @@ import {
   type WorkOrderStatusFilter,
   type WorkOrderTypeFilter,
 } from '../model/workOrders';
-import type {
-  CancelMaintenanceOrderPayload,
-  CompleteMaintenanceOrderPayload,
-  CreateMaintenanceOrderPayload,
-  CreateMaintenanceSchedulePayload,
-  MaintenanceOrder,
-  MaintenanceSchedule,
-  ReceivePartsPayload,
-  RegisterCostPayload,
-  RegisterJobPayload,
-  RequestPartsPayload,
-  ScheduleMaintenanceOrderPayload,
-  UpdateMaintenanceRulesPayload,
-} from '../types';
-import { emptyRuleDraft, parseRuleDrafts, parseVehicleId, toRuleDraft } from '../services/ruleDrafts';
-import type { RuleDraft } from '../services/ruleDrafts';
-import {
-  parseCancelOrder,
-  parseCompleteOrder,
-  parseCreateOrder,
-  parseReceiveParts,
-  parseRegisterCost,
-  parseRegisterJob,
-  parseRequestParts,
-  parseScheduleOrder,
-} from '../services/orderDialogPayloads';
-import type { ParsedPayload } from '../services/orderDialogPayloads';
+import type { MaintenanceOrder, MaintenanceSchedule } from '../types';
 
 type TabKey = 'orders' | 'schedules';
-type OrderDialog = 'create-order' | WorkOrderAction | null;
-type ScheduleDialogType = 'create-schedule' | 'rules' | null;
+type OrderDialog = WorkOrderDialogType | null;
+type ScheduleDialogType = MaintenancePlanDialogType | null;
 
 const PAGE_SIZES = [10, 20, 50] as const;
 
@@ -132,7 +110,6 @@ function labelsOf<V extends string>(domain: StatusDomain, values: readonly V[]):
 
 const typeLabels = labelsOf('maintenance.type', WORK_ORDER_TYPES);
 const priorityLabels = labelsOf('maintenance.priority', WORK_ORDER_PRIORITIES);
-const reasonLabels = REASON_LABELS;
 
 const listOptions = { isEmpty: (data: MaintenanceOrder[]) => data.length === 0 };
 
@@ -471,7 +448,7 @@ export function MaintenancePage() {
           isLoading={scheduleQuery.isLoading}
           isError={scheduleQuery.isError}
           onSearch={handleSearchSchedule}
-          onCreate={() => setScheduleDialog('create-schedule')}
+          onCreate={() => setScheduleDialog('create-plan')}
           onActivate={() => handleScheduleMutation(activateSchedule, 'Programacion activada')}
           onDeactivate={() => handleScheduleMutation(deactivateSchedule, 'Programacion desactivada')}
           onEvaluate={() => handleScheduleMutation(evaluateSchedule, 'Programacion evaluada')}
@@ -499,7 +476,7 @@ export function MaintenancePage() {
         />
       ) : null}
 
-      <MaintenanceOrderDialog
+      <WorkOrderDialog
         type={orderDialog}
         order={selectedOrder}
         isSubmitting={orderMutationPending}
@@ -542,9 +519,9 @@ export function MaintenancePage() {
         })}
       />
 
-      <MaintenanceScheduleDialog
+      <MaintenancePlanDialog
         type={scheduleDialog}
-        schedule={displayedSchedule}
+        plan={displayedSchedule}
         isSubmitting={createSchedule.isPending || updateRules.isPending}
         onClose={() => setScheduleDialog(null)}
         onCreate={(payload) => createSchedule.mutate(payload, {
@@ -577,130 +554,6 @@ function Info({ label, value }: { label: string; value: string }) {
       <p className="text-xs font-semibold uppercase text-slate-500">{label}</p>
       <p className="mt-1 text-sm font-medium text-slate-950">{value}</p>
     </div>
-  );
-}
-
-function MaintenanceOrderDialog({
-  type,
-  order,
-  isSubmitting,
-  onClose,
-  onCreate,
-  onSchedule,
-  onComplete,
-  onCancel,
-  onJob,
-  onParts,
-  onReceiveParts,
-  onCost,
-}: {
-  type: OrderDialog;
-  order: MaintenanceOrder | null;
-  isSubmitting: boolean;
-  onClose: () => void;
-  onCreate: (payload: CreateMaintenanceOrderPayload) => void;
-  onSchedule: (payload: ScheduleMaintenanceOrderPayload) => void;
-  onComplete: (payload: CompleteMaintenanceOrderPayload) => void;
-  onCancel: (payload: CancelMaintenanceOrderPayload) => void;
-  onJob: (payload: RegisterJobPayload) => void;
-  onParts: (payload: RequestPartsPayload) => void;
-  onReceiveParts: (payload: ReceivePartsPayload) => void;
-  onCost: (payload: RegisterCostPayload) => void;
-}) {
-  const [form, setForm] = useState<Record<string, string>>({});
-  const [errors, setErrors] = useState<string[]>([]);
-
-  useResetWhen(Boolean(type), [type], () => {
-    setForm({});
-    setErrors([]);
-  });
-
-  if (!type) return null;
-  const set = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
-  // Valida con los esquemas Zod antes de enviar: un campo vacio se reporta, no viaja como 0.
-  const send = <T,>(parsed: ParsedPayload<T>, action: (payload: T) => void) => {
-    setErrors(parsed.ok ? [] : parsed.errors);
-    if (parsed.ok) action(parsed.payload);
-  };
-  const submit = () => {
-    if (type === 'create-order') send(parseCreateOrder(form), onCreate);
-    if (type === 'schedule') send(parseScheduleOrder(form), onSchedule);
-    if (type === 'complete') send(parseCompleteOrder(form), onComplete);
-    if (type === 'cancel') send(parseCancelOrder(form), onCancel);
-    if (type === 'job') send(parseRegisterJob(form), onJob);
-    if (type === 'parts') send(parseRequestParts(form), onParts);
-    if (type === 'receive-parts') send(parseReceiveParts(form), onReceiveParts);
-    if (type === 'cost') send(parseRegisterCost(form), onCost);
-  };
-
-  const titleByType: Record<Exclude<OrderDialog, null>, string> = {
-    'create-order': 'Crear orden de mantenimiento',
-    schedule: 'Programar orden',
-    complete: 'Completar orden',
-    cancel: 'Cancelar orden',
-    job: 'Registrar trabajo',
-    parts: 'Solicitar repuesto',
-    'receive-parts': 'Recibir repuesto',
-    cost: 'Registrar costo',
-  };
-
-  return (
-    <Dialog open={Boolean(type)} title={titleByType[type]} onClose={onClose}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {type === 'create-order' ? (
-          <>
-            <Field label="Vehiculo ID" value={form.vehicleId} onChange={(value) => set('vehicleId', value)} type="number" />
-            <Field label="Odometro inicial" value={form.openingOdometer} onChange={(value) => set('openingOdometer', value)} type="number" />
-            <EnumField label="Tipo" value={form.maintenanceType || 'PREVENTIVE'} options={typeLabels} onChange={(value) => set('maintenanceType', value)} />
-            <EnumField label="Prioridad" value={form.priority || 'MEDIUM'} options={priorityLabels} onChange={(value) => set('priority', value)} />
-            <EnumField label="Razon" value={form.reason || 'SCHEDULED'} options={reasonLabels} onChange={(value) => set('reason', value)} />
-            <Field label="Dias programados" value={form.scheduledTimelapseDays} onChange={(value) => set('scheduledTimelapseDays', value)} type="number" />
-            <Field label="Tecnico ID" value={form.technicianId} onChange={(value) => set('technicianId', value)} type="number" />
-          </>
-        ) : null}
-        {type === 'schedule' ? <Field label="Dias programados" value={form.scheduledTimelapseDays} onChange={(value) => set('scheduledTimelapseDays', value)} type="number" /> : null}
-        {type === 'complete' ? <Field label="Odometro final" value={form.closingOdometer} onChange={(value) => set('closingOdometer', value)} type="number" /> : null}
-        {type === 'cancel' ? <Field label="Motivo" value={form.reason} onChange={(value) => set('reason', value)} /> : null}
-        {type === 'job' ? (
-          <>
-            <Field label="Descripcion" value={form.description} onChange={(value) => set('description', value)} />
-            <EnumField label="Completado" value={form.completed || 'false'} options={{ false: 'Pendiente', true: 'Completado' }} onChange={(value) => set('completed', value)} />
-          </>
-        ) : null}
-        {type === 'parts' ? (
-          <>
-            <Field label="Repuesto" value={form.partName} onChange={(value) => set('partName', value)} />
-            <Field label="Cantidad" value={form.quantity} onChange={(value) => set('quantity', value)} type="number" />
-          </>
-        ) : null}
-        {type === 'receive-parts' ? (
-          <label className="space-y-1 text-sm font-medium text-slate-700 sm:col-span-2">
-            Solicitud
-            <Select aria-label="Solicitud" value={form.partsRequestId ?? ''} onChange={(event) => set('partsRequestId', event.target.value)} className="w-full">
-              <option value="">Selecciona solicitud</option>
-              {(order?.partsRequests ?? []).filter((part) => part.status === 'REQUESTED').map((part) => (
-                <option key={part.id} value={part.id}>{part.partName} x{part.quantity}</option>
-              ))}
-            </Select>
-          </label>
-        ) : null}
-        {type === 'cost' ? (
-          <>
-            <Field label="Monto" value={form.amount} onChange={(value) => set('amount', value)} type="number" />
-            <Field label="Moneda" value={form.currency || 'PEN'} onChange={(value) => set('currency', value)} />
-          </>
-        ) : null}
-      </div>
-      {errors.length ? (
-        <ul role="alert" className="mt-4 space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {errors.map((error) => <li key={error}>{error}</li>)}
-        </ul>
-      ) : null}
-      <div className="mt-6 flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
-        <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-        <Button onClick={submit} disabled={isSubmitting}>Guardar</Button>
-      </div>
-    </Dialog>
   );
 }
 
@@ -780,105 +633,5 @@ function SchedulesView({
         </Card>
       ) : null}
     </div>
-  );
-}
-
-function MaintenanceScheduleDialog({
-  type,
-  schedule,
-  isSubmitting,
-  onClose,
-  onCreate,
-  onRules,
-}: {
-  type: ScheduleDialogType;
-  schedule: MaintenanceSchedule | null | undefined;
-  isSubmitting: boolean;
-  onClose: () => void;
-  onCreate: (payload: CreateMaintenanceSchedulePayload) => void;
-  onRules: (payload: UpdateMaintenanceRulesPayload) => void;
-}) {
-  const [vehicleId, setVehicleId] = useState('');
-  const [errors, setErrors] = useState<string[]>([]);
-  const [rules, setRules] = useState<RuleDraft[]>(() =>
-    type !== 'create-schedule' && schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRuleDraft()],
-  );
-
-  useResetWhen(Boolean(type), [schedule, type], () => {
-    setErrors([]);
-    if (type === 'create-schedule') {
-      setVehicleId('');
-      setRules([emptyRuleDraft()]);
-    }
-    if (type === 'rules') {
-      setRules(schedule?.rules?.length ? schedule.rules.map(toRuleDraft) : [emptyRuleDraft()]);
-    }
-  });
-
-  if (!type) return null;
-  const updateRule = (index: number, field: keyof RuleDraft, value: string) => {
-    setRules((current) => current.map((rule, ruleIndex) => (ruleIndex === index ? { ...rule, [field]: value } : rule)));
-  };
-  const submit = () => {
-    const parsed = parseRuleDrafts(rules);
-    const parsedVehicleId = type === 'create-schedule' ? parseVehicleId(vehicleId) : null;
-    const nextErrors = [
-      ...(type === 'create-schedule' && parsedVehicleId === null ? ['Indica el ID del vehiculo (entero positivo).'] : []),
-      ...(parsed.ok ? [] : parsed.errors),
-    ];
-    setErrors(nextErrors);
-    if (!parsed.ok || nextErrors.length) return;
-    const payload = { rules: parsed.rules };
-    if (type === 'create-schedule' && parsedVehicleId !== null) onCreate({ vehicleId: parsedVehicleId, ...payload });
-    if (type === 'rules') onRules(payload);
-  };
-  return (
-    <Dialog open={Boolean(type)} title={type === 'create-schedule' ? 'Crear programacion' : 'Actualizar reglas'} onClose={onClose}>
-      <div className="space-y-4">
-        {type === 'create-schedule' ? <Field label="Vehiculo ID" value={vehicleId} onChange={setVehicleId} type="number" /> : null}
-        <div className="space-y-3">
-          {rules.map((rule, index) => (
-            <div key={index} className="grid gap-3 rounded-lg border border-[#E2E8F0] p-3 md:grid-cols-3">
-              <Input aria-label="Nombre de la regla" value={rule.name} onChange={(event) => updateRule(index, 'name', event.target.value)} placeholder="Nombre" />
-              <Input aria-label="Cada cuántos km (opcional)" value={rule.thresholdKm} onChange={(event) => updateRule(index, 'thresholdKm', event.target.value)} placeholder="Cada cuantos km (opcional)" type="number" min={1} step={1} />
-              <Input aria-label="Cada cuántos días (opcional)" value={rule.thresholdDays} onChange={(event) => updateRule(index, 'thresholdDays', event.target.value)} placeholder="Cada cuantos dias (opcional)" type="number" min={1} step={1} />
-            </div>
-          ))}
-        </div>
-        <p className="text-xs text-slate-500">Cada regla necesita al menos un umbral; vence con el que ocurra primero.</p>
-        {errors.length ? (
-          <ul role="alert" className="space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {errors.map((error) => <li key={error}>{error}</li>)}
-          </ul>
-        ) : null}
-        <Button variant="secondary" onClick={() => setRules((current) => [...current, emptyRuleDraft()])}>Agregar regla</Button>
-      </div>
-      <div className="mt-6 flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
-        <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-        <Button onClick={submit} disabled={isSubmitting}>Guardar</Button>
-      </div>
-    </Dialog>
-  );
-}
-
-function Field({ label, value, onChange, type = 'text' }: { label: string; value?: string | number; onChange: (value: string) => void; type?: string }) {
-  return (
-    <label className="space-y-1 text-sm font-medium text-slate-700">
-      {label}
-      <Input aria-label={label} value={value ?? ''} type={type} onChange={(event) => onChange(event.target.value)} />
-    </label>
-  );
-}
-
-function EnumField({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (value: string) => void }) {
-  return (
-    <label className="space-y-1 text-sm font-medium text-slate-700">
-      {label}
-      <Select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="w-full">
-        {Object.entries(options).map(([optionValue, optionLabel]) => (
-          <option key={optionValue} value={optionValue}>{optionLabel}</option>
-        ))}
-      </Select>
-    </label>
   );
 }

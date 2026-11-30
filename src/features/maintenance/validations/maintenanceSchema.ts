@@ -10,17 +10,17 @@ import type {
  */
 export const createMaintenanceOrderSchema = z.object({
   vehicleId: z
-    .number({ error: "Indica el ID del vehículo" })
-    .int("El ID del vehículo debe ser un entero positivo")
-    .positive("El ID del vehículo debe ser un entero positivo"),
+    .number({ error: "Elige el vehículo de la lista" })
+    .int("Elige el vehículo de la lista")
+    .positive("Elige el vehículo de la lista"),
   maintenanceType: z.enum(["PREVENTIVE", "CORRECTIVE", "PREDICTIVE"] as const, {
-    error: "El tipo debe ser PREVENTIVE, CORRECTIVE o PREDICTIVE",
+    error: "Elige el tipo de mantenimiento",
   }) as z.ZodType<MaintenanceType>,
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const, {
-    error: "La prioridad debe ser LOW, MEDIUM, HIGH o CRITICAL",
+    error: "Elige la prioridad",
   }) as z.ZodType<MaintenancePriority>,
   reason: z.enum(["SCHEDULED", "BREAKDOWN", "INSPECTION", "OTHER"] as const, {
-    error: "La razón debe ser SCHEDULED, BREAKDOWN, INSPECTION u OTHER",
+    error: "Elige el motivo",
   }) as z.ZodType<MaintenanceReason>,
   openingOdometer: z
     .number({ error: "Indica el odómetro inicial" })
@@ -30,9 +30,9 @@ export const createMaintenanceOrderSchema = z.object({
     .int("Los días deben ser un entero positivo")
     .positive("Los días deben ser un entero positivo"),
   technicianId: z
-    .number({ error: "El ID del técnico debe ser un entero positivo" })
-    .int("El ID del técnico debe ser un entero positivo")
-    .positive("El ID del técnico debe ser un entero positivo")
+    .number({ error: "Elige al técnico de la lista" })
+    .int("Elige al técnico de la lista")
+    .positive("Elige al técnico de la lista")
     .optional(),
 });
 
@@ -62,8 +62,8 @@ export const cancelMaintenanceOrderSchema = z.object({
   reason: z
     .string()
     .trim()
-    .min(1, "La razón es requerida")
-    .max(500, "La razón no puede exceder 500 caracteres"),
+    .min(1, "Escribe el motivo de la cancelación")
+    .max(500, "El motivo no puede pasar de 500 caracteres"),
 });
 
 /**
@@ -145,7 +145,7 @@ export const maintenanceRuleSchema = z
  * Esquema para crear cronograma
  */
 export const createMaintenanceScheduleSchema = z.object({
-  vehicleId: z.number().int().positive("El ID del vehículo debe ser positivo"),
+  vehicleId: z.number({ error: "Elige el vehículo de la lista" }).int().positive("Elige el vehículo de la lista"),
   rules: z
     .array(maintenanceRuleSchema)
     .min(1, "Al menos una regla es requerida"),
