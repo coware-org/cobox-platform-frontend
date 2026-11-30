@@ -30,6 +30,13 @@ export function toRoute(resource: BackendRouteResource): Route {
     orderIds: ensureArray<BackendOrderIdResource | number | string>(resource.ordersIds).map(toOrderId),
     finishedOrderIds: ensureArray<BackendOrderIdResource | number | string>(resource.finishedOrderIds).map(toOrderId),
     status: resource.routeStatus,
+    scheduledStart: resource.scheduledStart ?? null,
+    estimatedEnd: resource.estimatedEnd ?? null,
+    startedAt: resource.startedAt ?? null,
+    completedAt: resource.completedAt ?? null,
+    notes: resource.notes?.trim() || null,
+    cancelledAt: resource.cancelledAt ?? null,
+    cancelReason: resource.cancelReason?.trim() || null,
   };
 }
 

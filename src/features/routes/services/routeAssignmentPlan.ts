@@ -49,8 +49,8 @@ const NEEDS_READY_MARK_STATUSES: ReadonlySet<OrderStatus> = new Set<OrderStatus>
 
 /**
  * Estados en los que el backend todavia acepta ordenes en la ruta
- * (`ACTIVE_ROUTE_STATUSES` en fleet). Se compara como texto porque el backend
- * tambien puede devolver CANCELLED, que el tipo del front no modela.
+ * (`ACTIVE_ROUTE_STATUSES` en fleet). Se compara como texto: el snapshot
+ * puede venir de otra lista con un estado que el frontend aun no conoce.
  */
 const ACTIVE_ROUTE_STATUSES: ReadonlySet<string> = new Set<string>(['PLANNED', 'IN_PROGRESS']);
 

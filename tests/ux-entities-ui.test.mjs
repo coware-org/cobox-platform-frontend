@@ -100,11 +100,14 @@ test('EntityLink enlaza al detalle por la URL cuando la pantalla ya lo lee', () 
   client.clear();
 });
 
-test('EntityLink pinta el nombre sin enlace si la pantalla de destino todavía no lee su parámetro', () => {
+test('EntityLink enlaza rutas y órdenes (PR 10); sin pantalla de destino pinta el nombre sin enlace', () => {
   const client = seed(newClient());
-  const html = view(client, createElement(EntityLink, { kind: 'route', id: '5' }));
-  assert.doesNotMatch(html, /<a /);
-  assert.match(html, />Lima Norte</);
+  assert.match(view(client, createElement(EntityLink, { kind: 'route', id: '5' })), /href="\/routes\?routeId=5"[^>]*>Lima Norte<\/a>/);
+  assert.match(view(client, createElement(EntityLink, { kind: 'order', id: '9' })), /href="\/orders\?orderId=9"[^>]*>Av\. Arequipa 1450<\/a>/);
+  // El usuario es el único tipo sin pantalla propia.
+  const user = view(client, createElement(EntityLink, { kind: 'user', id: '41' }));
+  assert.doesNotMatch(user, /<a /);
+  assert.match(user, />Ana Rojas</);
   const driver = view(client, createElement(EntityLink, { kind: 'driver', id: '1', showSecondary: true }));
   assert.match(driver, />Ana Rojas</);
   assert.match(driver, /<span class="block text-xs text-text-muted">ana@cobox\.pe<\/span>/);

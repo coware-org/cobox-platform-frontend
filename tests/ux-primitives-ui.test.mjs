@@ -586,6 +586,11 @@ test('Drawer: el panel es el diálogo, con aria-modal y aria-labelledby al nombr
   assert.match(html, /overflow-y-auto p-5">contenido<\/div><\/div><\/div>$/, 'sin pie si no hay acciones');
 });
 
+test('Drawer: el cuerpo desplazable entra en el orden del teclado aunque no tenga enlaces (axe scrollable-region-focusable)', () => {
+  const html = drawer({}, 'contenido');
+  assert.match(html, /<div tabindex="0" class="[^"]*focus-visible:outline-focus[^"]*overflow-y-auto p-5">contenido</);
+});
+
 test('Drawer: anchos sm, md y lg y pie fijo', () => {
   assert.match(drawer({ width: 'sm' }), /md:w-\[24rem\]/);
   assert.match(drawer({ width: 'lg' }), /md:w-\[48rem\]/);

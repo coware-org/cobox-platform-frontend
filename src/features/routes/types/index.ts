@@ -1,4 +1,4 @@
-export type RouteStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED';
+export type RouteStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
 export type BackendOrderIdResource = {
   orderId: number;
@@ -12,6 +12,15 @@ export type BackendRouteResource = {
   ordersIds: BackendOrderIdResource[];
   finishedOrderIds: BackendOrderIdResource[];
   routeStatus: RouteStatus;
+  // Horas de planificación, instantes reales y cancelación de fleet (`RouteResource`). Son aditivos:
+  // una respuesta antigua no los trae.
+  scheduledStart?: string | null;
+  estimatedEnd?: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  notes?: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
 };
 
 export type Route = {
@@ -22,6 +31,13 @@ export type Route = {
   orderIds: string[];
   finishedOrderIds: string[];
   status: RouteStatus;
+  scheduledStart: string | null;
+  estimatedEnd: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  notes: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
 };
 
 export type CreateRoutePayload = {

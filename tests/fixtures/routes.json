@@ -1,0 +1,24 @@
+{
+  "routes": [
+    { "id": 4, "title": "Miraflores - Barranco", "routeStatus": "IN_PROGRESS", "driverId": 9, "vehicleId": 14, "ordersIds": [{ "orderId": 27 }], "finishedOrderIds": [{ "orderId": 3 }], "scheduledStart": "2026-11-30T13:00:00Z", "estimatedEnd": "2026-11-30T17:00:00Z", "startedAt": "2026-11-30T13:10:00Z", "completedAt": null, "notes": null, "version": 3, "cancelledAt": null, "cancelReason": null },
+    { "id": 20, "title": "Mañana Rímac", "routeStatus": "PLANNED", "driverId": null, "vehicleId": null, "ordersIds": [{ "orderId": 61 }, { "orderId": 62 }], "finishedOrderIds": [], "scheduledStart": "2026-12-01T10:00:00Z", "estimatedEnd": null, "startedAt": null, "completedAt": null, "notes": "Salir por la Vía de Evitamiento", "version": 1, "cancelledAt": null, "cancelReason": null },
+    { "id": 7, "title": "Surco centro", "routeStatus": "CANCELLED", "driverId": null, "vehicleId": null, "ordersIds": [], "finishedOrderIds": [], "scheduledStart": "2026-11-29T14:00:00Z", "estimatedEnd": null, "startedAt": null, "completedAt": null, "notes": null, "version": 2, "cancelledAt": "2026-11-29T12:30:00Z", "cancelReason": "El vehículo entró al taller" },
+    { "id": 2, "title": "Lince", "routeStatus": "COMPLETED", "driverId": 9, "vehicleId": 14, "ordersIds": [], "finishedOrderIds": [{ "orderId": 5 }] }
+  ],
+  "drivers": [
+    { "id": 9, "email": "miguel.rojas@example.test", "licenceNumber": "Q12345678", "driverStatus": "ON_ROUTE" },
+    { "id": 11, "email": "ana@example.test", "licenceNumber": "Q11111111", "driverStatus": "AVAILABLE" }
+  ],
+  "vehicles": [
+    { "id": 14, "plateNumber": "BTS-641", "capacityKg": 1200, "vehicleStatus": "ON_ROUTE" }
+  ],
+  "users": [
+    { "id": 90, "email": "MIGUEL.ROJAS@example.test", "firstName": "Miguel", "lastName": "Rojas" }
+  ],
+  "orders": [
+    { "id": 3, "clientId": 70, "addressLine": "Av. Grau 520", "city": "Lima", "country": "PE", "postalCode": "15001", "referenceLatitude": 0, "referenceLongitude": 0, "notes": "", "weightKg": 12.5, "orderStatus": "DELIVERED" },
+    { "id": 27, "clientId": 70, "addressLine": "Jr. Ucayali 310", "city": "Lima", "country": "PE", "postalCode": "15001", "referenceLatitude": 0, "referenceLongitude": 0, "notes": "", "weightKg": 40, "orderStatus": "IN_TRANSIT" },
+    { "id": 61, "clientId": 71, "addressLine": "Av. Perú 1200", "city": "Rímac", "country": "PE", "postalCode": "15093", "referenceLatitude": 0, "referenceLongitude": 0, "notes": "", "weightKg": 25, "orderStatus": "READY_FOR_DISPATCH" },
+    { "id": 62, "clientId": 71, "addressLine": "Jr. Trujillo 455", "city": "Rímac", "country": "PE", "postalCode": "15093", "referenceLatitude": 0, "referenceLongitude": 0, "notes": "", "weightKg": 18, "orderStatus": "READY_FOR_DISPATCH" }
+  ]
+}

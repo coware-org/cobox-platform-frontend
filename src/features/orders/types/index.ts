@@ -32,6 +32,8 @@ export type BackendOrderResource = {
   notes: string;
   weightKg: number;
   orderStatus: OrderStatus;
+  /** Instante de alta de la orden (delivery `OrderResource.createdAt`); falta en respuestas antiguas. */
+  createdAt?: string | null;
   // La API puede exponer la asignación anidada; se usa como fuente y se
   // completa con el cruce Orden -> Ruta -> Conductor/Vehiculo.
   routeId?: number | null;
@@ -63,6 +65,7 @@ export type Order = {
   notes: string;
   weightKg: number;
   status: OrderStatus;
+  createdAt: string | null;
   // Heredados de la ruta asignada (nunca se capturan manualmente en la orden).
   assignment: OrderAssignment;
 };

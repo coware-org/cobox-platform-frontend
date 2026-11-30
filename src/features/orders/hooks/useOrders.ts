@@ -118,6 +118,9 @@ export function useOrders() {
     isLoading,
     isError,
     refetch,
+    // Para `queryView`: la lista de órdenes y la de rutas, de las que sale la asignación.
+    ordersQuery,
+    routesQuery,
   };
 }
 
