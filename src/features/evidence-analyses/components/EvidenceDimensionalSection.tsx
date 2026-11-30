@@ -1,12 +1,7 @@
 import type { DimensionalValidation, ReasonCode } from '../types';
 import { formatConfidence01 } from '../services/dimensional';
 import { explainDimensional } from '../services/dimensionalExplanations';
-
-const veredictoLabels: Record<string, string> = {
-  COMPATIBLE: 'Aprobación sugerida',
-  REVIEW_REQUIRED: 'Revisión requerida',
-  INCONSISTENT: 'Rechazo sugerido',
-};
+import { verdictLabel } from '@/utils/smartvisionLabels';
 
 const accionLabels: Record<string, string> = {
   AUTO_APPROVE: 'Proceder con cierre automático',
@@ -126,7 +121,7 @@ export function EvidenceDimensionalSection({ dimensional }: { dimensional: Dimen
       <dl className="mt-3 grid gap-4 sm:grid-cols-2">
         <Field
           label="Veredicto"
-          value={veredictoLabels[dimensional.verdict ?? ''] ?? '—'}
+          value={verdictLabel(dimensional.verdict)}
         />
         <Field
           label="Acción operativa"
