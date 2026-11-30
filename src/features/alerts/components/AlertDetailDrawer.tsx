@@ -23,6 +23,7 @@ import type { Alert, AlertDetail } from '../types';
 import {
   ALERT_NOTE_MAX,
   ALERT_NOTE_MIN,
+  CREATE_INCIDENT_CONFIRMATION,
   alertActions,
   alertContextLabels,
   createIncidentAction,
@@ -137,13 +138,8 @@ export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDeta
     }
   };
 
+  // "Ir al incidente" navega sin confirmar; esta confirmación es solo para crear o vincular.
   const handleCreateIncident = async () => {
-    if (linkedIncidentId) {
-      closeDialog();
-      goToIncident(linkedIncidentId);
-      return;
-    }
-
     try {
       const outcome = createIncidentOutcome(await createIncidentMutation.mutateAsync(alertId));
       closeDialog();
@@ -227,7 +223,7 @@ export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDeta
                   disabled={incidentAction.disabled || isMutating}
                   aria-describedby={incidentAction.reason ? 'create-incident-reason' : undefined}
                   title={incidentAction.reason ?? undefined}
-                  onClick={() => setDialog('incident')}
+                  onClick={() => (hasIncident ? goToIncident(linkedIncidentId) : setDialog('incident'))}
                 >
                   {hasIncident ? <Inbox className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                   {incidentAction.label}
@@ -405,16 +401,22 @@ export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDeta
       />
 
       <ConfirmDialog
-        open={dialog === 'incident'}
+        open={dialog === 'incident' && !hasIncident}
         onClose={closeDialog}
         onConfirm={handleCreateIncident}
-        title="Crear incidente desde la alerta"
+        title={CREATE_INCIDENT_CONFIRMATION.title}
         body={
-          hasIncident
-            ? 'Esta alerta ya tiene un incidente vinculado. Se abrirá ese incidente.'
-            : 'Se creará un incidente a partir de esta alerta. El incidente quedará vinculado a la alerta para su seguimiento.'
+          <div className="space-y-2">
+            <p>{CREATE_INCIDENT_CONFIRMATION.intro}</p>
+            <ul className="list-disc space-y-1 pl-5">
+              {CREATE_INCIDENT_CONFIRMATION.outcomes.map((outcome) => (
+                <li key={outcome}>{outcome}</li>
+              ))}
+            </ul>
+            <p className="text-text-muted">{CREATE_INCIDENT_CONFIRMATION.after}</p>
+          </div>
         }
-        confirmLabel={createIncidentMutation.isPending ? 'Procesando…' : incidentAction.label}
+        confirmLabel={createIncidentMutation.isPending ? 'Procesando…' : CREATE_INCIDENT_CONFIRMATION.confirmLabel}
         pending={createIncidentMutation.isPending}
       />
     </>

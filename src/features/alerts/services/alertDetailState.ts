@@ -75,6 +75,21 @@ export function toCreateIncidentResult(resource: Record<string, unknown>): Creat
   };
 }
 
+/**
+ * La confirmación de "Crear incidente" anuncia los dos resultados posibles (R3.6, U33):
+ * ai-validation vincula la alerta al reporte del conductor si ya existe (`DRIVER_REPORT_EXISTS`).
+ */
+export const CREATE_INCIDENT_CONFIRMATION = {
+  title: 'Crear incidente desde la alerta',
+  intro: 'Pueden pasar dos cosas:',
+  outcomes: [
+    'Si el conductor ya reportó un incidente de esta entrega, la alerta se vincula a ese reporte.',
+    'Si no, se crea un incidente nuevo vinculado a la alerta.',
+  ],
+  after: 'En los dos casos se abre el incidente al terminar.',
+  confirmLabel: 'Crear o vincular incidente',
+} as const;
+
 /** Aviso y destino tras crear (o vincular) el incidente de una alerta. */
 export function createIncidentOutcome(result: CreateIncidentFromAlertResult): { title: string; incidentId: string | null } {
   const title = result.reason === 'DRIVER_REPORT_EXISTS'
