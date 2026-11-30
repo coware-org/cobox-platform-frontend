@@ -337,6 +337,8 @@ export function AlertDetailDrawer({
           ) : (
             <EvidenceAnalysisDetail
               evidenceId={evidenceId}
+              context="alert"
+              alert={alert}
               analysis={detail?.analysis ?? null}
               isLoading={detailQuery.isLoading}
               error={detail ? null : detailQuery.error}

@@ -230,7 +230,7 @@ export function IncidentDetailPanel({
             error={analysisQuery.error}
             onRetry={() => void analysisQuery.refetch()}
             emptyMessage="La evidencia de origen no tiene análisis de IA registrado."
-            showContext={false}
+            context="incident"
           />
         </DetailSection>
       ) : null}

@@ -66,25 +66,26 @@ test('crear incidente queda deshabilitado con el motivo visible en una alerta re
   assert.match(html, /La alerta ya está resuelta/);
 });
 
-test('las dos confianzas tienen nombre y escala propios y el fraude degradado es no evaluado', () => {
-  const html = render(createElement(EvidenceAnalysisDetail, { evidenceId, analysis: toAiEvidenceAnalysisView(degradedAnalysis) }));
-  assert.match(html, /Señal del proveedor de visión/);
+test('las dos confianzas tienen nombre y escala propios y el fraude no evaluado no es 0%', () => {
+  const html = render(createElement(EvidenceAnalysisDetail, { evidenceId, analysis: toAiEvidenceAnalysisView({ ...degradedAnalysis, fraudRisk: 'NOT_EVALUATED', fraudScore: null }) }));
+  assert.match(html, /Señal del proveedor de visión \(0–100 %\)/);
   assert.match(html, />94%</);
-  assert.match(html, /Confianza visual \(validación dimensional\)/);
+  assert.match(html, /Certeza visual \(validación dimensional, 0–100 %\)/);
   assert.match(html, /83%/);
   assert.match(html, /No evaluado/);
-  assert.match(html, /Contexto insuficiente/);
+  assert.match(html, /No significa que el riesgo sea bajo/);
   assert.doesNotMatch(html, />0%</);
   assert.match(html, /Foto de entrega/);
   assert.doesNotMatch(html, />DELIVERY_PHOTO</);
 });
 
-test('las metricas nulas se muestran no disponibles, nunca 0', () => {
+test('las metricas nulas se muestran no medidas con su motivo, nunca 0', () => {
   const html = render(createElement(EvidenceAnalysisDetail, {
     evidenceId,
     analysis: toAiEvidenceAnalysisView({ clientEvidenceId: evidenceId, status: 'COMPLETED', evidenceType: 'SIGNED_RECEIPT', confidenceScore: null, fraudScore: null }),
   }));
-  assert.match(html, /No disponible/);
+  assert.match(html, /No medido/);
+  assert.match(html, /no devolvió una señal/);
   assert.doesNotMatch(html, />0%</);
   assert.match(html, /Signed Receipt/);
 });
