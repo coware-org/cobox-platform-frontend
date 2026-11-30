@@ -1,0 +1,137 @@
+{
+  "incidents": [
+    {
+      "id": 1,
+      "incidentId": "10000000-0000-4000-8000-000000000001",
+      "type": "SMARTVISION_EVIDENCE_CONTEXT_MISMATCH",
+      "description": "La foto de la entrega no coincide con la orden registrada en el dispositivo",
+      "reportedAt": "2026-11-29T14:00:00Z",
+      "severity": "CRITICAL",
+      "status": "ESCALATED",
+      "responsibleUserId": 5,
+      "sourceType": "AI_ALERT",
+      "sourceAlertId": "a0000000-0000-4000-8000-000000000001",
+      "sourceClientEvidenceId": "e0000000-0000-4000-8000-000000000001",
+      "driverId": 17,
+      "routeId": 552,
+      "orderId": 9401,
+      "resolvedAt": null
+    },
+    {
+      "id": 2,
+      "incidentId": "10000000-0000-4000-8000-000000000002",
+      "type": "ACCIDENT",
+      "description": "Choque leve en la avenida Javier Prado",
+      "reportedAt": "2026-11-30T08:10:00Z",
+      "severity": "HIGH",
+      "status": "OPEN",
+      "sourceType": "DRIVER",
+      "sourceAlertId": null,
+      "sourceClientEvidenceId": null,
+      "driverId": 18,
+      "routeId": 553,
+      "orderId": null,
+      "resolvedAt": null
+    },
+    {
+      "id": 3,
+      "incidentId": "10000000-0000-4000-8000-000000000003",
+      "type": "DELAY",
+      "description": "El almacén entregó la carga con dos horas de retraso",
+      "reportedAt": "2026-11-29T09:00:00Z",
+      "severity": "HIGH",
+      "status": "IN_PROGRESS",
+      "responsibleUserId": 6,
+      "sourceType": "MANUAL",
+      "sourceAlertId": null,
+      "sourceClientEvidenceId": null,
+      "driverId": null,
+      "routeId": null,
+      "orderId": null,
+      "resolvedAt": null
+    },
+    {
+      "id": 4,
+      "incidentId": "10000000-0000-4000-8000-000000000004",
+      "type": "TRAFFIC",
+      "description": "Tráfico detenido por obras",
+      "reportedAt": "2026-11-30T10:00:00Z",
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "sourceType": "DRIVER",
+      "sourceAlertId": null,
+      "sourceClientEvidenceId": null,
+      "driverId": 17,
+      "routeId": 552,
+      "orderId": null,
+      "resolvedAt": null
+    },
+    {
+      "id": 5,
+      "incidentId": "10000000-0000-4000-8000-000000000005",
+      "type": "OTHER",
+      "description": "El cliente no estaba en el domicilio",
+      "reportedAt": "2026-11-28T10:00:00Z",
+      "severity": "LOW",
+      "status": "RESOLVED",
+      "responsibleUserId": 5,
+      "sourceType": "DRIVER",
+      "sourceAlertId": null,
+      "sourceClientEvidenceId": null,
+      "driverId": 18,
+      "routeId": 553,
+      "orderId": null,
+      "resolvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": 6,
+      "incidentId": "10000000-0000-4000-8000-000000000006",
+      "type": "THEFT",
+      "description": "Robo de un paquete en el reparto",
+      "reportedAt": "2026-11-27T10:00:00Z",
+      "severity": "CRITICAL",
+      "status": "CLOSED",
+      "responsibleUserId": 6,
+      "sourceType": "MANUAL",
+      "sourceAlertId": null,
+      "sourceClientEvidenceId": null,
+      "driverId": null,
+      "routeId": null,
+      "orderId": null,
+      "resolvedAt": "2026-11-27T18:00:00Z"
+    }
+  ],
+  "details": {
+    "10000000-0000-4000-8000-000000000001": {
+      "context": {
+        "driver": { "id": 17, "displayName": "Ana Rojas", "email": "ana.rojas@cobox.test" },
+        "route": { "id": 552, "title": "Centro - Miraflores" },
+        "vehicle": { "id": 9, "plateNumber": "XYZ-987", "source": "ROUTE" },
+        "order": { "id": 9401, "label": "Av. Larco 1150" },
+        "degradedSections": []
+      }
+    },
+    "10000000-0000-4000-8000-000000000002": {
+      "context": {
+        "driver": { "id": 18, "displayName": "jose.quispe@cobox.test", "email": "jose.quispe@cobox.test" },
+        "route": { "id": 553, "title": "San Isidro - Surco" },
+        "vehicle": null,
+        "order": null,
+        "degradedSections": [{ "section": "fleet", "reason": "fleet-service no responde (HTTP 503)" }]
+      }
+    }
+  },
+  "drivers": [
+    { "id": 17, "email": "ana.rojas@cobox.test", "licenceNumber": "Q11111111", "driverStatus": "AVAILABLE" },
+    { "id": 18, "email": "jose.quispe@cobox.test", "licenceNumber": "Q22222222", "driverStatus": "AVAILABLE" }
+  ],
+  "users": [
+    { "id": 5, "auth0Subject": "auth0|lucia", "email": "lucia.paredes@cobox.test", "firstName": "Lucía", "lastName": "Paredes" },
+    { "id": 6, "auth0Subject": "auth0|marco", "email": "marco.diaz@cobox.test", "firstName": "Marco", "lastName": "Díaz" },
+    { "id": 30, "auth0Subject": "auth0|ana", "email": "ana.rojas@cobox.test", "firstName": "Ana", "lastName": "Rojas" }
+  ],
+  "routes": [
+    { "id": 552, "title": "Centro - Miraflores", "vehicleId": 9, "driverId": 17, "ordersIds": [], "finishedOrderIds": [], "routeStatus": "IN_PROGRESS" },
+    { "id": 553, "title": "San Isidro - Surco", "vehicleId": null, "driverId": 18, "ordersIds": [], "finishedOrderIds": [], "routeStatus": "PLANNED" }
+  ]
+}
