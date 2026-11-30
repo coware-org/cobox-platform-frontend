@@ -22,15 +22,29 @@ function render(path) {
   return html;
 }
 
-test('/smartvision?status=OPEN abre la bandeja filtrada por abiertas', () => {
+const selected = (html) => html.match(/<option value="([^"]*)" selected="">/)?.[1];
+
+test('/smartvision?status=OPEN (la campana) abre la bandeja de abiertas', () => {
   const html = render('/smartvision?status=OPEN');
-  assert.match(html, /<option value="OPEN" selected="">Abiertas<\/option>/);
-  assert.match(html, /Ninguna alerta coincide con el filtro de estado/);
+  assert.equal(selected(html), 'OPEN');
+  assert.match(html, /Ninguna alerta abierta/);
 });
 
-test('sin status, o con uno que no existe, la bandeja muestra todas', () => {
-  for (const path of ['/smartvision', '/smartvision?status=PERDIDA']) {
-    const html = render(path);
-    assert.match(html, /<option value="" selected="">Todas<\/option>/);
-  }
+test('sin status, o con uno que no existe, la bandeja abre en "Abiertas" (R10.4)', () => {
+  for (const path of ['/smartvision', '/smartvision?status=PERDIDA']) assert.equal(selected(render(path)), 'OPEN', path);
+});
+
+test('?status=all muestra todas, y cada estado tiene su vacío propio', () => {
+  assert.equal(selected(render('/smartvision?status=all')), 'all');
+  assert.match(render('/smartvision?status=all'), /Sin alertas aún/);
+  assert.match(render('/smartvision?status=RESOLVED'), /Ninguna alerta resuelta aún/);
+});
+
+test('un filtro de severidad sin resultados es "Ningún resultado" con Limpiar filtros, no "nada pendiente"', () => {
+  const html = render('/smartvision?severity=CRITICAL,HIGH');
+  assert.match(html, /data-empty="filtered"/);
+  assert.match(html, /Limpiar filtros/);
+  assert.match(html, /<button type="button" aria-pressed="true"[^>]*>Crítica<\/button>/);
+  assert.match(html, /<button type="button" aria-pressed="true"[^>]*>Alta<\/button>/);
+  assert.match(html, /<button type="button" aria-pressed="false"[^>]*>Media<\/button>/);
 });

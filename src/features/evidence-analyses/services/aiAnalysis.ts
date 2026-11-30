@@ -277,3 +277,14 @@ export function toAiAnalysisView(analysis: EvidenceAnalysisDetailView): AiAnalys
 
 export const formatPercent01 = (item: number): string => `${Math.round(item * 100)}%`;
 export const formatPercent100 = (item: number): string => `${Math.round(item)}%`;
+
+/**
+ * El motivo común si las tres dimensiones y la certeza visual "no aplican" por la misma razón (una
+ * foto de entrega): la tarjeta lo dice una vez en lugar de repetirlo cuatro (U11).
+ */
+export function sharedNotApplicableReason(dimensions: AiAnalysisView['dimensions']): string | null {
+  const items = [dimensions.visual, dimensions.geographic, dimensions.context, dimensions.visualConfidence];
+  const reasons = new Set(items.map((item) => (item.kind === 'not_applicable' ? item.reason : null)));
+  const [reason] = [...reasons];
+  return reasons.size === 1 && reason ? reason : null;
+}

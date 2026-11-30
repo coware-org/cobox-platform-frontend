@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { QUERY_REASONS, measuredFrom, queryView, type QueryLike, type QueryView } from '../src/lib/queryView.ts';
+import { QUERY_REASONS, mapView, measuredFrom, queryView, type QueryLike, type QueryView } from '../src/lib/queryView.ts';
 
 // R5.1, R5.3 — tabla de verdad de queryView y regla null ≠ 0 de measuredFrom.
 
@@ -109,4 +109,24 @@ test('los motivos están en español y sin jerga técnica', () => {
   for (const reason of Object.values(QUERY_REASONS)) {
     assert.doesNotMatch(reason, /backend|query|fetch|undefined|null/i);
   }
+});
+
+test('mapView: misma vista con la lista seleccionada; vacío u ok se recalcula sobre ella', () => {
+  const items = (data: Data) => data.items;
+  const ok = queryView(query({ status: 'success', fetchStatus: 'fetching', data: full, dataUpdatedAt: OLD }), opts);
+  assert.deepEqual(mapView(ok, items), { ...ok, data: [1, 2] });
+
+  const filtered = mapView(ok, (data) => data.items.filter((item) => item > 5));
+  assert.equal(filtered.status, 'empty', 'un filtro sin resultados es un vacío, con el mismo refetch');
+  assert.ok(filtered.status === 'empty' && filtered.refreshing);
+
+  const loading = queryView(query({ status: 'pending', fetchStatus: 'fetching' }), opts);
+  assert.deepEqual(mapView(loading, items), { status: 'loading' });
+
+  const offline = queryView(query({ status: 'pending', fetchStatus: 'paused' }), opts);
+  assert.deepEqual(mapView(offline, items), { status: 'offline' }, 'sin datos previos no inventa una lista vacía');
+
+  const error = new Error('503');
+  const stale = queryView(query({ status: 'error', fetchStatus: 'idle', error, data: full, dataUpdatedAt: OLD }), opts);
+  assert.deepEqual(mapView(stale, items), { status: 'error', error, data: [1, 2], updatedAt: OLD });
 });

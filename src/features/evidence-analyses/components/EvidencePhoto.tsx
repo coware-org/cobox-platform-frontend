@@ -34,13 +34,13 @@ export function EvidencePhoto({ evidenceId }: { evidenceId: string }) {
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-gray-200 p-3" aria-label="Foto de la evidencia">
-      <h3 className="text-sm font-semibold text-gray-900">Foto de la evidencia</h3>
+    <section className="space-y-3 rounded-lg border border-border p-3" aria-label="Foto de la evidencia">
+      <h3 className="text-sm font-semibold text-text">Foto de la evidencia</h3>
       {query.isFetching ? (
         <div role="status"><Skeleton className="h-48 w-full" /><span className="sr-only">Cargando foto</span></div>
       ) : failed ? (
         <div role="alert" className="space-y-3">
-          <p className="text-sm text-red-800">{downloadError(query.error)}</p>
+          <p className="text-sm text-status-critical-fg">{downloadError(query.error)}</p>
           <Button variant="secondary" disabled={query.isFetching} onClick={() => { retried.current = false; refresh(); }}>
             Reintentar foto
           </Button>
@@ -62,10 +62,10 @@ export function EvidencePhoto({ evidenceId }: { evidenceId: string }) {
               }} />
           </a>
         </>
-      ) : <p className="text-sm text-gray-600">Esta evidencia es un documento. Puedes abrirlo en otra pestaña.</p>}
+      ) : <p className="text-sm text-text-muted">Esta evidencia es un documento. Puedes abrirlo en otra pestaña.</p>}
       {url && !failed && !query.isFetching ? (
         <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-          className="inline-flex items-center gap-2 text-sm font-medium text-blue-700">
+          className="inline-flex items-center gap-2 text-sm font-medium text-brand">
           <ExternalLink className="h-4 w-4" aria-hidden="true" />Abrir evidencia
         </a>
       ) : null}

@@ -1,4 +1,4 @@
-import type { AlertStatus, CreateIncidentFromAlertResult } from '../types';
+import type { Alert, AlertStatus, CreateIncidentFromAlertResult } from '../types';
 
 /**
  * Quien resolvio la alerta (R8.1): el subject del JWT del gestor o `incident:<id>` cuando la cerro
@@ -75,6 +75,21 @@ export function toCreateIncidentResult(resource: Record<string, unknown>): Creat
   };
 }
 
+/**
+ * La confirmación de "Crear incidente" anuncia los dos resultados posibles (R3.6, U33):
+ * ai-validation vincula la alerta al reporte del conductor si ya existe (`DRIVER_REPORT_EXISTS`).
+ */
+export const CREATE_INCIDENT_CONFIRMATION = {
+  title: 'Crear incidente desde la alerta',
+  intro: 'Pueden pasar dos cosas:',
+  outcomes: [
+    'Si el conductor ya reportó un incidente de esta entrega, la alerta se vincula a ese reporte.',
+    'Si no, se crea un incidente nuevo vinculado a la alerta.',
+  ],
+  after: 'En los dos casos se abre el incidente al terminar.',
+  confirmLabel: 'Crear o vincular incidente',
+} as const;
+
 /** Aviso y destino tras crear (o vincular) el incidente de una alerta. */
 export function createIncidentOutcome(result: CreateIncidentFromAlertResult): { title: string; incidentId: string | null } {
   const title = result.reason === 'DRIVER_REPORT_EXISTS'
@@ -83,4 +98,25 @@ export function createIncidentOutcome(result: CreateIncidentFromAlertResult): { 
       ? 'Incidente creado desde la alerta'
       : 'La alerta ya tenía un incidente vinculado';
   return { title, incidentId: result.incidentId };
+}
+
+export type AlertContextLabels = { driver: string; vehicle: string; route: string; order: string };
+
+const NO_CONTEXT = '—';
+
+/**
+ * Conductor, vehículo, ruta y orden con su nombre humano (R11.2): el nombre o la placa que trae el
+ * BFF; si falta, el último recurso dice qué no se sabe ("Vehículo 5 (sin placa)"), nunca "#5".
+ */
+export function alertContextLabels(
+  alert: Pick<Alert, 'driverName' | 'driverId' | 'vehiclePlate' | 'vehicleId' | 'routeTitle' | 'routeId' | 'orderLabel' | 'orderId'>,
+): AlertContextLabels {
+  const label = (name: string | null, id: number | null, fallback: (id: number) => string) =>
+    name?.trim() || (id ? fallback(id) : NO_CONTEXT);
+  return {
+    driver: label(alert.driverName, alert.driverId, (id) => `Conductor ${id} (sin nombre)`),
+    vehicle: label(alert.vehiclePlate, alert.vehicleId, (id) => `Vehículo ${id} (sin placa)`),
+    route: label(alert.routeTitle, alert.routeId, (id) => `Ruta ${id} (sin título)`),
+    order: label(alert.orderLabel, alert.orderId, (id) => `Orden ${id} (sin dirección)`),
+  };
 }

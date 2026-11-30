@@ -1,0 +1,190 @@
+{
+  "alerts": [
+    {
+      "alert": {
+        "alertId": "a0000000-0000-4000-8000-000000000001",
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000001",
+        "status": "OPEN",
+        "severity": "HIGH",
+        "type": "EVIDENCE_CONTEXT_MISMATCH",
+        "message": null,
+        "createdAt": "2026-11-29T14:58:00Z",
+        "linkedIncidentId": null
+      },
+      "analysis": {
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000001",
+        "driverId": 7,
+        "routeId": 11,
+        "orderId": 19,
+        "confidenceScore": 70,
+        "validationSummary": "AI result is ambiguous"
+      },
+      "driver": {
+        "id": 7,
+        "email": "driver1@example.test"
+      },
+      "route": {
+        "id": 11,
+        "title": "Miraflores - Barranco",
+        "vehicleId": 5
+      },
+      "vehicle": {
+        "id": 5,
+        "plateNumber": "BXR-512"
+      },
+      "order": {
+        "id": 19
+      },
+      "degradedSections": []
+    },
+    {
+      "alert": {
+        "alertId": "a0000000-0000-4000-8000-000000000002",
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000002",
+        "status": "OPEN",
+        "severity": "MEDIUM",
+        "type": "EVIDENCE_REVIEW_REQUIRED",
+        "message": null,
+        "createdAt": "2026-11-29T15:33:00Z",
+        "linkedIncidentId": null
+      },
+      "analysis": {
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000002",
+        "driverId": 7,
+        "routeId": 11,
+        "orderId": 19,
+        "confidenceScore": 70,
+        "validationSummary": "AI result is ambiguous"
+      },
+      "driver": {
+        "id": 7,
+        "email": "driver2@example.test"
+      },
+      "route": {
+        "id": 11,
+        "title": "San Isidro - Lince",
+        "vehicleId": 5
+      },
+      "vehicle": {
+        "id": 5,
+        "plateNumber": "CKT-308"
+      },
+      "order": {
+        "id": 19
+      },
+      "degradedSections": []
+    },
+    {
+      "alert": {
+        "alertId": "a0000000-0000-4000-8000-000000000003",
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000003",
+        "status": "OPEN",
+        "severity": "LOW",
+        "type": "TELEMETRY_MISSING",
+        "message": null,
+        "createdAt": "2026-11-30T08:12:00Z",
+        "linkedIncidentId": null
+      },
+      "analysis": {
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000003",
+        "driverId": 7,
+        "routeId": 11,
+        "orderId": 19,
+        "confidenceScore": 70,
+        "validationSummary": "AI result is ambiguous"
+      },
+      "driver": {
+        "id": 7,
+        "email": "driver3@example.test"
+      },
+      "route": {
+        "id": 11,
+        "title": "Surco - La Molina",
+        "vehicleId": 5
+      },
+      "vehicle": {
+        "id": 5,
+        "plateNumber": "EVT-358"
+      },
+      "order": {
+        "id": 19
+      },
+      "degradedSections": []
+    },
+    {
+      "alert": {
+        "alertId": "a0000000-0000-4000-8000-000000000004",
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000004",
+        "status": "ACKNOWLEDGED",
+        "severity": "HIGH",
+        "type": "EVIDENCE_CONTENT_UNRELATED",
+        "message": null,
+        "createdAt": "2026-11-30T06:21:00Z",
+        "linkedIncidentId": null
+      },
+      "analysis": {
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000004",
+        "driverId": 7,
+        "routeId": 11,
+        "orderId": 19,
+        "confidenceScore": 70,
+        "validationSummary": "AI result is ambiguous"
+      },
+      "driver": {
+        "id": 7,
+        "email": "driver1@example.test"
+      },
+      "route": {
+        "id": 11,
+        "title": "Miraflores - Barranco",
+        "vehicleId": 5
+      },
+      "vehicle": {
+        "id": 5,
+        "plateNumber": "BXR-512"
+      },
+      "order": {
+        "id": 19
+      },
+      "degradedSections": []
+    },
+    {
+      "alert": {
+        "alertId": "a0000000-0000-4000-8000-000000000005",
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000005",
+        "status": "RESOLVED",
+        "severity": "MEDIUM",
+        "type": "EVIDENCE_RECAPTURE_REQUIRED",
+        "message": null,
+        "createdAt": "2026-11-29T14:03:00Z",
+        "linkedIncidentId": null
+      },
+      "analysis": {
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000005",
+        "driverId": 7,
+        "routeId": 11,
+        "orderId": 19,
+        "confidenceScore": 70,
+        "validationSummary": "AI result is ambiguous"
+      },
+      "driver": {
+        "id": 7,
+        "email": "driver2@example.test"
+      },
+      "route": {
+        "id": 11,
+        "title": "San Isidro - Lince",
+        "vehicleId": 5
+      },
+      "vehicle": {
+        "id": 5,
+        "plateNumber": "CKT-308"
+      },
+      "order": {
+        "id": 19
+      },
+      "degradedSections": []
+    }
+  ],
+  "degradedSections": []
+}

@@ -78,3 +78,28 @@ test('una degradacion se explica como fallo del sistema, no del conductor', () =
   assert.match(html, /No se pudo consultar la telemetría de la ruta/);
   assert.match(html, /No evaluado/);
 });
+
+// ux-foundations PR 4, tarea 26 (U11): la tarjeta en el contexto de alerta, sin ruido.
+
+const delivery = toAiEvidenceAnalysisView({
+  clientEvidenceId: analysis.evidenceId, status: 'COMPLETED', evidenceType: 'DELIVERY_PHOTO', provider: 'AWS',
+  verdict: 'NOT_APPLICABLE', reasonCodes: [], fraudRisk: 'LOW', ocrStatus: 'NOT_APPLICABLE',
+});
+
+test('una foto de entrega dice "No aplica" una vez para las tres dimensiones y la certeza visual', () => {
+  const html = renderToStaticMarkup(createElement(AiAnalysisCard, { context: 'alert', analysis: delivery, alert: detail }));
+  assert.match(html, /No aplica a las tres dimensiones ni a la certeza visual/);
+  assert.equal(html.match(/Las fotos de entrega no pasan por la validación dimensional/g)?.length, 1, 'el motivo, una sola vez');
+  assert.doesNotMatch(html, />Geográfica</, 'sin las tres tarjetas repetidas');
+  assert.doesNotMatch(html, /Certeza visual \(validación dimensional/);
+});
+
+test('sin "Proveedor (obsoleto)" y el UUID de la evidencia solo en Detalles técnicos (R3.3)', () => {
+  for (const context of ['evidence', 'alert', 'incident']) {
+    const html = renderToStaticMarkup(createElement(AiAnalysisCard, { context, analysis: delivery, alert: context === 'alert' ? detail : null }));
+    assert.doesNotMatch(html, /Proveedor|obsoleto/, context);
+    const technical = html.indexOf('Detalles técnicos');
+    assert.ok(technical > 0, context);
+    assert.equal(html.indexOf(analysis.evidenceId), html.indexOf(analysis.evidenceId, technical), `${context}: el UUID no sale antes`);
+  }
+});

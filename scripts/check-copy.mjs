@@ -54,6 +54,19 @@ export const MIGRATED_FILES = [
   'src/components/ui/confirm-dialog.tsx',
   'src/components/ui/confirm-note.ts',
   'src/components/ui/detail-list.tsx',
+  // PR 4: tabla y estado en la URL.
+  'src/components/ui/data-table.tsx',
+  'src/components/ui/data-table-layout.ts',
+  'src/lib/urlState.ts',
+  // PR 4: Alertas IA.
+  'src/features/smartvision/pages/SmartVisionPage.tsx',
+  'src/features/smartvision/components/CategoryProgress.tsx',
+  'src/features/smartvision/model/inbox.ts',
+  'src/features/alerts/components/AlertDetailDrawer.tsx',
+  'src/features/alerts/services/alertDetailState.ts',
+  'src/features/evidence-analyses/components/AiAnalysisCard.tsx',
+  'src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx',
+  'src/features/evidence-analyses/components/EvidencePhoto.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

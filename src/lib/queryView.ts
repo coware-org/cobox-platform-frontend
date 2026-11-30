@@ -73,6 +73,25 @@ export function queryView<T>(query: QueryLike<T>, options: QueryViewOptions<T> =
   };
 }
 
+/**
+ * La misma vista con otros datos: una lista sacada de una respuesta (`{ alerts, degradedSections }`
+ * → `alerts`) o filtrada en el cliente. El estado (cargando, sin red, error, datos viejos) no cambia;
+ * `empty` u `ok` se recalculan sobre lo seleccionado, para que un filtro sin resultados sea un vacío.
+ */
+export function mapView<T, U>(
+  view: QueryView<T>,
+  select: (data: T) => U,
+  isEmpty: (data: U) => boolean = defaultIsEmpty,
+): QueryView<U> {
+  if (view.status === 'loading') return view;
+  if (view.status === 'offline' || view.status === 'error') {
+    const { data, ...rest } = view;
+    return data === undefined ? rest : { ...rest, data: select(data) };
+  }
+  const data = select(view.data);
+  return { ...view, status: isEmpty(data) ? 'empty' : 'ok', data };
+}
+
 /** Motivos de un dato sin medir, tal como los lee el gestor junto a "No disponible". */
 export const QUERY_REASONS = {
   loading: 'Cargando datos.',

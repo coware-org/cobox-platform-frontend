@@ -57,7 +57,7 @@ test('tras una mutacion se invalida el detalle del BFF ademas de la bandeja', as
 test('el drawer pinta el incidente vinculado del detalle con su estado actual', () => {
   const html = render(toAlertDetail(fixtures.alertDetail));
   assert.match(html, /Incidente vinculado/);
-  assert.match(html, /En Progreso/);
+  assert.match(html, /data-status="IN_PROGRESS"[^>]*>(?:<svg.*?<\/svg>)?<span[^>]*>En curso</, 'el estado del incidente, del mapa de estados');
   assert.match(html, /Ir al incidente/);
   assert.match(html, /La IA no tiene suficiente certeza sobre la evidencia \(señal del proveedor 61 %\)/);
 });
@@ -72,7 +72,7 @@ test('un analisis o incidente que el BFF no pudo leer muestra su motivo, no un v
   }));
   assert.match(html, /No se pudo leer el análisis de esta evidencia: ai-validation-service no responde/);
   assert.match(html, /No se pudo consultar el incidente de esta alerta: incident-service no responde/);
-  assert.doesNotMatch(html, /todavia no tiene un incidente vinculado/);
+  assert.doesNotMatch(html, /todavía no tiene un incidente vinculado/);
 });
 
 test('una alerta cerrada por su incidente lo dice', () => {
