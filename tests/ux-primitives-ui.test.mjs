@@ -977,3 +977,10 @@ test('DataTable con error y datos previos: los datos y el aviso "No se pudo actu
   assert.equal(count(html, 'data-row-id'), 3);
   assert.match(html, /No se pudo actualizar/);
 });
+
+test('el botón de peligro usa el texto del tono crítico, con contraste AA (axe color-contrast)', async () => {
+  const { Button } = await vite.ssrLoadModule('/src/components/ui/button.tsx');
+  const html = render(Button, { variant: 'danger' }, 'Eliminar');
+  assert.match(html, /text-status-critical-fg/);
+  assert.doesNotMatch(html, /#EF4444/i);
+});
