@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts` y PR 5 en `feat/ux-nav-entities`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` y PR 6 en `feat/ux-incidents-page`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -99,8 +99,9 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
 - **Alerta, incidente, evidencia y OT:** no hay una lista barata con un título humano. Se nombran con un identificador corto ("Alerta 907d425d", "OT 3") hasta que el BFF devuelva los nombres (R11.5).
 
 ## PR 6 — Incidentes (`feat(incidents)`)
-- [ ] 31. Fixture de la página sin red, con 503 y con datos (R5.5).
-- [ ] 32. Migrar:
+- [x] 31. Fixture de la página sin red, con 503 y con datos (R5.5).
+  - `tests/ux-incidents-states.test.mjs` sobre `tests/fixtures/incidents.json`, con la red simulada (incident-service, el BFF y las listas de fleet e iam). Lo que la página antigua rompía entró como `todo` y la migración lo volvió test normal.
+- [x] 32. Migrar:
   - KPI con `Measured`;
   - `DataTable` con fecha, antigüedad, conductor y ruta como `EntityLink`, ordenada por severidad y antigüedad;
   - filtros e `incidentId` en la URL;
@@ -109,8 +110,17 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - `StatusBadge`.
 
   Borra el bloque KPI en línea, `IncidentSeverityBadge` e `IncidentStatusBadge` (U02, U31, U38).
-- [ ] 33. El detalle muestra la alerta y la evidencia vinculadas como `EntityLink` cuando el BFF las trae (U12). `AssignResponsibleDialog` usa `EntitySelect` de usuarios (U13).
-- [ ] 34. Grep, axe y responsive (R13.4).
+  - KPI: activos y activos por severidad ("Severidad crítica"…), cada uno enlazado a la lista filtrada.
+  - Por defecto, los activos (abiertos, escalados y en curso), como "Abiertas" en Alertas IA; "Todos" en el filtro de estado.
+  - Columnas: severidad, estado, tipo y antigüedad (prioridad 1); conductor y responsable (`EntityName`, 2); fecha, ruta y origen (3).
+  - `?sourceAlertId=` (enlaces anteriores) se reescribe a `?incidentId=`. Se borran también `IncidentDetailPanel` e `incidentToOpen`.
+  - `incidentStatusLabels` e `incidentSourceLabel` leen el mapa de estados: "En curso" y "Gestor".
+- [x] 33. El detalle muestra la alerta y la evidencia vinculadas como `EntityLink` cuando el BFF las trae (U12). `AssignResponsibleDialog` usa `EntitySelect` de usuarios (U13).
+  - El BFF solo trae `sourceAlertId` y `sourceClientEvidenceId` (incidentes de IA). En un reporte del conductor sin ellas, el panel lo dice en lugar de esconder la sección; la alerta vinculada por `DRIVER_REPORT_EXISTS` sigue sin llegar al incidente (BE-p).
+  - "Reportar incidente" también elige al responsable con `EntitySelect`. Los diálogos pasan a `FormField` y al glosario.
+- [x] 34. Grep, axe y responsive (R13.4).
+  - `tests/ux-incidents-closing.test.mjs`: grep de hex y paleta, copy, "Incidencia", lo borrado y el ancho de las columnas por prioridad a 1024, 1280, 1440 y 1920 px.
+  - axe-core 4.10.2 y el script de ancho en Chrome sobre el preview quedan para la descripción del PR.
 
 ## PR 7 — Evidencias (`feat(evidence-analyses)`)
 - [ ] 35. Fixture, migración con `DataTable`, URL, `Drawer` y `StatusBadge`. Los filtros "Conductor/Ruta/Orden ID" pasan a `EntitySelect` (U13). Borra `EvidenceAnalysisStatusBadge`.
