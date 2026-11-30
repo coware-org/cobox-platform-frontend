@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { PageHeader } from '@/components/common';
-import { Button, Card, FormField, Input, Skeleton, useToast } from '@/components/ui';
+import { Button, Card, DataBoundary, FormField, Input, PageHeader, Skeleton, useToast } from '@/components/ui';
+import { INLINE_ACTION } from '@/components/ui/tone';
 import { useProfile, useUpdateProfile } from '@/features/profile/hooks';
 import { toProfileNameUpdate } from '@/features/profile/services/profileMappers';
 import type { UserProfile } from '@/features/profile/types';
 import { toastError } from '@/lib/errors';
+import { queryView } from '@/lib/queryView';
 
 const NAME_MAX_LENGTH = 60;
 
@@ -14,7 +15,8 @@ function nameError(value: string) {
   if (value.length > NAME_MAX_LENGTH) return `Ingresa hasta ${NAME_MAX_LENGTH} caracteres.`;
 }
 
-function SettingsForm({ profile }: { profile: UserProfile }) {
+/** `disabled`: la última lectura del perfil falló; guardar podría pisar datos que no vemos. */
+function SettingsForm({ profile, disabled }: { profile: UserProfile; disabled: boolean }) {
   const { toast } = useToast();
   const updateProfile = useUpdateProfile();
   const storedNames = { firstName: profile.firstName ?? '', lastName: profile.lastName ?? '' };
@@ -27,7 +29,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (updateProfile.isPending) return;
+    if (updateProfile.isPending || disabled) return;
     if (firstNameError || lastNameError) {
       setShowErrors(true);
       return;
@@ -44,7 +46,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
 
   return (
     <form className="space-y-4" noValidate onSubmit={(event) => void handleSubmit(event)}>
-      <fieldset className="space-y-4" disabled={updateProfile.isPending}>
+      <fieldset className="space-y-4" disabled={updateProfile.isPending || disabled}>
         <FormField label="Nombres" required error={showErrors ? firstNameError : undefined}>
           {(field) => (
             <Input
@@ -70,7 +72,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
       </fieldset>
       <p className="text-sm text-text-muted">El idioma y la región no se pueden cambiar aquí.</p>
       <div className="flex justify-end pt-2">
-        <Button type="submit" disabled={updateProfile.isPending}>
+        <Button type="submit" disabled={updateProfile.isPending || disabled}>
           {updateProfile.isPending ? 'Guardando…' : 'Guardar'}
         </Button>
       </div>
@@ -78,37 +80,38 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
   );
 }
 
+function MissingProfile() {
+  return (
+    <p className="text-sm text-text-muted">
+      Aún no tienes un perfil en CoBox. Completa tus datos en{' '}
+      <Link to="/profile" className={INLINE_ACTION}>
+        Perfil
+      </Link>{' '}
+      para guardar tu configuración.
+    </p>
+  );
+}
+
 export function SettingsPage() {
   const profileQuery = useProfile();
-  const profile = profileQuery.data;
 
   return (
-    <>
+    <section className="flex min-w-0 flex-col gap-6">
       <PageHeader title="Configuración" description="Datos de tu cuenta." />
-      <div className="px-4 md:px-8 py-6 space-y-6">
-        <Card className="p-5 space-y-4 max-w-xl">
-          {profileQuery.isError ? (
-            <>
-              <p role="alert" className="text-sm text-status-critical-fg">No se pudo cargar la configuración.</p>
-              <Button type="button" disabled={profileQuery.isFetching} onClick={() => void profileQuery.refetch()}>
-                {profileQuery.isFetching ? 'Cargando…' : 'Reintentar'}
-              </Button>
-            </>
-          ) : profile === undefined ? (
-            <Skeleton className="h-8 w-full" />
-          ) : profile === null ? (
-            <p className="text-sm text-slate-600">
-              Aún no tienes un perfil en CoBox. Completa tus datos en{' '}
-              <Link to="/profile" className="font-medium text-[#0F766E] underline">
-                Perfil
-              </Link>{' '}
-              para guardar tu configuración.
-            </p>
-          ) : (
-            <SettingsForm key={profile.auth0Subject} profile={profile} />
-          )}
-        </Card>
-      </div>
-    </>
+      <Card className="max-w-xl p-5">
+        {/* Un 404 de /users/me es un perfil que no existe todavía (null): el vacío, no un error. */}
+        <DataBoundary
+          view={queryView(profileQuery)}
+          what="la configuración"
+          skeleton={<Skeleton className="h-40 w-full" />}
+          empty={<MissingProfile />}
+          onRetry={() => void profileQuery.refetch()}
+        >
+          {(profile, meta) => profile
+            ? <SettingsForm key={profile.auth0Subject} profile={profile} disabled={meta.stale} />
+            : <MissingProfile />}
+        </DataBoundary>
+      </Card>
+    </section>
   );
 }

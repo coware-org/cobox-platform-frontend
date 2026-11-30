@@ -100,6 +100,26 @@ test('configuración sin perfil sale de la carga y enlaza a Perfil', () => {
 
 test('configuración con un error real lo muestra en vez de quedarse cargando', async () => {
   const html = render(SettingsPage, { client: await failedQuery(profileKey, forbidden()) });
-  assert.match(html, /No se pudo cargar la configuración/);
+  assert.match(html, /No pudimos cargar la configuración/);
+  assert.match(html, /Reintentar/);
   assert.doesNotMatch(html, /animate-pulse|perfil en CoBox/);
+});
+
+test('configuración con datos previos y una relectura fallida avisa y no deja guardar a ciegas', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(profileKey, stored);
+  await client.fetchQuery({ queryKey: profileKey, staleTime: 0, queryFn: () => Promise.reject(new AxiosError('Network Error')) }).catch(() => {});
+  const html = render(SettingsPage, { client });
+  assert.match(html, /No se pudo actualizar/);
+  assert.match(html, /value="Juan"/);
+  assert.match(html, /<fieldset[^>]*disabled=""/);
+  assert.match(html, /type="submit"[^>]*disabled=""/);
+});
+
+test('configuración usa la cabecera única de página', () => {
+  const client = new QueryClient();
+  client.setQueryData(profileKey, stored);
+  const html = render(SettingsPage, { client });
+  assert.match(html, /<header[^>]*><div[^>]*><h1 class="text-2xl font-semibold text-text">Configuración<\/h1>/);
+  assert.doesNotMatch(html, /px-4 md:px-8/);
 });
