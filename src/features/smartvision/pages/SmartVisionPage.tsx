@@ -35,6 +35,11 @@ const statusOptions: { value: '' | AlertStatus; label: string }[] = [
   { value: 'RESOLVED', label: 'Resueltas' },
 ];
 
+/** `?status=OPEN|ACKNOWLEDGED|RESOLVED` filtra la bandeja; cualquier otro valor muestra todas. */
+function statusFromParam(value: string | null): '' | AlertStatus {
+  return statusOptions.some((option) => option.value === value) ? (value as AlertStatus) : '';
+}
+
 function SmartVisionSkeleton() {
   return (
     <div className="space-y-6">
@@ -56,10 +61,21 @@ function SmartVisionSkeleton() {
 }
 
 export function SmartVisionPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const alertIdParam = searchParams.get('alertId');
 
-  const [statusFilter, setStatusFilter] = useState<'' | AlertStatus>('');
+  // El filtro vive en la URL: la campana de la barra superior enlaza a `?status=OPEN`.
+  const statusFilter = statusFromParam(searchParams.get('status'));
+  const setStatusFilter = (status: '' | AlertStatus) =>
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        if (status) next.set('status', status);
+        else next.delete('status');
+        return next;
+      },
+      { replace: true },
+    );
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(
     alertIdParam,
   );
