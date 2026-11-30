@@ -29,12 +29,21 @@ test('los KPIs usan los conteos reales y no el largo de las muestras', () => {
   assert.deepEqual(kpis.unassignedRouteList.map((r) => r.id), [40, 41]);
 });
 
-test('sin conteos del BFF cae al largo de la lista y deja desconocidas las rutas sin asignar', () => {
-  const kpis = dashboardKpis(dashboard({}, { openIncidents: [] }));
-  assert.equal(kpis.activeRoutes, 10);
-  assert.equal(kpis.openIncidents, 0);
+// Cambio intencional (Ola 0, F0.6): antes este test fijaba que, sin conteo del BFF, el KPI caia al
+// largo de la lista. Esas listas son muestras (openIncidents trae como mucho 10), asi que con 25
+// incidentes abiertos el dashboard decia "10", y con la lista vacia decia "0" aunque no supiera nada.
+// Ahora un conteo ausente es un KPI desconocido (null, "No disponible"), nunca list.length.
+test('sin conteos del BFF los KPIs quedan desconocidos y no caen al largo de la muestra', () => {
+  const kpis = dashboardKpis(dashboard({}, { openIncidents: Array.from({ length: 10 }, (_, i) => ({
+    id: i, incidentId: `INC-${i}`, type: null, severity: 'HIGH', status: 'OPEN', reportedAt: null, responsibleUserId: null,
+  })) }));
+  assert.equal(kpis.activeRoutes, null);
+  assert.equal(kpis.openIncidents, null);
   assert.equal(kpis.unassignedRoutes, null);
   assert.deepEqual(kpis.unassignedRouteList, []);
+  assert.ok(kpis.reasons.activeRoutes);
+  assert.ok(kpis.reasons.openIncidents);
+  assert.ok(kpis.reasons.unassignedRoutes);
 });
 
 test('un conteo de cero es un dato, no una ausencia', () => {

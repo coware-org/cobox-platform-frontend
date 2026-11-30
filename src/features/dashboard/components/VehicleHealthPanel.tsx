@@ -38,7 +38,7 @@ function MaintenanceOrdersList({ orders }: { orders: MaintenanceOrderSummary[] }
     <div className="divide-y divide-slate-100">
       {orders.map((order) => (
         <div key={order.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-[#D97706]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
             <Wrench className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
@@ -96,7 +96,7 @@ export function VehicleHealthPanel({ vehicleId, onClose }: VehicleHealthPanelPro
 
           <Card className="p-4">
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-950">
-              <ClipboardList className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+              <ClipboardList className="h-4 w-4 text-amber-700" aria-hidden="true" />
               Mantenimiento abierto
             </div>
             <MaintenanceOrdersList orders={vehicleHealth.openMaintenanceOrders} />
