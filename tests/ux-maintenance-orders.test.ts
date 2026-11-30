@@ -5,6 +5,9 @@ import {
   filterWorkOrders,
   formatRuleThresholds,
   hasExtraFilters,
+  WORK_ORDER_PRIORITY_PARAM,
+  WORK_ORDER_SORT_PARAM,
+  WORK_ORDER_STATUS_PARAM,
   workOrderCounts,
   type WorkOrderFilters,
 } from '../src/features/maintenance/model/workOrders.ts';
@@ -60,4 +63,39 @@ test('umbrales de una regla: km y días con formato, null no aplica (nunca 0)', 
   assert.equal(plain(formatRuleThresholds({ name: 'Aceite', thresholdKm: 10000, thresholdDays: 180 })), '10,000 km o 180 días, lo que ocurra primero');
   assert.equal(formatRuleThresholds({ name: 'Frenos', thresholdKm: null, thresholdDays: 1 }), '1 día, lo que ocurra primero');
   assert.equal(formatRuleThresholds({ name: 'Nada', thresholdKm: null, thresholdDays: null }), 'Sin umbral definido');
+});
+
+// attention-dashboard W2, tarea 28: el destino de K5 en la URL.
+
+test('"sin cerrar" son las abiertas, programadas y en curso; "crítica o alta", las dos más urgentes', () => {
+  assert.deepEqual(ids(filterWorkOrders(orders, { ...ALL, status: 'pending' })), [1, 2, 3, 6]);
+  assert.deepEqual(ids(filterWorkOrders(orders, { ...ALL, priority: 'urgent' })), [1, 4, 6]);
+  assert.deepEqual(ids(filterWorkOrders(orders, { ...ALL, status: 'pending', priority: 'urgent' })), [1, 6]);
+  assert.equal(hasExtraFilters({ ...ALL, priority: 'urgent' }), true);
+});
+
+test('?status= y ?priority= leen la lista explícita en cualquier orden y la escriben canónica', () => {
+  assert.equal(WORK_ORDER_STATUS_PARAM.parse('OPEN,SCHEDULED,IN_PROGRESS'), 'pending');
+  assert.equal(WORK_ORDER_STATUS_PARAM.parse('IN_PROGRESS,OPEN,SCHEDULED'), 'pending');
+  assert.equal(WORK_ORDER_STATUS_PARAM.parse('OPEN,SCHEDULED'), undefined, 'un subconjunto no es un grupo');
+  assert.equal(WORK_ORDER_STATUS_PARAM.parse('OPEN'), 'OPEN');
+  assert.equal(WORK_ORDER_STATUS_PARAM.parse('closed'), 'closed');
+  assert.equal(WORK_ORDER_STATUS_PARAM.serialize('pending'), 'OPEN,SCHEDULED,IN_PROGRESS');
+  assert.equal(WORK_ORDER_STATUS_PARAM.defaultValue, 'all');
+  assert.equal(WORK_ORDER_PRIORITY_PARAM.parse('HIGH,CRITICAL'), 'urgent');
+  assert.equal(WORK_ORDER_PRIORITY_PARAM.serialize('urgent'), 'CRITICAL,HIGH');
+  assert.equal(WORK_ORDER_PRIORITY_PARAM.parse('HIGH'), 'HIGH');
+  assert.equal(WORK_ORDER_PRIORITY_PARAM.parse('URGENT'), undefined);
+});
+
+test('?sort=createdAt: la lista no trae la fecha de alta y ordena por el número de OT', () => {
+  assert.deepEqual(WORK_ORDER_SORT_PARAM.parse('priority:desc,createdAt:asc'), [
+    { id: 'priority', desc: true },
+    { id: 'id', desc: false },
+  ]);
+  assert.deepEqual(WORK_ORDER_SORT_PARAM.parse('createdAt:desc,id:asc'), [{ id: 'id', desc: true }], 'sin repetir la columna');
+  assert.deepEqual(WORK_ORDER_SORT_PARAM.defaultValue, [
+    { id: 'status', desc: true },
+    { id: 'priority', desc: true },
+  ]);
 });

@@ -21,7 +21,7 @@ import { statusSpec, type StatusDomain } from '@/lib/domain/statuses';
 import { useEntityOptions } from '@/lib/domain/useEntityName';
 import { formatDistance, formatMoney } from '@/lib/format';
 import { mapView, measuredFrom, queryView, type QueryView } from '@/lib/queryView';
-import { enumValue, int, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
+import { enumValue, int, text, useUrlDetail, useUrlState } from '@/lib/urlState';
 import { cn } from '@/utils';
 import { apiErrorMessage } from '@/utils/apiError';
 import {
@@ -55,11 +55,13 @@ import {
   compareByStatusOrder,
   filterWorkOrders,
   hasExtraFilters,
-  PRIORITY_FILTERS,
+  LINK_ONLY_FILTERS,
   REASON_LABELS,
-  STATUS_FILTERS,
   TYPE_FILTERS,
   WORK_ORDER_PRIORITIES,
+  WORK_ORDER_PRIORITY_PARAM,
+  WORK_ORDER_SORT_PARAM,
+  WORK_ORDER_STATUS_PARAM,
   WORK_ORDER_TYPES,
   workOrderCounts,
   type WorkOrderPriorityFilter,
@@ -78,11 +80,11 @@ const PAGE_SIZES = [10, 20, 50] as const;
  * la más urgente. La OT abierta va aparte, en `?maintenanceOrderId=` (`useUrlDetail`).
  */
 const WORK_ORDERS_URL = {
-  status: enumValue(STATUS_FILTERS, { default: 'all' }),
+  status: WORK_ORDER_STATUS_PARAM,
   type: enumValue(TYPE_FILTERS, { default: 'all' }),
-  priority: enumValue(PRIORITY_FILTERS, { default: 'all' }),
+  priority: WORK_ORDER_PRIORITY_PARAM,
   q: text(),
-  sort: sort(['id', 'status', 'priority'], { default: 'status:desc,priority:desc' }),
+  sort: WORK_ORDER_SORT_PARAM,
   page: int({ default: 1, min: 1 }),
   size: int({ default: 20, min: 5, max: 100 }),
 };
@@ -101,6 +103,7 @@ const STATUS_LABELS: Record<WorkOrderStatusFilter, string> = {
   IN_PROGRESS: 'En curso',
   COMPLETED: 'Completadas',
   CANCELLED: 'Canceladas',
+  pending: 'Sin cerrar',
 };
 
 /** Etiquetas de un dominio del mapa de estados, para los `<select>`. */
@@ -247,7 +250,7 @@ function FilterSelect<V extends string>({
         {label}
       </label>
       <Select id={id} value={value} onChange={(event) => onChange(event.target.value as V)} className="w-36">
-        {(Object.keys(labels) as V[]).map((option) => (
+        {(Object.keys(labels) as V[]).filter((option) => option === value || !LINK_ONLY_FILTERS.includes(option)).map((option) => (
           <option key={option} value={option}>
             {labels[option]}
           </option>
@@ -258,7 +261,7 @@ function FilterSelect<V extends string>({
 }
 
 const TYPE_FILTER_LABELS: Record<WorkOrderTypeFilter, string> = { all: 'Todos', ...typeLabels };
-const PRIORITY_FILTER_LABELS: Record<WorkOrderPriorityFilter, string> = { all: 'Todas', ...priorityLabels };
+const PRIORITY_FILTER_LABELS: Record<WorkOrderPriorityFilter, string> = { all: 'Todas', ...priorityLabels, urgent: 'Crítica o alta' };
 
 /**
  * Mantenimiento (ux-foundations PR 8, solo primitivas): las órdenes de trabajo (OT) y los planes de
