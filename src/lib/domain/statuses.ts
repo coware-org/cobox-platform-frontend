@@ -22,7 +22,7 @@ import type { OrderStatus } from '../../features/orders/types/index.ts';
 import type { ReportRunStatus } from '../../features/reports/types/index.ts';
 import type { RouteStatus } from '../../features/routes/types/index.ts';
 import type { VehicleStatus } from '../../features/vehicles/types/index.ts';
-import type { TicketPriority, TicketStatus } from '../../modules/support/types/ticket.ts';
+import type { TicketCategory, TicketPriority, TicketStatus } from '../../modules/support/types/ticket.ts';
 import type { Tone } from '../tokens.ts';
 
 export type { Tone } from '../tokens.ts';
@@ -142,6 +142,15 @@ const STATUS_MAPS = {
     CLOSED: e('Cerrado', 'neutral'),
   } satisfies Record<TicketStatus, Entry>,
   'ticket.priority': SEVERITY,
+  // La categoría de un ticket: es un tema, no una alarma (como el tipo de OT), todos en neutral.
+  'ticket.category': {
+    LOGIN: e('Inicio de sesión', 'neutral'),
+    GPS: e('Ubicación (GPS)', 'neutral'),
+    CAMERA: e('Cámara', 'neutral'),
+    SYNCHRONIZATION: e('Sincronización', 'neutral'),
+    APPLICATION_ERROR: e('Error de la aplicación', 'neutral'),
+    OTHER: e('Otros', 'neutral'),
+  } satisfies Record<TicketCategory, Entry>,
 } as const;
 
 export type StatusDomain = keyof typeof STATUS_MAPS;

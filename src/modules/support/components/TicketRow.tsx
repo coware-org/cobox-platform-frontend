@@ -1,8 +1,7 @@
 import { Eye, Pencil, Trash2, UserRound } from 'lucide-react';
 import type { Ticket, SupportUser } from '../types';
-import { CategoryBadge, PriorityBadge, StatusBadge } from '.';
 import { formatDate } from '../utils';
-import { Button } from '@/components/ui';
+import { Button, StatusBadge } from '@/components/ui';
 
 type TicketRowProps = {
   ticket: Ticket;
@@ -40,13 +39,13 @@ export function TicketRow({ ticket, users, onView, onEdit, onDelete }: TicketRow
         </div>
       </td>
       <td className="px-4 py-3 align-top">
-        <CategoryBadge category={ticket.category} />
+        <StatusBadge domain="ticket.category" value={ticket.category} withIcon={false} />
       </td>
       <td className="px-4 py-3 align-top">
-        <PriorityBadge priority={ticket.priority} />
+        <StatusBadge domain="ticket.priority" value={ticket.priority} />
       </td>
       <td className="px-4 py-3 align-top">
-        <StatusBadge status={ticket.status} />
+        <StatusBadge domain="ticket.status" value={ticket.status} />
       </td>
       <td className="px-4 py-3 align-top">
         <span className="text-sm text-[#64748B]">{formatDate(ticket.updatedAt)}</span>
@@ -74,7 +73,7 @@ export function TicketMobileCard({ ticket, users, onView, onEdit, onDelete }: Ti
     <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <span className="font-mono text-xs text-[#64748B]">{shortId(ticket.id)}</span>
-        <CategoryBadge category={ticket.category} />
+        <StatusBadge domain="ticket.category" value={ticket.category} withIcon={false} />
       </div>
       <p className="mt-2 font-semibold text-slate-950">{ticket.title}</p>
       <div className="mt-1 flex items-center gap-1 text-xs text-[#64748B]">
@@ -82,8 +81,8 @@ export function TicketMobileCard({ ticket, users, onView, onEdit, onDelete }: Ti
         <span>{assignedName}</span>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <PriorityBadge priority={ticket.priority} />
-        <StatusBadge status={ticket.status} />
+        <StatusBadge domain="ticket.priority" value={ticket.priority} />
+        <StatusBadge domain="ticket.status" value={ticket.status} />
       </div>
       <p className="mt-2 text-xs text-[#64748B]">Actualizado: {formatDate(ticket.updatedAt)}</p>
       <div className="mt-3 flex items-center gap-2">

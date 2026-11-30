@@ -27,6 +27,7 @@ const EXPECTED: Record<StatusDomain, string[]> = {
   'report.run': ['PENDING', 'COMPLETED', 'FAILED'],
   'ticket.status': ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'],
   'ticket.priority': ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],
+  'ticket.category': ['LOGIN', 'GPS', 'CAMERA', 'SYNCHRONIZATION', 'APPLICATION_ERROR', 'OTHER'],
 };
 
 test('cada dominio tiene exactamente los valores de su tipo, en su orden semántico (R2.1, R2.6)', () => {

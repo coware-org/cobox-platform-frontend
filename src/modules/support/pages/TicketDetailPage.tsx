@@ -1,16 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Trash2, XCircle } from 'lucide-react';
-import { Button, Card, Skeleton } from '@/components/ui';
+import { Button, Card, Skeleton, StatusBadge } from '@/components/ui';
 import { ApiErrorState } from '@/components/shared';
-import {
-  CategoryBadge,
-  DeleteDialog,
-  EditTicketModal,
-  PriorityBadge,
-  StatusBadge,
-  TicketTimeline,
-} from '../components';
+import { DeleteDialog, EditTicketModal, TicketTimeline } from '../components';
 import { useTicketById, useUpdateTicket, useUsers } from '../hooks';
 import { formatDate } from '../utils';
 import { useToast } from '@/components/ui';
@@ -86,9 +79,9 @@ export function TicketDetailPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <CategoryBadge category={ticket.category} />
-              <PriorityBadge priority={ticket.priority} />
-              <StatusBadge status={ticket.status} />
+              <StatusBadge domain="ticket.category" value={ticket.category} withIcon={false} />
+              <StatusBadge domain="ticket.priority" value={ticket.priority} />
+              <StatusBadge domain="ticket.status" value={ticket.status} />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-950">{ticket.title}</h1>
             <p className="text-sm text-[#64748B]">{ticket.description}</p>
