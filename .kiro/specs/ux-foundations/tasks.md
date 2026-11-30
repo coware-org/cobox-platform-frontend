@@ -1,6 +1,6 @@
 # Tasks — ux-foundations
 
-> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page`, PR 7 en `feat/ux-evidence-page` y PR 10 en `feat/ux-orders-routes`.
+> **Aprobado (2026-11-30)** con las recomendaciones de [D1]–[D4]. PR 1 implementado en `feat/ux-tokens-format-status`, PR 2 en `feat/ux-state-primitives`, PR 3 en `feat/ux-dialogs-forms`, PR 4 en `feat/ux-table-url-alerts`, PR 5 en `feat/ux-nav-entities` PR 6 en `feat/ux-incidents-page`, PR 7 en `feat/ux-evidence-page` PR 10 en `feat/ux-orders-routes` y PR 11 en `feat/ux-dashboard-primitives`.
 
 Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
 
@@ -166,9 +166,16 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - Chromium headless con axe-core 4.10.2 sobre los fixtures: 0 infracciones en la lista y el panel de Órdenes (con y sin ruta, y con las rutas caídas), y en la lista y los paneles de Rutas (planificada, en curso y cancelada). Lo único que salió, el cuerpo del `Drawer` desplazable sin nada enfocable, se corrigió en el `Drawer`. Sin desborde horizontal a 1024, 1280, 1440 y 1920 px. Enter abre el detalle y Escape devuelve el foco a la fila o a la tarjeta.
 
 ## PR 11 — Dashboard, solo primitivas (`feat(dashboard)`)
-- [ ] 48. Sustituir `DashboardKpiCard`, `DashboardStatusBadge`, `DashboardWidgetState`, `DashboardDegradedNotice` y `DashboardDetailsPanel` por las primitivas. Los KPI enlazan a la lista filtrada por URL. Sin títulos recortados a 1280 ni a 1440 (U19).
-- [ ] 49. Mantener en verde `tests/ola0-dashboard-*.test.*` y `dashboard-kpis.test.ts`, adaptando solo los selectores. Borra `common/SeverityBadge`.
-- [ ] 50. Grep, axe y responsive. El layout de atención no se toca (paso 4).
+- [x] 48. Sustituir `DashboardKpiCard`, `DashboardStatusBadge`, `DashboardWidgetState`, `DashboardDegradedNotice` y `DashboardDetailsPanel` por las primitivas. Los KPI enlazan a la lista filtrada por URL. Sin títulos recortados a 1280 ni a 1440 (U19).
+  - `KpiGrid` con mínimo de 13,25 rem: 4 + 3 a 1280 y 1440 px, una fila a 1920. Enlaces: Vehículos, Conductores, Órdenes y Mantenimiento a su lista; "Rutas activas" a `/routes?status=IN_PROGRESS`; "Incidentes abiertos" a `/incidents` (por defecto, los activos). "Rutas sin asignar" va a `/routes` sin filtro, porque Rutas no tiene uno equivalente (paso 3).
+  - `queryView` + `DataBoundary`: sin red o con 503, "No disponible" con Reintentar; si "Refrescar" falla, los datos se quedan con "No se pudo actualizar" (U02). `DegradedNotice` junta los motivos de cada sección.
+  - `StatusBadge` por dominio en filas, paneles y ejes de las gráficas; las barras de severidad toman el relleno de su tono. Tipos de incidente y de OT del glosario, `lib/format` y "Sin vehículo/conductor/responsable" en lugar de "#-". Los nombres siguen como id corto ("Vehículo 10"): resolverlos pediría listas que el dashboard no pide hoy.
+  - El detalle de ruta y la salud del vehículo pasan a `Drawer`, con `?routeId=` y `?vehicleId=` en la URL. Incidentes y OT abiertos enlazan a su detalle con `EntityLink` (con la etiqueta del BFF, sin peticiones nuevas).
+- [x] 49. Mantener en verde `tests/ola0-dashboard-*.test.*` y `dashboard-kpis.test.ts`, adaptando solo los selectores. Borra `common/SeverityBadge`.
+  - Cambian solo los selectores: `KpiCard`/`StatusBadge` en lugar de los componentes borrados, `MemoryRouter`, la rejilla `auto-fit` y las clases de tono. `modal-layers.test.mjs` prueba el `Drawer`. Nuevos: `tests/fixtures/dashboard.json`, `ux-dashboard-states.test.mjs`, `ux-dashboard-labels.test.ts` y `ux-dashboard-closing.test.mjs`.
+- [x] 50. Grep, axe y responsive. El layout de atención no se toca (paso 4).
+  - Chromium headless con el fixture y axe-core 4.10.2: 0 infracciones en el dashboard, con el detalle de ruta, con la salud del vehículo, con 503 y con una sección degradada. Sin desborde a 1024, 1280, 1440 y 1920 px; ningún título de KPI recortado.
+  - Enter en una ruta abre el `Drawer`; "Ver salud del vehículo" añade `vehicleId`; Escape vuelve a la ruta y otro Escape a la lista, con el foco en la fila. Solo se piden `dashboard/operations`, `routes/{id}/overview` y `vehicles/{id}/health`.
 
 ## PR 12 — Reportes, Soporte, Perfil y Configuración (`feat(reports)`, `feat(support)`, `feat(settings)`)
 - [ ] 51. Reportes:
