@@ -19,6 +19,12 @@ Este proyecto sigue Spec-Driven Development con TDD. Los artefactos viven en `.k
 
 1. `spec-init` -> 2. `spec-requirements` -> 3. `spec-design` -> 4. `spec-tasks` -> 5. `spec-impl`
 
+## Commits
+
+Todo commit (de personas y de agentes) sigue `docs/commit-conventions.md`: Conventional Commits con tipos de Angular, en ingles, cabecera de 65 caracteres como maximo y commits atomicos que compilan y pasan los tests. Los PRs van contra `main`.
+
+@docs/commit-conventions.md
+
 ## Comandos
 
 - `npm run dev` — servidor de desarrollo (puerto 5173, strictPort)
