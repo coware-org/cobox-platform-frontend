@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toAiEvidenceAnalysisView } from '../src/features/evidence-analyses/services/evidenceMappers.ts';
-import { measuredText, toAiAnalysisView } from '../src/features/evidence-analyses/services/aiAnalysis.ts';
+import { measuredText, sharedNotApplicableReason, toAiAnalysisView } from '../src/features/evidence-analyses/services/aiAnalysis.ts';
 
 const evidenceId = '3f9c1d84-2b7a-4c5e-9a10-6d2f8b41c0e7';
 const view = (resource: Record<string, unknown>) => toAiAnalysisView(toAiEvidenceAnalysisView({ clientEvidenceId: evidenceId, ...resource }));
@@ -63,6 +63,14 @@ test('una entrega con veredicto NOT_APPLICABLE marca las dimensiones como no apl
   assert.equal(card.dimensions.visualConfidence.kind, 'not_applicable');
   assert.equal(card.conclusion.verdictLabel, 'No aplica (foto de entrega)');
   assert.match(card.conclusion.headline, /Foto de entrega/);
+  assert.match(sharedNotApplicableReason(card.dimensions) ?? '', /fotos de entrega no pasan por la validación dimensional/);
+});
+
+test('el "No aplica" solo se agrupa si las cuatro medidas lo comparten', () => {
+  const measured = view({ status: 'COMPLETED', visualAssessment: 'COMPATIBLE', visualConfidence: 0.8 });
+  assert.equal(sharedNotApplicableReason(measured.dimensions), null);
+  const legacy = view({ status: 'COMPLETED' });
+  assert.equal(sharedNotApplicableReason(legacy.dimensions), null, 'no medido no es no aplica');
 });
 
 test('los registros anteriores a V4 dicen que no consta, sin inventar intentos ni servicios', () => {

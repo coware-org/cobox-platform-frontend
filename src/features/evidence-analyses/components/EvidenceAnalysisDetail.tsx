@@ -19,11 +19,10 @@ type EvidenceAnalysisDetailProps = {
   alert?: AiAnalysisCardAlert | null;
 };
 
-function errorMessage(error: unknown, evidenceId?: string | null) {
+/** Sin el UUID de la evidencia: ese dato va en "Detalles técnicos" (R3.3). */
+function errorMessage(error: unknown) {
   if (isAxiosError(error) && error.response?.status === 404) {
-    return evidenceId
-      ? `Todavía no hay un análisis registrado para la evidencia ${evidenceId}.`
-      : 'Todavía no hay un análisis registrado para esta evidencia.';
+    return 'Todavía no hay un análisis registrado para esta evidencia.';
   }
   return apiErrorMessage(error, 'No se pudo cargar el análisis de evidencia.');
 }
@@ -56,7 +55,7 @@ function EvidenceAnalysisResult({
   if (error) {
     return (
       <div className="space-y-3 rounded-lg border border-dashed border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-red-800">{errorMessage(error, analysis?.evidenceId)}</p>
+        <p className="text-sm text-red-800">{errorMessage(error)}</p>
         {onRetry ? (
           <Button variant="secondary" className="h-8" onClick={onRetry}>
             Reintentar

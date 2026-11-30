@@ -7,6 +7,7 @@ import {
   formatPercent01,
   formatPercent100,
   measuredText,
+  sharedNotApplicableReason,
   toAiAnalysisView,
   type AiAnalysisContext,
   type Measured,
@@ -107,6 +108,8 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
     ? alertMessageText(alert.messageCode, alert.messageParams, alert.message)
     : null;
   const { technical } = view;
+  // Una foto de entrega no pasa por la validación dimensional: se dice una vez, no cuatro (U11).
+  const notApplicable = sharedNotApplicableReason(view.dimensions);
 
   return (
     <article className="space-y-3" data-context={context} aria-label={header.title}>
@@ -198,33 +201,45 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
       </Section>
 
       <Section title="Tres dimensiones">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {([
-            ['Visual', view.dimensions.visual],
-            ['Geográfica', view.dimensions.geographic],
-            ['Contextual', view.dimensions.context],
-          ] as const).map(([label, item]) => (
-            <div key={label} className="rounded-md border border-[#E5E7EB] p-2.5">
-              <p className="text-xs font-medium text-gray-500">{label}</p>
-              <div className="mt-1 text-sm font-medium text-gray-900">
-                <MeasuredValue
-                  item={item}
-                  format={(dimension) => (
-                    <span className="flex items-center gap-2">
-                      <span className={cn('h-2.5 w-2.5 rounded-full', toneDot[dimension.tone])} aria-hidden="true" />
-                      {dimension.label}
-                    </span>
-                  )}
-                />
-              </div>
+        {notApplicable ? (
+          <p className="text-sm text-slate-500" data-measured="not_applicable">
+            No aplica a las tres dimensiones ni a la certeza visual
+            <span className="mt-0.5 flex items-start gap-1 text-xs font-normal text-slate-500">
+              <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+              {notApplicable}
+            </span>
+          </p>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {([
+                ['Visual', view.dimensions.visual],
+                ['Geográfica', view.dimensions.geographic],
+                ['Contextual', view.dimensions.context],
+              ] as const).map(([label, item]) => (
+                <div key={label} className="rounded-md border border-[#E5E7EB] p-2.5">
+                  <p className="text-xs font-medium text-gray-500">{label}</p>
+                  <div className="mt-1 text-sm font-medium text-gray-900">
+                    <MeasuredValue
+                      item={item}
+                      format={(dimension) => (
+                        <span className="flex items-center gap-2">
+                          <span className={cn('h-2.5 w-2.5 rounded-full', toneDot[dimension.tone])} aria-hidden="true" />
+                          {dimension.label}
+                        </span>
+                      )}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <dl>
-          <Field label="Certeza visual (validación dimensional, 0–100 %)">
-            <MeasuredValue item={view.dimensions.visualConfidence} format={formatPercent01} />
-          </Field>
-        </dl>
+            <dl>
+              <Field label="Certeza visual (validación dimensional, 0–100 %)">
+                <MeasuredValue item={view.dimensions.visualConfidence} format={formatPercent01} />
+              </Field>
+            </dl>
+          </>
+        )}
       </Section>
 
       <Section title="Riesgo de fraude">
@@ -290,7 +305,6 @@ export function AiAnalysisCard({ context, analysis, alert = null }: AiAnalysisCa
           <Field label="Fecha de análisis">{formatApiDateTime(technical.createdAt)}</Field>
           <Field label="Fecha de finalización">{formatApiDateTime(technical.processedAt)}</Field>
           <Field label="Evidencia"><span className="font-mono text-xs break-all">{view.evidenceId ?? '-'}</span></Field>
-          {technical.provider ? <Field label="Proveedor (obsoleto)">{technical.provider}</Field> : null}
         </dl>
 
         <div className="mt-3">
