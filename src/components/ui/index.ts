@@ -9,3 +9,4 @@ export * from './toast';
 export * from './toast-context';
 export * from './status-badge';
 export * from './page-header';
+export * from './kpi-card';

@@ -30,6 +30,7 @@ export const MIGRATED_FILES = [
   'src/components/ui/status-badge.tsx',
   'src/components/ui/page-header.tsx',
   'src/components/common/PageHeader.tsx',
+  'src/components/ui/kpi-card.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

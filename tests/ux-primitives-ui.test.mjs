@@ -9,10 +9,14 @@ import { vite } from './helpers/vite.mjs';
 
 const { StatusBadge } = await vite.ssrLoadModule('/src/components/ui/status-badge.tsx');
 const { PageHeader } = await vite.ssrLoadModule('/src/components/ui/page-header.tsx');
+const { KpiCard, KpiGrid } = await vite.ssrLoadModule('/src/components/ui/kpi-card.tsx');
+const { MemoryRouter } = await import('react-router-dom');
+const { Truck } = await import('lucide-react');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
+const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
 const count = (html, pattern) => html.match(new RegExp(pattern, 'g'))?.length ?? 0;
 
 /** R1.5: las primitivas solo usan tokens, ni hex ni paleta cruda de Tailwind. */
@@ -20,6 +24,7 @@ const PRIMITIVE_FILES = [
   'src/components/ui/tone.ts',
   'src/components/ui/status-badge.tsx',
   'src/components/ui/page-header.tsx',
+  'src/components/ui/kpi-card.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -95,4 +100,77 @@ test('common/PageHeader reexporta el de ui con la misma API', () => {
   assert.equal(common.PageHeader, PageHeader);
   const html = render(common.PageHeader, { title: 'Configuración', description: 'Preferencias de la cuenta.' });
   assert.match(html, /<h1[^>]*>Configuración<\/h1>/);
+});
+
+const kpi = (props) => render(KpiCard, { id: 'open-incidents', title: 'Incidentes abiertos', icon: Truck, ...props });
+const measured = (value) => ({ kind: 'value', value });
+
+test('KpiCard con valor: cifra formateada, detalle y tono por umbral (R6.2)', () => {
+  const html = kpi({
+    value: measured(1450),
+    detail: 'más antiguo: 3 d',
+    tone: (n) => (n > 10 ? 'critical' : 'ok'),
+    delta: { value: 3, label: 'desde ayer', good: 'down' },
+  });
+  assert.match(html, /data-kpi="open-incidents"/);
+  assert.match(html, /data-state="value"/);
+  assert.match(html, />1,450</);
+  assert.match(html, /más antiguo: 3 d/);
+  assert.match(html, /border-l-status-critical-fill/);
+  assert.match(html, /text-status-critical-fg/, 'icono del tono y delta malo');
+  assert.match(html, /\+3 desde ayer/);
+  assert.match(html, /class="line-clamp-2[^"]*" title="Incidentes abiertos"/);
+  assert.doesNotMatch(html, /truncate/);
+});
+
+test('KpiCard no medido: "—", "No disponible" y el motivo, nunca 0 (R5.3)', () => {
+  const reason = 'maintenance-service no responde (HTTP 503)';
+  const html = kpi({ value: { kind: 'not_measured', reason }, tone: 'ok', detail: 'Trabajos abiertos' });
+  assert.match(html, /data-state="not_measured"/);
+  assert.match(html, />—</);
+  assert.match(html, /No disponible/);
+  assert.match(html, new RegExp(`title="${reason.replace(/[()]/g, '\\$&')}"`));
+  assert.match(html, /border-dashed/);
+  assert.doesNotMatch(html, />0<|Trabajos abiertos|border-l-status/);
+});
+
+test('KpiCard no aplica: "No aplica" y el motivo', () => {
+  const html = kpi({ value: { kind: 'not_applicable', reason: 'La ruta no tiene paradas.' } });
+  assert.match(html, /data-state="not_applicable"/);
+  assert.match(html, /No aplica/);
+  assert.match(html, /La ruta no tiene paradas\./);
+  assert.doesNotMatch(html, />0<|No disponible/);
+});
+
+test('KpiCard cargando: skeleton con aria-busy, sin cifra', () => {
+  const html = kpi({ value: 'loading' });
+  assert.match(html, /data-state="loading"/);
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /animate-pulse/);
+  assert.doesNotMatch(html, />0<|—|No disponible/);
+});
+
+test('KpiCard 0 en tono ok: "0" y "Nada pendiente" con check', () => {
+  const html = kpi({ value: measured(0), tone: (n) => (n === 0 ? 'ok' : 'warning') });
+  assert.match(html, />0</);
+  assert.match(html, /Nada pendiente/);
+  assert.match(html, /text-status-ok-fg/);
+  const plainZero = kpi({ value: measured(0) });
+  assert.match(plainZero, />0</);
+  assert.doesNotMatch(plainZero, /Nada pendiente/);
+});
+
+test('KpiCard con href: toda la tarjeta es un enlace con su contenido como nombre', () => {
+  const html = routed(createElement(KpiCard, { id: 'alerts', title: 'Alertas abiertas', value: measured(4), href: '/smartvision?status=OPEN' }));
+  assert.match(html, /^<a [^>]*data-kpi="alerts"/);
+  assert.match(html, /^<a [^>]*href="\/smartvision\?status=OPEN"/);
+  assert.match(html, /focus-visible:outline-focus/);
+  assert.equal(count(html, '<a '), 1);
+  assert.match(html, /Alertas abiertas[\s\S]*>4</);
+});
+
+test('KpiGrid: auto-fit con ancho mínimo', () => {
+  const html = render(KpiGrid, { minItemWidth: '12rem' }, kpi({ value: measured(1) }));
+  assert.match(html, /grid-cols-\[repeat\(auto-fit,minmax\(min\(var\(--kpi-min\),100%\),1fr\)\)\]/);
+  assert.match(html, /style="--kpi-min:12rem"/);
 });
