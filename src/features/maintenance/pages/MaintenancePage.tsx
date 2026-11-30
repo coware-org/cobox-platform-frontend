@@ -518,7 +518,7 @@ export function MaintenancePage() {
         })}
         onComplete={(payload) => selectedOrder && completeOrder.mutate({ orderId: selectedOrder.id, payload }, {
           ...afterOrderMutation('OT completada'),
-          onError: (error) => handleError(error, 'No se pudo completar la OT. Revisa que el odómetro final no sea menor que el inicial y que no queden trabajos pendientes.'),
+          onError: (error) => handleError(error, 'No se pudo completar la OT'),
         })}
         onCancel={(payload) => selectedOrder && cancelOrder.mutate({ orderId: selectedOrder.id, payload }, {
           ...afterOrderMutation('OT cancelada'),

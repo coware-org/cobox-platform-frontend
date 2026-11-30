@@ -176,6 +176,7 @@ test('el panel de una OT en curso conserva sus acciones', async () => {
   }
   assert.match(drawer, /Revisar discos de freno/);
   assert.match(drawer, /Disco de freno × 1/);
+  assert.match(drawer, /Para completar no puede quedar nada pendiente: hay 1 trabajo pendiente y 1 repuesto sin recibir\./);
 });
 
 test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL (R10)', { todo: 'hoy la pestaña y el plan viven en useState' }, async () => {

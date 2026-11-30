@@ -36,8 +36,18 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
   const jobs = order?.jobs ?? [];
   const parts = order?.partsRequests ?? [];
   const requested = parts.filter((part) => part.status === 'REQUESTED');
+  const pendingJobs = jobs.filter((job) => !job.completed);
 
-  const footer = order ? <WorkOrderActions order={order} busy={busy} hasRequestedParts={requested.length > 0} onAction={onAction} onStart={onStart} /> : null;
+  const footer = order ? (
+    <WorkOrderActions
+      order={order}
+      busy={busy}
+      hasRequestedParts={requested.length > 0}
+      blockers={completionBlockers(pendingJobs.length, requested.length)}
+      onAction={onAction}
+      onStart={onStart}
+    />
+  ) : null;
 
   return (
     <Drawer
@@ -130,16 +140,30 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
   );
 }
 
+/**
+ * Lo que impide completar la OT, con las mismas reglas que maintenance-service
+ * (`MaintenanceOrder.complete`): se avisa antes de pulsar, no después de un error.
+ */
+function completionBlockers(pendingJobs: number, requestedParts: number): string | null {
+  const parts = [
+    pendingJobs ? `${formatNumber(pendingJobs)} ${pendingJobs === 1 ? 'trabajo pendiente' : 'trabajos pendientes'}` : null,
+    requestedParts ? `${formatNumber(requestedParts)} ${requestedParts === 1 ? 'repuesto sin recibir' : 'repuestos sin recibir'}` : null,
+  ].filter(Boolean);
+  return parts.length ? `Para completar no puede quedar nada pendiente: hay ${parts.join(' y ')}.` : null;
+}
+
 type WorkOrderActionsProps = {
   order: MaintenanceOrder;
   busy: boolean;
   hasRequestedParts: boolean;
+  /** Por qué "Completar" va a fallar, si se sabe. */
+  blockers: string | null;
   onAction: (action: WorkOrderAction) => void;
   onStart: () => void;
 };
 
 /** Las mismas acciones que antes, por estado. Una OT completada o cancelada no tiene ninguna. */
-function WorkOrderActions({ order, busy, hasRequestedParts, onAction, onStart }: WorkOrderActionsProps) {
+function WorkOrderActions({ order, busy, hasRequestedParts, blockers, onAction, onStart }: WorkOrderActionsProps) {
   const cancel = (
     <Button variant="secondary" className="flex-auto whitespace-nowrap" disabled={busy} onClick={() => onAction('cancel')}>
       Cancelar OT
@@ -167,23 +191,26 @@ function WorkOrderActions({ order, busy, hasRequestedParts, onAction, onStart }:
   }
   if (order.status === 'IN_PROGRESS') {
     return (
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" disabled={busy} onClick={() => onAction('job')}>
-          Registrar trabajo
-        </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => onAction('parts')}>
-          Solicitar repuesto
-        </Button>
-        <Button variant="secondary" disabled={busy || !hasRequestedParts} onClick={() => onAction('receive-parts')}>
-          Recibir repuesto
-        </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => onAction('cost')}>
-          Registrar costo
-        </Button>
-        {cancel}
-        <Button className="whitespace-nowrap" disabled={busy} onClick={() => onAction('complete')}>
-          Completar
-        </Button>
+      <div className="space-y-2">
+        {blockers ? <p className="text-xs text-text-muted">{blockers}</p> : null}
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" disabled={busy} onClick={() => onAction('job')}>
+            Registrar trabajo
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => onAction('parts')}>
+            Solicitar repuesto
+          </Button>
+          <Button variant="secondary" disabled={busy || !hasRequestedParts} onClick={() => onAction('receive-parts')}>
+            Recibir repuesto
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => onAction('cost')}>
+            Registrar costo
+          </Button>
+          {cancel}
+          <Button className="whitespace-nowrap" disabled={busy} onClick={() => onAction('complete')}>
+            Completar
+          </Button>
+        </div>
       </div>
     );
   }

@@ -61,13 +61,31 @@ test('los códigos de maintenance se traducen aunque el mensaje cambie', () => {
 });
 
 test('un 4xx en inglés y sin código cae en el genérico por estado (R9.4, U16)', () => {
-  const english = 'Cannot transition maintenance order status from IN_PROGRESS to COMPLETED';
+  const english = 'Cannot transition route status from PLANNED to COMPLETED';
   assert.equal(looksEnglish(english), true);
   const message = apiErrorMessage(axiosError(409, { message: english }));
   assert.doesNotMatch(message, /Cannot|transition|COMPLETED/);
   assert.match(message, /estado actual/);
   assert.match(apiErrorMessage(axiosError(400, { message: 'Odometer reading must be greater than last' })), /no es válida/);
   assert.match(apiErrorMessage(axiosError(404, { message: 'Route not found' })), /no existe/);
+});
+
+test('completar una OT rechazada dice qué revisar, no culpa a la transición (U16)', () => {
+  const complete = apiErrorMessage(
+    axiosError(409, { message: 'Cannot transition maintenance order status from IN_PROGRESS to COMPLETED' }),
+  );
+  assert.match(complete, /^No se pudo completar la OT/);
+  assert.match(complete, /trabajos pendientes/);
+  assert.match(complete, /repuestos sin recibir/);
+  assert.match(complete, /odómetro final/);
+  assert.equal(
+    apiErrorMessage(axiosError(409, { message: 'Cannot transition maintenance order status from COMPLETED to CANCELLED' })),
+    'La OT ya no admite este cambio: pasar de "Completada" a "Cancelada". Actualiza la vista e inténtalo de nuevo.',
+  );
+  assert.equal(
+    apiErrorMessage(axiosError(409, { message: 'Cannot register maintenance cost in currency USD because current currency is PEN' })),
+    'Esta OT ya tiene costos en PEN: registra el costo en esa moneda.',
+  );
 });
 
 test('un 4xx en español sin código pasa tal cual', () => {
