@@ -3,33 +3,18 @@
  * Un codigo desconocido nunca rompe ni sale vacio: se muestra legible.
  */
 
-const EMPTY = '—';
+import { alertTypeName, humanizeCode } from '../lib/domain/glossary.ts';
 
-/** `NEW_BACKEND_RULE` -> `New Backend Rule`. */
-export function humanizeCode(value: string | null | undefined, empty = EMPTY): string {
-  if (!value || !value.trim()) return empty;
-  return value
-    .trim()
-    .toLowerCase()
-    .split(/[_\s]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
+// El glosario (ux-foundations R3) es la fuente de los tipos de alerta y de incidente; estas
+// funciones publicas se mantienen y delegan en el.
+export { humanizeCode, incidentTypeLabel } from '../lib/domain/glossary.ts';
+
+const EMPTY = '—';
 
 function lookup(labels: Record<string, string>, value: string | null | undefined, empty = EMPTY): string {
   if (!value || !value.trim()) return empty;
   return labels[value] ?? humanizeCode(value, empty);
 }
-
-/** Tipos de `ai_alerts.type` emitidos por `AiValidationRuleEvaluator`. */
-const alertTypeLabels: Record<string, string> = {
-  EVIDENCE_CONTEXT_MISMATCH: 'Los datos de la evidencia no coinciden con los registrados en el dispositivo',
-  EVIDENCE_REVIEW_REQUIRED: 'La IA no tiene suficiente certeza; revisa la foto',
-  EVIDENCE_CONTENT_UNRELATED: 'La imagen no parece relacionada con una entrega o incidente',
-  EVIDENCE_RECAPTURE_REQUIRED: 'La foto es borrosa, oscura o ilegible',
-  TELEMETRY_MISSING: 'Sin datos de recorrido de la ruta: validación incompleta',
-};
 
 const OCR_FAILED_LABEL = 'No se pudo leer el texto del documento (fallo del sistema, no del conductor)';
 
@@ -49,7 +34,7 @@ export function alertTypeLabel(
       return OCR_FAILED_LABEL;
     }
   }
-  return lookup(alertTypeLabels, type, 'Sin categoría');
+  return alertTypeName(type);
 }
 
 type MessageParams = Record<string, unknown> | null | undefined;
@@ -234,15 +219,6 @@ const captureSourceLabels: Record<string, string> = {
 
 export function captureSourceLabel(source: string | null | undefined): string {
   return lookup(captureSourceLabels, source);
-}
-
-/** Tipos de incidente: los creados desde una alerta llevan el prefijo `SMARTVISION_`. */
-export function incidentTypeLabel(type: string | null | undefined): string {
-  if (!type || !type.trim()) return EMPTY;
-  if (type.startsWith('SMARTVISION_')) {
-    return `SmartVision: ${alertTypeLabel(type.slice('SMARTVISION_'.length))}`;
-  }
-  return type;
 }
 
 const evidenceTypeLabels: Record<string, string> = {
