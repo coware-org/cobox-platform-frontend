@@ -749,3 +749,73 @@ test('DetailField y su reexport en common pintan un par válido, no un <p> suelt
   assert.match(html, /<dt[^>]*>Origen<\/dt><dd[^>]*>Alerta de IA<\/dd>/);
   assert.doesNotMatch(html, /<p/);
 });
+
+// R14.4 y R14.5 — Un detalle de pantalla con las primitivas del PR 3: panel, pares, formulario y
+// una confirmación encima. Sin DOM: se comprueba el marcado; el teclado lo prueban
+// `dismissable-layer.test.ts` y `modal-layers.test.mjs`.
+
+function detailScreen() {
+  return render('div', null,
+    createElement(Drawer, {
+      open: true, title: 'Choque leve · 12/11 08:30', subtitle: createElement(StatusBadge, { domain: 'incident.severity', value: 'HIGH' }),
+      onClose: () => {}, width: 'lg',
+      footer: createElement('button', { type: 'button' }, 'Resolver'),
+    },
+    createElement(DrawerSection, { title: 'Contexto' },
+      createElement(DetailList, { columns: 2, items: [{ label: 'Vehículo', value: 'ABC-123' }, { label: 'Conductor', value: 'Ana Pérez' }] })),
+    createElement(DrawerSection, { title: 'Asignar' },
+      createElement(FormField, { label: 'Responsable', error: 'Elige un responsable.', children: (ids) => createElement(Select, ids, createElement('option', { value: '' }, '—')) }),
+      createElement(Input, { 'aria-label': 'Buscar usuario' }))),
+    createElement(ConfirmDialog, {
+      open: true, onClose: () => {}, onConfirm: () => {}, title: 'Resolver incidente', body: 'El incidente pasa a resuelto.',
+      confirmLabel: 'Resolver', note: { label: 'Nota de resolución', required: true, maxLength: 500 },
+    }));
+}
+
+/** Cada input, select y textarea tiene nombre: aria-label, aria-labelledby o un <label for>. */
+function assertNamedControls(html) {
+  const controls = html.match(/<(?:input|select|textarea)\b[^>]*>/g) ?? [];
+  assert.ok(controls.length > 0);
+  for (const control of controls) {
+    if (/\saria-label(?:ledby)?="[^"]+"/.test(control)) continue;
+    const id = control.match(/\sid="([^"]+)"/)?.[1];
+    assert.ok(id && html.includes(`for="${id}"`), `sin nombre accesible: ${control}`);
+  }
+}
+
+test('detalle con confirmación encima: cada capa nombrada, ids únicos y el diálogo sobre el panel', () => {
+  const html = detailScreen();
+  const layers = html.match(/<div tabindex="-1" role="(?:dialog|alertdialog)" aria-modal="true" aria-labelledby="[^"]+"/g) ?? [];
+  assert.equal(layers.length, 2, 'panel y confirmación, cada uno enfocable');
+  for (const layer of layers) {
+    const id = layer.match(/aria-labelledby="([^"]+)"/)[1];
+    assert.equal(count(html, `id="${id}"`), 1, `id ${id} único`);
+  }
+  assert.match(html, /<h2 id="[^"]+" class="[^"]*">Choque leve · 12\/11 08:30<\/h2>/);
+  assert.match(html, /<h2 id="[^"]+" class="[^"]*">Resolver incidente<\/h2>/);
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'sin ids repetidos');
+  assert.ok(html.indexOf('z-40') < html.indexOf('z-50'), 'el panel en z-40 y la confirmación en z-50');
+  assert.equal(count(html, 'aria-label="Cerrar"'), 2);
+});
+
+test('detalle con confirmación: pares válidos, controles con nombre y el error junto a su campo (R8.4–R8.6)', () => {
+  const html = detailScreen();
+  assertValidDefinitionList(html);
+  assertNamedControls(html);
+  const select = html.match(/<select[^>]*>/)[0];
+  assert.match(select, /aria-invalid="true"/);
+  const errorId = select.match(/aria-describedby="([^"]+)"/)[1];
+  assert.match(html, new RegExp(`id="${errorId}"[^>]*>[\\s\\S]*?Elige un responsable\\.`));
+});
+
+test('Dialog y Drawer delegan Escape y el foco en el hook del fix sobre su panel enfocable (R14.5)', () => {
+  for (const file of ['dialog.tsx', 'drawer.tsx']) {
+    const source = readFileSync(new URL(`../src/components/ui/${file}`, import.meta.url), 'utf8');
+    assert.match(source, /useDismissableLayer\(open, onClose, panelRef\)/, file);
+    assert.match(source, /ref=\{panelRef\}\s+tabIndex=\{-1\}/, file);
+  }
+  const confirmSource = readFileSync(new URL('../src/components/ui/confirm-dialog.tsx', import.meta.url), 'utf8');
+  assert.match(confirmSource, /<Dialog\b/, 'ConfirmDialog no tiene capa propia');
+  assert.doesNotMatch(confirmSource, /fixed inset-0/);
+});
