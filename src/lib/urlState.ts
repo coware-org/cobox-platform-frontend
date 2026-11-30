@@ -201,6 +201,11 @@ export function closeDetailNavigation(params: URLSearchParams, key: string, stat
 
 export type UrlDetail = { id: string | null; open: (id: string) => void; close: () => void };
 
+/** Fleet usa IDs numéricos; el parámetro de detalle termina en la ruta de la API. */
+export function isFleetId(id: string | null): id is string {
+  return id !== null && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
+}
+
 /** El elemento abierto de una lista (`useUrlDetail('alertId')`). */
 export function useUrlDetail(key: string): UrlDetail {
   const [params] = useSearchParams();

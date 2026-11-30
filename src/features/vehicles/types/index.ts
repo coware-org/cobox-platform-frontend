@@ -4,9 +4,11 @@ export type VehicleStatus = 'OPERATIONAL' | 'ON_ROUTE' | 'IN_MAINTENANCE' | 'OUT
 
 export type BackendVehicleResource = {
   id: number;
-  plateNumber?: string;
-  capacityKg?: number;
-  vehicleStatus?: VehicleStatus;
+  plateNumber?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  capacityKg?: number | null;
+  vehicleStatus?: VehicleStatus | null;
   plate?: string;
   capacity?: number;
   status?: VehicleStatus | 'operational' | 'maintenance' | 'out_of_service';
@@ -15,6 +17,8 @@ export type BackendVehicleResource = {
 export type Vehicle = {
   id: string;
   plateNumber: string;
+  brand: string | null;
+  model: string | null;
   /** `null` cuando fleet no tiene capacidad registrada. */
   capacityKg: number | null;
   /** `null` cuando fleet no tiene estado registrado: no es operativo. */

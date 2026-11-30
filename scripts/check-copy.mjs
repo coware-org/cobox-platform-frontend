@@ -103,6 +103,15 @@ export const MIGRATED_FILES = [
   'src/features/maintenance/services/ruleDrafts.ts',
   'src/features/maintenance/validations/maintenanceSchema.ts',
   'src/lib/domain/statuses.ts',
+  // PR 9: Vehículos.
+  'src/components/ui/url-search-input.tsx',
+  'src/features/vehicles/pages/VehiclesPage.tsx',
+  'src/features/vehicles/model/vehicleList.ts',
+  'src/features/vehicles/components/CreateVehicleDialog.tsx',
+  'src/features/vehicles/components/UpdateVehicleStatusDialog.tsx',
+  'src/features/vehicles/components/VehicleDrawer.tsx',
+  'src/features/vehicles/services/vehicleMapper.ts',
+  'src/features/vehicles/validations/index.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */

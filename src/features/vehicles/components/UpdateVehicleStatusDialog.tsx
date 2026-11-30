@@ -1,6 +1,7 @@
-import { Button, Dialog, Select } from '@/components/ui';
+import { Button, Dialog, Select, StatusBadge } from '@/components/ui';
 import type { UpdateVehicleStatusPayload, Vehicle } from '../types';
-import { getVehicleStatusLabel, vehicleStatusLabels } from './vehicleStatus';
+import { statusSpec } from '@/lib/domain/statuses';
+import { vehicleName } from '../model/vehicleList';
 
 type UpdateVehicleStatusDialogProps = {
   open: boolean;
@@ -28,11 +29,12 @@ export function UpdateVehicleStatusDialog({
   onSubmit,
 }: UpdateVehicleStatusDialogProps) {
   return (
-    <Dialog open={open} title="Cambiar estado de vehiculo" onClose={onClose}>
+    <Dialog open={open} title="Cambiar estado del vehículo" onClose={onClose}>
       <div className="space-y-4">
         {vehicle ? (
-          <p className="text-sm text-slate-500">
-            Vehiculo: {vehicle.plateNumber} · Estado actual: {getVehicleStatusLabel(vehicle.status)}
+          <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+            {vehicleName(vehicle).name}
+            <StatusBadge domain="vehicle.status" value={vehicle.status} size="sm" />
           </p>
         ) : null}
         <Select aria-label="Nuevo estado"
@@ -43,11 +45,11 @@ export function UpdateVehicleStatusDialog({
           <option value="">Selecciona un estado</option>
           {allowedStatuses.map((status) => (
             <option key={status} value={status}>
-              {vehicleStatusLabels[status]}
+              {statusSpec('vehicle.status', status).label}
             </option>
           ))}
         </Select>
-        <div className="flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
+        <div className="flex justify-end gap-3 border-t border-border pt-4">
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>

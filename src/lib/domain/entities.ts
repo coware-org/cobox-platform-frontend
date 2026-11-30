@@ -53,7 +53,7 @@ const ENTITY_DETAIL: Record<Exclude<EntityKind, 'user'>, { path: string; param: 
  * Pantallas que ya abren su detalle desde la URL. Cada PR de pantalla añade la suya al migrarla;
  * hasta entonces `EntityLink` pinta el nombre sin enlace, para no llevar a una lista que lo ignora.
  */
-export const ENTITY_ROUTES_READY: ReadonlySet<EntityKind> = new Set<EntityKind>(['alert', 'incident', 'evidence', 'maintenanceOrder']);
+export const ENTITY_ROUTES_READY: ReadonlySet<EntityKind> = new Set<EntityKind>(['alert', 'incident', 'evidence', 'maintenanceOrder', 'vehicle']);
 
 /** La URL del detalle (`/vehicles?vehicleId=10`), o null para el usuario. */
 export function entityHref(kind: EntityKind, id: string): string | null {
@@ -69,7 +69,7 @@ export function entityLinkHref(kind: EntityKind, id: string | null | undefined):
   return entityHref(kind, ref);
 }
 
-export type VehicleSource = { id: string; plateNumber: string | null };
+export type VehicleSource = { id: string; plateNumber: string | null; brand?: string | null; model?: string | null };
 export type DriverSource = DriverIdentity & { fullName?: string | null };
 export type UserSource = UserIdentity & { id: string; auth0Subject: string | null };
 export type RouteSource = { id: string; title: string | null };
@@ -156,8 +156,10 @@ export function resolveEntityName(
 
   switch (kind) {
     case 'vehicle': {
-      const plate = real(sources.vehicles?.find((vehicle) => vehicle.id === id)?.plateNumber);
-      return plate ? found(plate) : { name: `Vehículo ${id} (sin placa)`, known: false };
+      const vehicle = sources.vehicles?.find((candidate) => candidate.id === id);
+      const plate = real(vehicle?.plateNumber);
+      const secondary = [text(vehicle?.brand), text(vehicle?.model)].filter(Boolean).join(' ');
+      return { ...found(plate ?? `Vehículo ${id} (sin placa)`, secondary), known: Boolean(plate) };
     }
     case 'driver':
       return driverName(id, sources);

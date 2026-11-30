@@ -1,0 +1,23 @@
+{
+  "vehicles": [
+    { "id": 10, "plateNumber": "DMW-219", "brand": " Toyota ", "model": "Hiace", "capacityKg": 1500, "vehicleStatus": "OPERATIONAL" },
+    { "id": 11, "plateNumber": "BXR-512", "capacityKg": null, "vehicleStatus": "IN_MAINTENANCE" },
+    { "id": 12, "plateNumber": "AJK-207", "capacityKg": 700, "vehicleStatus": "ON_ROUTE" },
+    { "id": 13, "plateNumber": null, "brand": null, "model": " ", "capacityKg": null, "vehicleStatus": null }
+  ],
+  "health": {
+    "generatedAt": "2026-11-30T12:00:00Z",
+    "vehicle": { "id": 10, "plateNumber": "DMW-219", "capacityKg": 1500, "status": "OPERATIONAL" },
+    "openMaintenanceOrders": [
+      { "id": 34, "maintenanceType": "CORRECTIVE", "priority": "HIGH", "status": "OPEN", "technicianId": 5 }
+    ],
+    "maintenanceHistory": [
+      { "id": 8, "maintenanceType": "PREVENTIVE", "status": "COMPLETED", "closingOdometer": 2000 }
+    ],
+    "maintenanceSchedule": [{ "id": 4, "status": "ACTIVE", "nextEvaluationAt": "2026-12-02T15:30:00Z" }],
+    "degradedSections": []
+  },
+  "users": [
+    { "id": 5, "firstName": "Diego", "lastName": "Paz", "email": "diego@example.test" }
+  ]
+}
