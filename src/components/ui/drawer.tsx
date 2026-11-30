@@ -2,7 +2,7 @@ import { useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { useDismissableLayer } from '@/hooks/useDismissableLayer';
 import { cn } from '@/utils';
-import { CLOSE_BUTTON, CLOSE_LABEL } from './tone';
+import { CLOSE_BUTTON, CLOSE_LABEL, FOCUS_RING } from './tone';
 
 export type DrawerWidth = 'sm' | 'md' | 'lg';
 
@@ -70,7 +70,8 @@ export function Drawer({ open, onClose, title, subtitle, width = 'md', footer, c
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">{children}</div>
+        {/* Enfocable: sin un enlace dentro, el teclado no podría desplazar un detalle largo (WCAG 2.1.1). */}
+        <div tabIndex={0} className={`${FOCUS_RING} min-h-0 flex-1 space-y-6 overflow-y-auto p-5`}>{children}</div>
 
         {footer ? <div className="border-t border-border bg-surface p-5">{footer}</div> : null}
       </div>
