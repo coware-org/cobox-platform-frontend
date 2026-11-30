@@ -33,7 +33,7 @@ function render(element, seed = () => {}) {
 
 const degradedAnalysis = {
   clientEvidenceId: evidenceId, driverId: 7, routeId: 11, orderId: 19,
-  evidenceType: 'DELIVERY_PHOTO', status: 'DEGRADED', provider: 'AWS_TEXTRACT_REKOGNITION',
+  evidenceType: 'DELIVERY_PHOTO', status: 'DEGRADED', provider: 'AWS', visionServices: ['REKOGNITION_DETECT_LABELS'],
   confidenceScore: 93.5, fraudScore: 0, visualAssessment: 'COMPATIBLE', visualConfidence: 0.8275,
   validationSummary: 'Telemetry is absent, so validation is degraded', createdAt: '2026-10-05T15:00:00Z',
 };

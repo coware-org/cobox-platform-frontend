@@ -6,7 +6,7 @@
         "objectKey": "drivers/7/routes/11/orders/19/evidences/123e4567-e89b-42d3-a456-426614174000",
         "driverId": 7, "routeId": 11, "orderId": 19,
         "evidenceType": "DELIVERY_PHOTO", "status": "REVIEW_REQUIRED",
-        "provider": "AWS_TEXTRACT_REKOGNITION", "confidenceScore": 70,
+        "provider": "AWS", "visionServices": ["REKOGNITION_DETECT_LABELS"], "confidenceScore": 70,
         "fraudScore": 0.2, "validationSummary": "AI result is ambiguous",
         "failureReason": null, "createdAt": "2026-10-05T15:00:00Z",
         "completedAt": "2026-10-05T15:00:08Z"
