@@ -3,6 +3,7 @@ import { AlertTriangle, Check, ClipboardList, Play, Search, Trash2, Truck, UserR
 import { Button, Dialog, Input, Select } from '@/components/ui';
 import type { Driver } from '@/features/drivers/types';
 import type { Order } from '@/features/orders/types';
+import { formatNumber } from '@/lib/format';
 import { formatVehicleCapacity } from '@/features/vehicles/services/vehicleMapper';
 import type { Vehicle } from '@/features/vehicles/types';
 import type { RouteAssignmentFailure, OrderWarning } from '../hooks/useRouteAssignment';
@@ -63,7 +64,7 @@ function ReadOnlyAssignment({ value, note }: { value: string; note: string }) {
 }
 
 function formatKg(value: number): string {
-  return `${value.toLocaleString('es-PE')} kg`;
+  return `${formatNumber(value)} kg`;
 }
 
 function CapacityIndicator({ load }: { load: RouteLoad }) {

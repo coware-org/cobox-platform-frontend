@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card } from '@/components/ui';
+import { formatNumber } from '@/lib/format';
 import { COLOR_TOKENS } from '@/lib/tokens';
 import { usePrintMode } from './printMode';
 import type { BreakdownRow } from '../model/templates';
@@ -23,7 +24,7 @@ export function BreakdownChart({ title, rows, emptyMessage, color = COLOR_TOKENS
               <Tooltip
                 cursor={{ fill: COLOR_TOKENS['surface-muted'] }}
                 contentStyle={{ border: `1px solid ${COLOR_TOKENS.border}`, borderRadius: 8, fontSize: 12 }}
-                formatter={(value) => [Number(value).toLocaleString('es-PE'), 'Total']}
+                formatter={(value) => [formatNumber(Number(value)), 'Total']}
               />
               <Bar isAnimationActive={!print} dataKey="value" fill={color} radius={[0, 6, 6, 0]} />
             </BarChart>
