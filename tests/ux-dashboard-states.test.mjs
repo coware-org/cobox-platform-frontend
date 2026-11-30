@@ -33,7 +33,14 @@ async function renderPage(search = '', status = 200, overrides = {}) {
   };
   try {
     if (status === 'offline') onlineManager.setOnline(false);
-    else if (status !== 'loading') {
+    else if (status === 'refetch-error') {
+      // Había datos y "Refrescar" falló: react-query conserva los datos anteriores.
+      const failing = apiClient.defaults.adapter;
+      apiClient.defaults.adapter = async (config) => ({ config, status: 200, statusText: 'OK', headers: {}, data: responses[config.url] });
+      await client.prefetchQuery({ queryKey: ['dashboard', 'operations'], queryFn: dashboardService.getOperationsDashboard });
+      apiClient.defaults.adapter = failing;
+      await client.refetchQueries({ queryKey: ['dashboard', 'operations'] });
+    } else if (status !== 'loading') {
       const params = new URLSearchParams(search);
       await client.prefetchQuery({ queryKey: ['dashboard', 'operations'], queryFn: dashboardService.getOperationsDashboard });
       if (params.get('routeId') === '4') {
@@ -86,4 +93,52 @@ test('Dashboard: los títulos de los KPI no se recortan (U19)', async () => {
   for (const title of ['Vehículos', 'Conductores', 'Rutas activas', 'Rutas sin asignar', 'Órdenes', 'Incidentes abiertos', 'Mantenimiento abierto']) {
     assert.match(grid, new RegExp(`class="line-clamp-2[^"]*" title="${title}">${title}<`), title);
   }
+});
+
+for (const state of ['loading', 'offline', 503]) {
+  test(`Dashboard (${state}): sin datos no pinta ceros ni vacíos`, async () => {
+    const html = await renderPage('', state);
+    assert.match(html, /<h1[^>]*>Dashboard operacional<\/h1>/);
+    assert.doesNotMatch(html, />0<|No hay |Nada pendiente|Generado/);
+    if (state === 'loading') {
+      assert.match(html, /data-view="loading"/);
+      assert.match(html, /Cargando los datos del dashboard/);
+    } else {
+      assert.match(html, /data-empty="unavailable"/);
+      assert.match(html, state === 'offline' ? /Sin conexión/ : /No pudimos cargar los datos del dashboard/);
+      assert.match(html, /Reintentar/);
+    }
+  });
+}
+
+test('Dashboard: si "Refrescar" falla, conserva los datos y avisa de que son viejos (U02)', async () => {
+  const html = await renderPage('', 'refetch-error');
+  assert.match(html, /data-notice="stale"/);
+  assert.match(html, /No se pudo actualizar/);
+  assert.equal(kpis(html).vehicles.state, 'value');
+});
+
+test('Dashboard: una sección caída se avisa una vez y sus cifras salen "No disponible"', async () => {
+  const reason = 'maintenance-service está caído o no responde (HTTP 503)';
+  const html = await renderPage('', 200, { '/api/v1/desktop/dashboard/operations': {
+    ...fixture.operations,
+    maintenance: { totalOpenWork: 0, ordersByStatus: {}, openOrders: [] },
+    degradedSections: [{ section: 'maintenance', reason }, { section: 'maintenance', reason: 'segundo fallo' }],
+  } });
+  assert.equal(html.match(/data-notice="degraded"/g)?.length, 1);
+  assert.match(html, new RegExp(`Mantenimiento:</span> ${reason.replace(/[()]/g, '\\$&')} · segundo fallo`));
+  assert.equal(kpis(html)['open-maintenance'].state, 'not_measured');
+  assert.equal(kpis(html).vehicles.state, 'value');
+  assert.doesNotMatch(html, /No hay trabajos de mantenimiento abiertos/);
+});
+
+test('Dashboard: una lista de pendientes vacía es una buena noticia; una de registros, un vacío', async () => {
+  const html = await renderPage('', 200, { '/api/v1/desktop/dashboard/operations': {
+    ...fixture.operations,
+    deliveries: { totalOrders: 0, ordersByStatus: {}, recentOrders: [] },
+    incidents: { ...fixture.operations.incidents, openIncidents: [], openIncidentsCount: 0 },
+  } });
+  assert.match(html, /data-empty="clear"[^>]*>(?:(?!data-empty).)*No hay incidentes abiertos\./);
+  assert.match(html, /data-empty="no-data"[^>]*>(?:(?!data-empty).)*No hay órdenes registradas\./);
+  assert.match(html, /data-kpi="open-incidents"(?:(?!data-kpi).)*Nada pendiente/);
 });

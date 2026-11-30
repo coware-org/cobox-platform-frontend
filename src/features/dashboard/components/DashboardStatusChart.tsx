@@ -1,8 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card } from '@/components/ui';
+import { Card, EmptyState } from '@/components/ui';
 import { formatStatusLabel } from '../utils/formatters';
 import { statusChartRows } from '../utils/statusChart';
-import { DashboardEmptyState, DashboardUnavailableState } from './DashboardWidgetState';
 
 /** Ancho maximo de barra: con pocas categorias Recharts reparte todo el ancho y salen bloques. */
 export const STATUS_BAR_MAX_SIZE = 48;
@@ -13,6 +12,8 @@ type DashboardStatusChartProps = {
   /** Orden fijo del dominio (ver STATUS_ORDER); las categorias que falten se pintan con 0. */
   order: readonly string[];
   emptyMessage: string;
+  /** Un dominio de pendientes (mantenimiento abierto): vacío es "nada pendiente", con check. */
+  pending?: boolean;
   /** Seccion degradada: se dice "No disponible" con el motivo, nunca el mensaje de vacio. */
   unavailableReason?: string | null;
   color?: string;
@@ -25,6 +26,7 @@ export function DashboardStatusChart({
   data,
   order,
   emptyMessage,
+  pending = false,
   unavailableReason,
   color = '#0F766E',
   colors,
@@ -38,9 +40,9 @@ export function DashboardStatusChart({
         <h2 className="text-sm font-semibold text-slate-950">{title}</h2>
       </div>
       {unavailableReason ? (
-        <DashboardUnavailableState reason={unavailableReason} />
+        <EmptyState variant="unavailable" compact reason={unavailableReason} />
       ) : total === 0 ? (
-        <DashboardEmptyState message={emptyMessage} />
+        <EmptyState variant={pending ? 'clear' : 'no-data'} compact title={emptyMessage} />
       ) : (
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
