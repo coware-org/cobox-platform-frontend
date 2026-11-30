@@ -145,9 +145,12 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - Chromium con el fixture local y axe-core 4.10.2 dio 0 infracciones en la lista, el detalle de OT, la consulta de plan y ambos formularios de creación. La lista cabe sin desborde a 1024, 1280, 1440 y 1920 px. Enter abre la OT y Escape devuelve el foco a la fila.
 
 ## PR 9 — Vehículos y Conductores (`feat(vehicles)` + `feat(drivers)`, dos commits de pantalla)
-- [ ] 42. Vehículos: fixture, `KpiCard` sin `truncate`, `DataTable`, `vehicleId` en la URL, `Drawer` y `StatusBadge`. Borra `MetricCard`, `VehicleStatusBadge`, `VehicleDetailsPanel` y `src/modules/vehicles`.
-- [ ] 43. Conductores: fixture, nombre humano (U14), `driverId` en la URL y `Drawer`. "Rutas asignadas" muestra "—" con el motivo en lugar de "-" (la lista real es del despacho). Borra `DriverDetailsPanel` y `src/modules/drivers`.
-- [ ] 44. Grep, axe y responsive.
+- [x] 42. Vehículos: fixture, `KpiCard` sin `truncate`, `DataTable`, `vehicleId` en la URL, `Drawer` y `StatusBadge`. Borra `MetricCard`, `VehicleStatusBadge`, `VehicleDetailsPanel` y `src/modules/vehicles`.
+- [x] 43. Conductores: fixture, nombre humano (U14), `driverId` en la URL y `Drawer`. "Rutas asignadas" muestra "—" con el motivo en lugar de "-" (la lista real es del despacho). Borra `DriverDetailsPanel` y `src/modules/drivers`.
+- [x] 44. Grep, axe y responsive.
+  - Los fixtures SSR cubren carga, falta de conexión, 503, vacío y datos. `tests/ux-vehicles-drivers-closing.test.mjs` comprueba paleta, copy y retiro del código anterior.
+  - Chromium con axe-core 4.10.2 reportó cero infracciones críticas o graves en los listados, los paneles y los formularios. Quedó un aviso menor por el encabezado «Acciones», oculto visualmente en Vehículos.
+  - Los listados y paneles caben a 1024, 1280, 1440 y 1920 px. Enter abre el detalle, Escape restaura el foco al volver a la lista y la recarga conserva el filtro. El alta de vehículo, el cambio de estado y la asignación de ruta se verificaron con respuestas simuladas.
 
 ## PR 10 — Órdenes y Rutas como listas de consulta (`feat(orders)` + `feat(routes)`)
 - [ ] 45. Órdenes: fixture, `DataTable` ordenable, con la fecha y la ruta cuando el dato existe, detalle en `Drawer` en lugar del panel en línea, y `orderId` en la URL (U26). Borra `MetricCard` y el panel en línea.
