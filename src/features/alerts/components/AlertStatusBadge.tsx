@@ -1,14 +1,9 @@
 import { Badge } from '@/components/ui';
+import { alertStatusLabel } from '@/utils/smartvisionLabels';
 import type { AlertStatus } from '../types';
 
 type AlertStatusBadgeProps = {
   status: AlertStatus;
-};
-
-const statusLabels: Record<AlertStatus, string> = {
-  OPEN: 'Abierta',
-  ACKNOWLEDGED: 'Reconocida',
-  RESOLVED: 'Resuelta',
 };
 
 const statusClasses: Record<AlertStatus, string> = {
@@ -18,5 +13,5 @@ const statusClasses: Record<AlertStatus, string> = {
 };
 
 export function AlertStatusBadge({ status }: AlertStatusBadgeProps) {
-  return <Badge className={statusClasses[status]}>{statusLabels[status] ?? status ?? 'Sin estado'}</Badge>;
+  return <Badge className={statusClasses[status]}>{alertStatusLabel(status)}</Badge>;
 }

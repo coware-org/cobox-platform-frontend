@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Alert, AlertSeverity } from '@/features/alerts/types';
 import { useAlerts } from '@/features/alerts/hooks';
+import { alertTypeLabel } from '@/utils/smartvisionLabels';
 import type { Category, CategoryColor, KpiData } from '../types';
 
 const UNCATEGORIZED = '__uncategorized__';
@@ -31,14 +32,6 @@ const severityColor: Record<AlertSeverity, CategoryColor> = {
 
 export function isHighSeverity(severity: AlertSeverity) {
   return severity === 'HIGH' || severity === 'CRITICAL';
-}
-
-function humanize(value: string) {
-  return value
-    .toLowerCase()
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
 }
 
 function formatRelativeTime(value?: string | null) {
@@ -88,7 +81,7 @@ function buildCategories(alerts: Alert[]): Category[] {
   return Object.entries(grouped)
     .map(([id, data]) => ({
       id,
-      name: id === UNCATEGORIZED ? 'Sin categoria' : humanize(id),
+      name: id === UNCATEGORIZED ? 'Sin categoría' : alertTypeLabel(id),
       count: data.count,
       color: severityColor[data.severity],
       icon:
@@ -153,7 +146,7 @@ function buildKpis(alerts: Alert[]): KpiData[] {
       title: 'Ultima alerta',
       value: latestAlert ? formatDateTime(latestAlert.createdAt) : '-',
       subtitle: latestAlert
-        ? humanize(latestAlert.type ?? 'sin categoria')
+        ? alertTypeLabel(latestAlert.type, latestAlert.message)
         : 'Esperando resultados de IA',
       icon: Clock,
       color: latestAlert

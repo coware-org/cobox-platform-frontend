@@ -1,16 +1,6 @@
 import { Badge } from '@/components/ui';
+import { analysisStatusDescription, analysisStatusLabel } from '@/utils/smartvisionLabels';
 import type { EvidenceAnalysisViewStatus } from '../types';
-
-const labelByStatus: Partial<Record<EvidenceAnalysisViewStatus, string>> = {
-  PENDING: 'Pendiente',
-  PROCESSING: 'Procesando',
-  COMPLETED: 'Completada',
-  FAILED: 'Fallida',
-  REVIEW_REQUIRED: 'Requiere revisión',
-  RECAPTURE_REQUIRED: 'Requiere recaptura',
-  FRAUD_SUSPECTED: 'Fraude sospechado',
-  DEGRADED: 'Degradada',
-};
 
 const classByStatus: Partial<Record<EvidenceAnalysisViewStatus, string>> = {
   PENDING: 'bg-slate-100 text-slate-700 border border-slate-200',
@@ -24,14 +14,6 @@ const classByStatus: Partial<Record<EvidenceAnalysisViewStatus, string>> = {
 };
 
 const unknownClasses = 'bg-slate-100 text-slate-700 border border-slate-200';
-
-function humanize(value: string) {
-  return value
-    .toLowerCase()
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
 
 type EvidenceAnalysisStatusBadgeProps = {
   status: string | null | undefined;
@@ -49,11 +31,11 @@ export function EvidenceAnalysisStatusBadge({
   }
 
   const key = status as EvidenceAnalysisViewStatus;
-  const label = labelByStatus[key] ?? humanize(status);
+  const label = analysisStatusLabel(status);
   const className = classByStatus[key] ?? unknownClasses;
 
   return (
-    <Badge className={className} title={status}>
+    <Badge className={className} title={analysisStatusDescription(status) ?? status}>
       {label}
     </Badge>
   );

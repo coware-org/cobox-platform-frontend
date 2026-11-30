@@ -1,4 +1,4 @@
-import type { IncidentStatus } from './types';
+import type { IncidentSourceType, IncidentStatus } from './types';
 
 /** Etiquetas del estado del INCIDENTE (no confundir con alerta ni analisis). */
 export const incidentStatusLabels: Record<IncidentStatus, string> = {
@@ -17,3 +17,14 @@ export const incidentStatusTransitions: Record<IncidentStatus, IncidentStatus[]>
   RESOLVED: ['CLOSED'],
   CLOSED: [], // Estado final
 };
+/** Origen del incidente (`incidents.source_type`). */
+export const incidentSourceLabels: Record<IncidentSourceType, string> = {
+  AI_ALERT: 'Alerta IA',
+  DRIVER: 'Conductor',
+  MANUAL: 'Manual',
+};
+
+export function incidentSourceLabel(source: string | null | undefined): string {
+  if (!source) return incidentSourceLabels.MANUAL;
+  return incidentSourceLabels[source as IncidentSourceType] ?? source;
+}

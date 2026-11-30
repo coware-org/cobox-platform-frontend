@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 import { Button, Skeleton } from '@/components/ui';
+import { evidenceTypeLabel, locationSourceLabel, ocrStatusLabel } from '@/utils/smartvisionLabels';
 import type { EvidenceAnalysisDetailView } from '../types';
 import { EvidenceAnalysisStatusBadge } from './EvidenceAnalysisStatusBadge';
 import { EvidencePhoto } from './EvidencePhoto';
@@ -105,9 +106,9 @@ function EvidenceAnalysisResult({
           <EvidenceAnalysisStatusBadge status={analysis.status} />
         </div>
         <div className="flex flex-col gap-1 text-right">
-          <p className="text-xs uppercase text-[#64748B]">Tipo</p>
-          <p className="text-sm font-semibold text-[#111827]">
-            {analysis.evidenceType ?? '-'}
+          <p className="text-xs uppercase text-[#64748B]">Tipo de evidencia</p>
+          <p className="text-sm font-semibold text-[#111827]" title={analysis.evidenceType ?? undefined}>
+            {evidenceTypeLabel(analysis.evidenceType)}
           </p>
         </div>
       </div>
@@ -129,6 +130,12 @@ function EvidenceAnalysisResult({
         />
         <Field label="Proveedor" value={analysis.provider ?? '-'} />
         <Field label="Evidencia" value={analysis.evidenceId ?? '-'} />
+        {analysis.locationSource ? (
+          <Field label="Origen de la ubicación" value={locationSourceLabel(analysis.locationSource)} />
+        ) : null}
+        {analysis.ocrStatus ? (
+          <Field label="Lectura de texto (OCR)" value={ocrStatusLabel(analysis.ocrStatus)} />
+        ) : null}
       </dl>
 
       {showContext ? (

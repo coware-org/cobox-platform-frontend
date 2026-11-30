@@ -22,6 +22,7 @@ import {
   IncidentStatusBadge,
 } from '@/features/incidents/components';
 import { useIncidentBySourceAlert } from '@/features/incidents/hooks';
+import { alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
 import {
   useAcknowledgeAlert,
@@ -172,7 +173,7 @@ export function AlertDetailDrawer({
       toast({
         title: result.created
           ? 'Incidente creado desde la alerta'
-          : 'La alerta ya tenia un incidente vinculado',
+          : 'La alerta ya tenía un incidente vinculado',
         type: 'success',
       });
       goToIncident();
@@ -276,7 +277,11 @@ export function AlertDetailDrawer({
               </div>
 
               <dl className="grid gap-4 sm:grid-cols-2">
-                <DetailField label="Tipo">{alert.type ?? '-'}</DetailField>
+                <DetailField label="Tipo de alerta">
+                  <span title={alert.type ?? undefined}>
+                    {alertTypeLabel(alert.type, alert.message)}
+                  </span>
+                </DetailField>
                 <DetailField label="Fecha">{formatDate(alert.createdAt)}</DetailField>
                 <DetailField label="Conductor">
                   {alert.driverName ??
@@ -387,7 +392,9 @@ export function AlertDetailDrawer({
                 <IncidentSeverityBadge severity={incident.severity} />
               </div>
               <dl className="grid gap-4 sm:grid-cols-2">
-                <DetailField label="Tipo">{incident.type}</DetailField>
+                <DetailField label="Tipo de incidente">
+                  {incidentTypeLabel(incident.type)}
+                </DetailField>
                 <DetailField label="Reportado">
                   {formatDate(incident.reportedAt)}
                 </DetailField>

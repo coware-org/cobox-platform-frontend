@@ -42,7 +42,8 @@ import {
   IncidentStatusBadge,
   UpdateIncidentStatusDialog,
 } from '../components';
-import { incidentStatusLabels } from '../labels';
+import { incidentTypeLabel } from '@/utils/smartvisionLabels';
+import { incidentSourceLabel, incidentStatusLabels } from '../labels';
 
 const columnHelper = createColumnHelper<Incident>();
 
@@ -207,7 +208,9 @@ export function IncidentsPage() {
     columnHelper.accessor('type', {
       header: 'Tipo',
       cell: (info) => (
-        <span className="block max-w-xs truncate text-sm">{info.getValue()}</span>
+        <span className="block max-w-xs truncate text-sm" title={info.getValue()}>
+          {incidentTypeLabel(info.getValue())}
+        </span>
       ),
     }),
     columnHelper.accessor('severity', {
@@ -229,7 +232,7 @@ export function IncidentsPage() {
             </Badge>
           );
         }
-        return <span className="text-sm text-gray-500">Manual</span>;
+        return <span className="text-sm text-gray-500">{incidentSourceLabel(source)}</span>;
       },
     }),
     columnHelper.accessor('responsibleUserId', {
