@@ -21,6 +21,7 @@ import {
 } from '@/features/alerts/components';
 import { useAlerts } from '@/features/alerts/hooks';
 import type { Alert, AlertStatus } from '@/features/alerts/types';
+import { formatApiDateTime } from '@/utils/dates';
 import { alertTypeLabel } from '@/utils/smartvisionLabels';
 import { CategoryProgress, StatsCard } from '../components';
 import { useSmartVisionSummary } from '../hooks';
@@ -34,14 +35,9 @@ const statusOptions: { value: '' | AlertStatus; label: string }[] = [
   { value: 'RESOLVED', label: 'Resueltas' },
 ];
 
-function formatDateTime(value?: string | null) {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+/** `?status=OPEN|ACKNOWLEDGED|RESOLVED` filtra la bandeja; cualquier otro valor muestra todas. */
+function statusFromParam(value: string | null): '' | AlertStatus {
+  return statusOptions.some((option) => option.value === value) ? (value as AlertStatus) : '';
 }
 
 function SmartVisionSkeleton() {
@@ -65,10 +61,21 @@ function SmartVisionSkeleton() {
 }
 
 export function SmartVisionPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const alertIdParam = searchParams.get('alertId');
 
-  const [statusFilter, setStatusFilter] = useState<'' | AlertStatus>('');
+  // El filtro vive en la URL: la campana de la barra superior enlaza a `?status=OPEN`.
+  const statusFilter = statusFromParam(searchParams.get('status'));
+  const setStatusFilter = (status: '' | AlertStatus) =>
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        if (status) next.set('status', status);
+        else next.delete('status');
+        return next;
+      },
+      { replace: true },
+    );
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(
     alertIdParam,
   );
@@ -179,7 +186,7 @@ export function SmartVisionPage() {
         header: 'Fecha',
         cell: (info) => (
           <span className="text-sm text-gray-600">
-            {formatDateTime(info.getValue())}
+            {formatApiDateTime(info.getValue())}
           </span>
         ),
       }),
@@ -431,7 +438,7 @@ export function SmartVisionPage() {
                             </span>
                             <span className="block truncate text-xs text-gray-500">
                               {alert.driverName ?? 'Conductor sin asignar'} ·{' '}
-                              {formatDateTime(alert.createdAt)}
+                              {formatApiDateTime(alert.createdAt)}
                             </span>
                           </span>
                           <AlertStatusBadge status={alert.status} />

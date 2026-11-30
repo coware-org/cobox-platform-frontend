@@ -1,3 +1,4 @@
+import { formatApiDate, formatApiDateTime } from '@/utils/dates';
 import type { TicketStatus } from './types';
 
 const dateOptions: Intl.DateTimeFormatOptions = {
@@ -8,24 +9,12 @@ const dateOptions: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
 };
 
-const formatter = new Intl.DateTimeFormat('es-PE', dateOptions);
-
 export function formatDate(value: string | null | undefined): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return formatter.format(date);
+  return formatApiDateTime(value, dateOptions);
 }
 
 export function shortDate(value: string | null | undefined): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-PE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date);
+  return formatApiDate(value, { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 export function statusStepIndex(status: TicketStatus): number {

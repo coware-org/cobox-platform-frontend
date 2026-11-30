@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AlertOctagon, AlertTriangle, Info, Sparkles } from 'lucide-react';
 import { Badge, Button, Card, Skeleton } from '@/components/ui';
+import { formatApiDateTime } from '@/utils/dates';
 import { useAnalysisInsights } from '../hooks/useAnalysisInsights';
 import { MAX_INSIGHT_ROWS, formatRate, sortFindings } from '../services/insightsMapper';
 import type { EvidenceAnalysis, EvidenceAnalysisFilters } from '../types';
@@ -125,7 +126,7 @@ export function AnalysisInsightsPanel({ analyses, filters, disabled = false }: A
             {insights.source === 'AI'
               ? `Generado por IA (${insights.model}). Verifica los datos antes de tomar decisiones.`
               : 'El modelo de IA no estaba disponible: estas conclusiones salen de reglas automáticas sobre los mismos datos.'}
-            {insights.generatedAt ? ` · ${new Date(insights.generatedAt).toLocaleString('es-PE')}` : ''}
+            {insights.generatedAt ? ` · ${formatApiDateTime(insights.generatedAt)}` : ''}
           </p>
         </div>
       ) : null}

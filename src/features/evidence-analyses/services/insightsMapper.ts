@@ -1,5 +1,6 @@
 import type { EvidenceAnalysis, EvidenceAnalysisFilters } from '../types/index.ts';
 import type { AnalysisInsights, InsightFinding, InsightSeverity, InsightsRequest } from '../types/insights.ts';
+import { parseApiDate } from '../../../utils/dates.ts';
 
 /** Mismo tope que valida report-service. */
 export const MAX_INSIGHT_ROWS = 300;
@@ -16,16 +17,11 @@ const cut = (value: string | null | undefined, max: number): string | null => {
 const finite = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 
-const isoOrNull = (value: string | null | undefined): string | null => {
-  if (!value) return null;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? null : new Date(time).toISOString();
-};
+const isoOrNull = (value: string | null | undefined): string | null =>
+  parseApiDate(value)?.toISOString() ?? null;
 
-const timeOf = (value: string | null | undefined): number => {
-  const time = value ? Date.parse(value) : Number.NaN;
-  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
-};
+const timeOf = (value: string | null | undefined): number =>
+  parseApiDate(value)?.getTime() ?? Number.NEGATIVE_INFINITY;
 
 /**
  * Las `limit` filas más recientes, sin mutar la lista. El orden es estable en empates y las fechas

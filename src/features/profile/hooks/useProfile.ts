@@ -5,6 +5,14 @@ import { profileService } from '../services/profileService';
 import { composeProfile } from '../services/profileMappers';
 import type { UpdateProfilePayload } from '../types';
 
+/**
+ * `/users/me` solo se reintenta una vez y solo ante un fallo de red o un 5xx. Un 404 (perfil
+ * aun no creado en iam) u otro 4xx nunca se reintenta: no cambiaria la respuesta.
+ */
+export function shouldRetryProfileRequest(failureCount: number, error: unknown): boolean {
+  return failureCount < 1 && isAxiosError(error) && (!error.response || error.response.status >= 500);
+}
+
 export function useProfile() {
   const { user, isAuthenticated, isLoading } = useAuth0();
   return useQuery({
@@ -19,8 +27,14 @@ export function useProfile() {
       }
       return profile;
     },
-    retry: (count, error) => count < 1 && isAxiosError(error) && (!error.response || error.response.status >= 500),
+    retry: shouldRetryProfileRequest,
   });
+}
+
+/** El gestor inicio sesion pero aun no guardo su perfil en iam (`GET /users/me` respondio 404). */
+export function useIsProfileMissing(): boolean {
+  const query = useProfile();
+  return query.isSuccess && query.data === null;
 }
 
 export function useAccountProfile() {

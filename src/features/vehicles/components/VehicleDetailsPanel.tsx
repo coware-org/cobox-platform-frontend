@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDismissableLayer } from '@/hooks/useDismissableLayer';
 import { Package, Truck, X } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
 import { Button, Card, Skeleton } from '@/components/ui';
+import { formatApiDate, parseApiDate } from '@/utils/dates';
 import { useVehicle, useVehicleHealth } from '../hooks';
 import { formatVehicleCapacity } from '../services/vehicleMapper';
 import type { Vehicle, VehicleHealthOrderSummary, VehicleHealthScheduleSummary } from '../types';
@@ -51,12 +53,12 @@ function OpenOrderRow({ order }: { order: VehicleHealthOrderSummary }) {
 
 function ScheduleRow({ schedule }: { schedule: VehicleHealthScheduleSummary }) {
   const [now] = useState(() => Date.now());
-  const next = schedule.nextEvaluationAt ? new Date(schedule.nextEvaluationAt) : null;
+  const next = parseApiDate(schedule.nextEvaluationAt);
   const isOverdue = next ? next.getTime() < now : false;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 py-2 last:border-b-0">
       <span className="text-sm font-medium text-slate-950">
-        {schedule.nextEvaluationAt ? new Date(schedule.nextEvaluationAt).toLocaleDateString('es-PE') : 'Sin fecha'}
+        {next ? formatApiDate(schedule.nextEvaluationAt) : 'Sin fecha'}
       </span>
       {next ? (
         <span
@@ -89,6 +91,8 @@ function HistoryRow({ order }: { order: VehicleHealthOrderSummary }) {
 }
 
 export function VehicleDetailsPanel({ vehicleId, onClose, onChangeStatus }: VehicleDetailsPanelProps) {
+  const panelRef = useRef<HTMLElement>(null);
+  useDismissableLayer(true, onClose, panelRef);
   const vehicleQuery = useVehicle(vehicleId);
   const healthQuery = useVehicleHealth(vehicleId);
   const vehicle = vehicleQuery.data;
@@ -96,7 +100,11 @@ export function VehicleDetailsPanel({ vehicleId, onClose, onChangeStatus }: Vehi
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-950/30">
-      <aside className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl">
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl focus:outline-none"
+      >
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-slate-950">Detalle de vehiculo</h2>

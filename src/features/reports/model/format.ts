@@ -1,5 +1,6 @@
 import type { ReportUnit } from '../types/index.ts';
 import type { Delta } from './delta.ts';
+import { formatApiDateTime } from '../../../utils/dates.ts';
 
 export const NOT_AVAILABLE = 'No disponible';
 
@@ -35,8 +36,7 @@ export function formatDelta(delta: Delta, unit: ReportUnit): string {
   return `${sign}${base} (${relative})`;
 }
 
-/** Fecha y hora en la zona del negocio; '-' si no hay. */
+/** Fecha y hora en la zona del negocio; '—' si no hay o no es valida. */
 export function formatDateTime(value: string | null): string {
-  if (!value) return '-';
-  return new Date(value).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' });
+  return formatApiDateTime(value);
 }

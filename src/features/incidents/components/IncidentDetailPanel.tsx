@@ -11,6 +11,7 @@ import {
   useEvidenceAnalysisDetail,
 } from '@/features/evidence-analyses';
 import { apiErrorMessage } from '@/utils/apiError';
+import { formatApiDateTime } from '@/utils/dates';
 import { incidentTypeLabel } from '@/utils/smartvisionLabels';
 import { useIncidentDetail } from '../hooks';
 import { incidentSourceLabel } from '../labels';
@@ -25,16 +26,6 @@ type IncidentDetailPanelProps = {
   onChangeStatus: () => void;
   onAssignResponsible: () => void;
 };
-
-function formatDate(value?: string | null) {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
 
 export function IncidentDetailPanel({
   incident,
@@ -87,7 +78,7 @@ export function IncidentDetailPanel({
 
         <dl className="grid gap-4 sm:grid-cols-2">
           <DetailField label="Tipo de incidente">{incidentTypeLabel(incident.type)}</DetailField>
-          <DetailField label="Reportado">{formatDate(incident.reportedAt)}</DetailField>
+          <DetailField label="Reportado">{formatApiDateTime(incident.reportedAt)}</DetailField>
           <DetailField label="Responsable">
             {incident.responsibleUserId
               ? `Usuario #${incident.responsibleUserId}`
@@ -110,7 +101,7 @@ export function IncidentDetailPanel({
           {incident.description}
         </DetailField>
         {resolvedAt ? (
-          <DetailField label="Resuelto">{formatDate(resolvedAt)}</DetailField>
+          <DetailField label="Resuelto">{formatApiDateTime(resolvedAt)}</DetailField>
         ) : null}
       </DetailSection>
 

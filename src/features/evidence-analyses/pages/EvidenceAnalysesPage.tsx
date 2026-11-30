@@ -15,6 +15,7 @@ import {
   PageHeader,
 } from '@/components/common';
 import { analysisStatusLabel } from '@/utils/smartvisionLabels';
+import { formatApiDateTime } from '@/utils/dates';
 import { mergeEvidenceDetail, toEvidenceAnalysisView } from '../services';
 import { evidenceAnalysisStatuses } from '../types';
 import { useEvidenceAnalyses, useEvidenceAnalysisDetail } from '../hooks';
@@ -137,7 +138,7 @@ export function EvidenceAnalysesPage() {
       header: 'Creado',
       cell: (info) => (
         <span className="text-sm text-gray-600">
-          {info.getValue() ? new Date(info.getValue() as string).toLocaleString('es-PE') : '-'}
+          {formatApiDateTime(info.getValue() as string | null)}
         </span>
       ),
     }),

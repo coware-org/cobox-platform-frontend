@@ -24,6 +24,7 @@ import { incidentPath } from '@/features/incidents/navigation';
 import type { IncidentSeverity, IncidentStatus } from '@/features/incidents/types';
 import type { DegradedSection } from '@/types';
 import { apiErrorMessage, conflictIncidentId } from '@/utils/apiError';
+import { formatApiDateTime } from '@/utils/dates';
 import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
 import { alertActions, createIncidentAction, createIncidentOutcome, resolvedByLabel } from '../services/alertDetailState';
@@ -46,16 +47,6 @@ type AlertDetailDrawerProps = {
   fallbackAlert?: Alert | null;
   onClose: () => void;
 };
-
-function formatDate(value?: string | null) {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
 
 function sectionReason(sections: DegradedSection[] | undefined, section: string): string | null {
   return sections?.find((item) => item.section === section)?.reason ?? null;
@@ -289,7 +280,7 @@ export function AlertDetailDrawer({
                     {alertTypeLabel(alert.type, alert.message, alert.messageCode)}
                   </span>
                 </DetailField>
-                <DetailField label="Fecha">{formatDate(alert.createdAt)}</DetailField>
+                <DetailField label="Fecha">{formatApiDateTime(alert.createdAt)}</DetailField>
                 <DetailField label="Conductor">
                   {contextValue(alert.driverName, alert.driverId, 'Conductor')}
                 </DetailField>
@@ -303,10 +294,10 @@ export function AlertDetailDrawer({
                   {contextValue(alert.orderLabel, alert.orderId, 'Orden')}
                 </DetailField>
                 <DetailField label="Reconocida">
-                  {formatDate(alert.acknowledgedAt)}
+                  {formatApiDateTime(alert.acknowledgedAt)}
                 </DetailField>
                 <DetailField label="Resuelta">
-                  {formatDate(alert.resolvedAt)}
+                  {formatApiDateTime(alert.resolvedAt)}
                   {resolvedBy ? <span className="block text-xs text-gray-500">{resolvedBy}</span> : null}
                 </DetailField>
               </dl>
@@ -322,7 +313,7 @@ export function AlertDetailDrawer({
               ) : null}
 
               {detail?.reopenedAt ? (
-                <DetailField label={`Reabierta el ${formatDate(detail.reopenedAt)}`}>
+                <DetailField label={`Reabierta el ${formatApiDateTime(detail.reopenedAt)}`}>
                   {detail.reopenNotes ?? 'Sin nota registrada.'}
                 </DetailField>
               ) : null}
@@ -412,10 +403,10 @@ export function AlertDetailDrawer({
                   {incidentTypeLabel(incident.type)}
                 </DetailField>
                 <DetailField label="Reportado">
-                  {formatDate(incident.reportedAt)}
+                  {formatApiDateTime(incident.reportedAt)}
                 </DetailField>
                 <DetailField label="Resuelto">
-                  {formatDate(incident.resolvedAt)}
+                  {formatApiDateTime(incident.resolvedAt)}
                 </DetailField>
               </dl>
               <Button variant="secondary" className="w-full" onClick={() => goToIncident(incident.incidentId)}>

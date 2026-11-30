@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useDismissableLayer } from '@/hooks/useDismissableLayer';
 import { ClipboardList, Route, UserRound, X } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { ApiErrorState } from '@/components/shared';
@@ -73,6 +74,8 @@ function DriverRoutesList({ routes }: { routes: DriverRoute[] }) {
 }
 
 export function DriverDetailsPanel({ driverId, onClose }: DriverDetailsPanelProps) {
+  const panelRef = useRef<HTMLElement>(null);
+  useDismissableLayer(true, onClose, panelRef);
   const [isAssignRouteOpen, setIsAssignRouteOpen] = useState(false);
   const [selectedRouteId, setSelectedRouteId] = useState('');
   const driverQuery = useDriver(driverId);
@@ -117,7 +120,11 @@ export function DriverDetailsPanel({ driverId, onClose }: DriverDetailsPanelProp
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-950/30">
-      <aside className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl">
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl focus:outline-none"
+      >
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-slate-950">Detalle de conductor</h2>
