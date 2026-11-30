@@ -33,8 +33,10 @@ export type PartsRequest = {
 
 export type MaintenanceRule = {
   name: string;
-  thresholdKm: number;
-  thresholdDays: number;
+  /** null = la regla no vence por km. */
+  thresholdKm: number | null;
+  /** null = la regla no vence por fecha. */
+  thresholdDays: number | null;
 };
 
 /** Backend Response Resources */

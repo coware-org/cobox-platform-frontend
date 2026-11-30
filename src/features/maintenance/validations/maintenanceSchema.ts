@@ -9,7 +9,10 @@ import type {
  * Esquema para crear orden de mantenimiento
  */
 export const createMaintenanceOrderSchema = z.object({
-  vehicleId: z.number().int().positive("El ID del vehículo debe ser positivo"),
+  vehicleId: z
+    .number({ error: "Indica el ID del vehículo" })
+    .int("El ID del vehículo debe ser un entero positivo")
+    .positive("El ID del vehículo debe ser un entero positivo"),
   maintenanceType: z.enum(["PREVENTIVE", "CORRECTIVE", "PREDICTIVE"] as const, {
     error: "El tipo debe ser PREVENTIVE, CORRECTIVE o PREDICTIVE",
   }) as z.ZodType<MaintenanceType>,
@@ -19,15 +22,17 @@ export const createMaintenanceOrderSchema = z.object({
   reason: z.enum(["SCHEDULED", "BREAKDOWN", "INSPECTION", "OTHER"] as const, {
     error: "La razón debe ser SCHEDULED, BREAKDOWN, INSPECTION u OTHER",
   }) as z.ZodType<MaintenanceReason>,
-  openingOdometer: z.number().positive("El odómetro debe ser positivo"),
+  openingOdometer: z
+    .number({ error: "Indica el odómetro inicial" })
+    .nonnegative("El odómetro no puede ser negativo"),
   scheduledTimelapseDays: z
-    .number()
-    .int()
-    .positive("Los días deben ser positivos"),
+    .number({ error: "Indica los días programados" })
+    .int("Los días deben ser un entero positivo")
+    .positive("Los días deben ser un entero positivo"),
   technicianId: z
-    .number()
-    .int()
-    .positive("El ID del técnico debe ser positivo")
+    .number({ error: "El ID del técnico debe ser un entero positivo" })
+    .int("El ID del técnico debe ser un entero positivo")
+    .positive("El ID del técnico debe ser un entero positivo")
     .optional(),
 });
 
@@ -36,16 +41,18 @@ export const createMaintenanceOrderSchema = z.object({
  */
 export const scheduleMaintenanceOrderSchema = z.object({
   scheduledTimelapseDays: z
-    .number()
-    .int()
-    .positive("Los días deben ser positivos"),
+    .number({ error: "Indica los días programados" })
+    .int("Los días deben ser un entero positivo")
+    .positive("Los días deben ser un entero positivo"),
 });
 
 /**
  * Esquema para completar orden
  */
 export const completeMaintenanceOrderSchema = z.object({
-  closingOdometer: z.number().positive("El odómetro debe ser positivo"),
+  closingOdometer: z
+    .number({ error: "Indica el odómetro final" })
+    .nonnegative("El odómetro no puede ser negativo"),
 });
 
 /**
@@ -54,6 +61,7 @@ export const completeMaintenanceOrderSchema = z.object({
 export const cancelMaintenanceOrderSchema = z.object({
   reason: z
     .string()
+    .trim()
     .min(1, "La razón es requerida")
     .max(500, "La razón no puede exceder 500 caracteres"),
 });
@@ -64,6 +72,7 @@ export const cancelMaintenanceOrderSchema = z.object({
 export const registerJobSchema = z.object({
   description: z
     .string()
+    .trim()
     .min(1, "La descripción es requerida")
     .max(2000, "La descripción no puede exceder 2000 caracteres"),
   completed: z.boolean().optional().default(false),
@@ -75,9 +84,13 @@ export const registerJobSchema = z.object({
 export const requestPartsSchema = z.object({
   partName: z
     .string()
+    .trim()
     .min(1, "El nombre del repuesto es requerido")
     .max(255, "El nombre no puede exceder 255 caracteres"),
-  quantity: z.number().int().positive("La cantidad debe ser positiva"),
+  quantity: z
+    .number({ error: "Indica la cantidad" })
+    .int("La cantidad debe ser un entero positivo")
+    .positive("La cantidad debe ser un entero positivo"),
 });
 
 /**
@@ -85,16 +98,16 @@ export const requestPartsSchema = z.object({
  */
 export const receivePartsSchema = z.object({
   partsRequestId: z
-    .number()
-    .int()
-    .positive("El ID de solicitud debe ser positivo"),
+    .number({ error: "Selecciona la solicitud de repuesto" })
+    .int("Selecciona la solicitud de repuesto")
+    .positive("Selecciona la solicitud de repuesto"),
 });
 
 /**
  * Esquema para registrar costo
  */
 export const registerCostSchema = z.object({
-  amount: z.number().positive("El monto debe ser positivo"),
+  amount: z.number({ error: "Indica el monto" }).positive("El monto debe ser positivo"),
   currency: z
     .string()
     .min(1, "La moneda es requerida")
@@ -104,14 +117,29 @@ export const registerCostSchema = z.object({
 /**
  * Esquema para regla de mantenimiento
  */
-export const maintenanceRuleSchema = z.object({
-  name: z
-    .string()
-    .min(1, "El nombre de la regla es requerido")
-    .max(255, "El nombre no puede exceder 255 caracteres"),
-  thresholdKm: z.number().positive("El umbral en km debe ser positivo"),
-  thresholdDays: z.number().positive("El umbral en días debe ser positivo"),
-});
+// Un umbral vacio es null ("no aplica"), nunca 0; la regla vence por lo que ocurra primero,
+// asi que basta con uno de los dos.
+export const maintenanceRuleSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "El nombre de la regla es requerido")
+      .max(255, "El nombre no puede exceder 255 caracteres"),
+    thresholdKm: z
+      .number({ error: "El umbral en km debe ser un número entero positivo" })
+      .int("El umbral en km debe ser un número entero positivo")
+      .positive("El umbral en km debe ser un número entero positivo")
+      .nullable(),
+    thresholdDays: z
+      .number({ error: "El umbral en días debe ser un número entero positivo" })
+      .int("El umbral en días debe ser un número entero positivo")
+      .positive("El umbral en días debe ser un número entero positivo")
+      .nullable(),
+  })
+  .refine((rule) => rule.thresholdKm !== null || rule.thresholdDays !== null, {
+    message: "Cada regla necesita al menos un umbral: km o días",
+  });
 
 /**
  * Esquema para crear cronograma
