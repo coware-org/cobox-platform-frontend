@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { Plus, RefreshCw, Search } from 'lucide-react';
-import { ApiErrorState } from '@/components/shared';
 import {
-  Badge,
   Button,
-  Card,
   DataTable,
   EmptyState,
   EntityLink,
@@ -15,7 +12,6 @@ import {
   KpiGrid,
   PageHeader,
   Select,
-  Skeleton,
   StatusBadge,
   useToast,
   type EmptyStateProps,
@@ -28,9 +24,9 @@ import { mapView, measuredFrom, queryView, type QueryView } from '@/lib/queryVie
 import { enumValue, int, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
 import { cn } from '@/utils';
 import { apiErrorMessage } from '@/utils/apiError';
-import { formatApiDateTime } from '@/utils/dates';
 import {
   MaintenancePlanDialog,
+  MaintenancePlansView,
   WorkOrderDialog,
   WorkOrderDrawer,
   type MaintenancePlanDialogType,
@@ -58,7 +54,6 @@ import {
 import {
   compareByStatusOrder,
   filterWorkOrders,
-  formatRuleThresholds,
   hasExtraFilters,
   PRIORITY_FILTERS,
   REASON_LABELS,
@@ -71,9 +66,8 @@ import {
   type WorkOrderStatusFilter,
   type WorkOrderTypeFilter,
 } from '../model/workOrders';
-import type { MaintenanceOrder, MaintenanceSchedule } from '../types';
+import type { MaintenanceOrder } from '../types';
 
-type TabKey = 'orders' | 'schedules';
 type OrderDialog = WorkOrderDialogType | null;
 type ScheduleDialogType = MaintenancePlanDialogType | null;
 
@@ -91,6 +85,12 @@ const WORK_ORDERS_URL = {
   sort: sort(['id', 'status', 'priority'], { default: 'status:desc,priority:desc' }),
   page: int({ default: 1, min: 1 }),
   size: int({ default: 20, min: 5, max: 100 }),
+};
+
+/** La pestaña y el plan consultado, también en la URL (R10). */
+const VIEW_URL = {
+  tab: enumValue(['orders', 'plans'], { default: 'orders' }),
+  planId: int({ default: 0, min: 1 }),
 };
 
 const STATUS_LABELS: Record<WorkOrderStatusFilter, string> = {
@@ -266,20 +266,17 @@ const PRIORITY_FILTER_LABELS: Record<WorkOrderPriorityFilter, string> = { all: '
  * servicio caído, "No disponible", nunca 0 (U02). El modelo de la OT no cambia: es del paso 5.
  */
 export function MaintenancePage() {
-  const [tab, setTab] = useState<TabKey>('orders');
+  const [{ tab, planId }, setView] = useUrlState(VIEW_URL);
   const [filters, setFilters] = useUrlState(WORK_ORDERS_URL);
   const detail = useUrlDetail('maintenanceOrderId');
   const [orderDialog, setOrderDialog] = useState<OrderDialog>(null);
   const [scheduleDialog, setScheduleDialog] = useState<ScheduleDialogType>(null);
-  const [scheduleSearch, setScheduleSearch] = useState('');
-  const [scheduleId, setScheduleId] = useState<number>();
-  const [localSchedule, setLocalSchedule] = useState<MaintenanceSchedule | null>(null);
 
   const { toast } = useToast();
   const ordersQuery = useMaintenanceOrders();
   const detailId = detail.id && /^\d+$/.test(detail.id) ? Number(detail.id) : undefined;
   const orderDetailQuery = useMaintenanceOrderById(detailId);
-  const scheduleQuery = useMaintenanceScheduleById(scheduleId);
+  const planQuery = useMaintenanceScheduleById(planId || undefined);
   const vehicleOptions = useEntityOptions('vehicle');
 
   const createOrder = useCreateMaintenanceOrder();
@@ -305,7 +302,7 @@ export function MaintenancePage() {
 
   const selectedOrder =
     orderDetailQuery.data ?? (detailId ? ((ordersQuery.data ?? []).find((order) => order.id === detailId) ?? null) : null);
-  const displayedSchedule = scheduleQuery.data ?? localSchedule;
+  const plan = planId ? (planQuery.data ?? null) : null;
   const filtered = hasExtraFilters(filters);
   const emptyProps = emptyFor(filters.status, filtered, () => setFilters({ type: 'all', priority: 'all', q: '' }));
   const orderMutationPending =
@@ -323,28 +320,17 @@ export function MaintenancePage() {
     },
   });
 
-  const handleSearchSchedule = () => {
-    const parsed = Number(scheduleSearch);
-    if (!Number.isInteger(parsed) || parsed <= 0) {
-      toast({ title: 'Ingresa un ID de programacion valido', type: 'error' });
-      return;
-    }
-    setScheduleId(parsed);
-    setLocalSchedule(null);
-  };
+  const planMutationPending =
+    createSchedule.isPending || updateRules.isPending || activateSchedule.isPending || deactivateSchedule.isPending || evaluateSchedule.isPending;
 
-  const handleScheduleMutation = (
-    mutation: { mutate: (id: number, options: { onSuccess: (schedule: MaintenanceSchedule) => void; onError: (error: unknown) => void }) => void },
+  const handlePlanMutation = (
+    mutation: { mutate: (id: number, options: { onSuccess: () => void; onError: (error: unknown) => void }) => void },
     successTitle: string,
   ) => {
-    if (!displayedSchedule) return;
-    mutation.mutate(displayedSchedule.id, {
-      onSuccess: (updated) => {
-        setLocalSchedule(updated);
-        setScheduleId(updated.id);
-        toast({ title: successTitle, type: 'success' });
-      },
-      onError: (error) => handleError(error, 'No se pudo actualizar la programacion'),
+    if (!plan) return;
+    mutation.mutate(plan.id, {
+      onSuccess: () => toast({ title: successTitle, type: 'success' }),
+      onError: (error) => handleError(error, 'No se pudo actualizar el plan'),
     });
   };
 
@@ -364,12 +350,12 @@ export function MaintenancePage() {
         title="Mantenimiento"
         description="Órdenes de trabajo (OT) del taller y planes de mantenimiento de la flota"
         actions={
-          <div role="tablist" aria-label="Vista" className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface p-1">
-            <Button role="tab" aria-selected={tab === 'orders'} variant={tab === 'orders' ? 'primary' : 'ghost'} onClick={() => setTab('orders')}>
+          <div role="tablist" aria-label="Vista" className="flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1">
+            <Button role="tab" aria-selected={tab === 'orders'} variant={tab === 'orders' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'orders' })}>
               {TERMS.workOrder.many}
             </Button>
-            <Button role="tab" aria-selected={tab === 'schedules'} variant={tab === 'schedules' ? 'primary' : 'ghost'} onClick={() => setTab('schedules')}>
-              Programaciones
+            <Button role="tab" aria-selected={tab === 'plans'} variant={tab === 'plans' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'plans' })}>
+              {TERMS.maintenancePlan.many}
             </Button>
           </div>
         }
@@ -441,19 +427,17 @@ export function MaintenancePage() {
           </section>
         </>
       ) : (
-        <SchedulesView
-          scheduleSearch={scheduleSearch}
-          setScheduleSearch={setScheduleSearch}
-          schedule={displayedSchedule}
-          isLoading={scheduleQuery.isLoading}
-          isError={scheduleQuery.isError}
-          onSearch={handleSearchSchedule}
+        <MaintenancePlansView
+          planId={planId || null}
+          view={queryView(planQuery)}
+          busy={planMutationPending}
+          onSearch={(id) => setView({ planId: id })}
           onCreate={() => setScheduleDialog('create-plan')}
-          onActivate={() => handleScheduleMutation(activateSchedule, 'Programacion activada')}
-          onDeactivate={() => handleScheduleMutation(deactivateSchedule, 'Programacion desactivada')}
-          onEvaluate={() => handleScheduleMutation(evaluateSchedule, 'Programacion evaluada')}
+          onActivate={() => handlePlanMutation(activateSchedule, 'Plan activado')}
+          onDeactivate={() => handlePlanMutation(deactivateSchedule, 'Plan desactivado')}
+          onEvaluate={() => handlePlanMutation(evaluateSchedule, 'Plan evaluado')}
           onEditRules={() => setScheduleDialog('rules')}
-          onRetry={() => void scheduleQuery.refetch()}
+          onRetry={() => void planQuery.refetch()}
         />
       )}
 
@@ -521,117 +505,25 @@ export function MaintenancePage() {
 
       <MaintenancePlanDialog
         type={scheduleDialog}
-        plan={displayedSchedule}
-        isSubmitting={createSchedule.isPending || updateRules.isPending}
+        plan={plan}
+        isSubmitting={planMutationPending}
         onClose={() => setScheduleDialog(null)}
         onCreate={(payload) => createSchedule.mutate(payload, {
           onSuccess: (created) => {
             setScheduleDialog(null);
-            setLocalSchedule(created);
-            setScheduleId(created.id);
-            setScheduleSearch(String(created.id));
-            toast({ title: 'Programacion creada', type: 'success' });
+            setView({ planId: created.id });
+            toast({ title: `Plan ${created.id} creado`, type: 'success' });
           },
-          onError: (error) => handleError(error, 'No se pudo crear la programacion'),
+          onError: (error) => handleError(error, 'No se pudo crear el plan'),
         })}
-        onRules={(payload) => displayedSchedule && updateRules.mutate({ scheduleId: displayedSchedule.id, payload }, {
-          onSuccess: (updated) => {
+        onRules={(payload) => plan && updateRules.mutate({ scheduleId: plan.id, payload }, {
+          onSuccess: () => {
             setScheduleDialog(null);
-            setLocalSchedule(updated);
-            setScheduleId(updated.id);
             toast({ title: 'Reglas actualizadas', type: 'success' });
           },
           onError: (error) => handleError(error, 'No se pudieron actualizar las reglas'),
         })}
       />
     </section>
-  );
-}
-
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold uppercase text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-medium text-slate-950">{value}</p>
-    </div>
-  );
-}
-
-function SchedulesView({
-  scheduleSearch,
-  setScheduleSearch,
-  schedule,
-  isLoading,
-  isError,
-  onSearch,
-  onCreate,
-  onActivate,
-  onDeactivate,
-  onEvaluate,
-  onEditRules,
-  onRetry,
-}: {
-  scheduleSearch: string;
-  setScheduleSearch: (value: string) => void;
-  schedule: MaintenanceSchedule | null | undefined;
-  isLoading: boolean;
-  isError: boolean;
-  onSearch: () => void;
-  onCreate: () => void;
-  onActivate: () => void;
-  onDeactivate: () => void;
-  onEvaluate: () => void;
-  onEditRules: () => void;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="space-y-4">
-      <Card className="border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
-        El backend actual no expone listado de programaciones. Usa busqueda por ID o crea una nueva programacion.
-      </Card>
-      <Card className="flex flex-col gap-3 p-5 md:flex-row md:items-center">
-        <Input aria-label="ID de programación" value={scheduleSearch} onChange={(event) => setScheduleSearch(event.target.value)} placeholder="ID de programacion" type="number" />
-        <Button onClick={onSearch}>Consultar</Button>
-        <Button variant="secondary" onClick={onCreate}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Crear programacion
-        </Button>
-      </Card>
-      {isError ? <ApiErrorState title="Programacion no encontrada" onRetry={onRetry} /> : null}
-      {isLoading ? <Skeleton className="h-40" /> : null}
-      {schedule ? (
-        <Card className="p-5">
-          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-950">Programacion #{schedule.id}</h2>
-              <p className="mt-1 text-sm text-slate-500">Vehiculo #{schedule.vehicleId}</p>
-            </div>
-            <Badge className={schedule.status === 'ACTIVE' ? 'bg-[#DFF6F1] text-[#0F766E]' : 'bg-slate-100 text-slate-700'}>
-              {schedule.status === 'ACTIVE' ? 'Activa' : 'Inactiva'}
-            </Badge>
-          </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <Info label="Ultima evaluacion" value={formatApiDateTime(schedule.lastEvaluationAt)} />
-            <Info label="Proxima evaluacion" value={formatApiDateTime(schedule.nextEvaluationAt)} />
-          </div>
-          <div className="mt-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-950">Reglas</h3>
-            <div className="grid gap-2 md:grid-cols-2">
-              {(schedule.rules ?? []).map((rule, index) => (
-                <div key={`${rule.name}-${index}`} className="rounded-lg border border-[#E2E8F0] p-3 text-sm">
-                  <p className="font-medium text-slate-950">{rule.name}</p>
-                  <p className="mt-1 text-slate-500">{formatRuleThresholds(rule)}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E2E8F0] pt-4">
-            {schedule.status === 'ACTIVE' ? <Button variant="secondary" onClick={onDeactivate}>Desactivar</Button> : <Button onClick={onActivate}>Activar</Button>}
-            <Button variant="secondary" onClick={onEvaluate}>Evaluar</Button>
-            <Button variant="secondary" onClick={onEditRules}>Actualizar reglas</Button>
-          </div>
-        </Card>
-      ) : null}
-    </div>
   );
 }

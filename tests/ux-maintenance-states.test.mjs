@@ -20,18 +20,22 @@ const { vehiclesService } = await vite.ssrLoadModule('/src/features/vehicles/ser
 
 const ok = (config, data) => ({ config, status: 200, statusText: 'OK', headers: {}, data });
 
+const failure = (config, status, message) =>
+  Promise.reject(Object.assign(new Error(`Request failed with status code ${status}`), {
+    isAxiosError: true, config, response: { status, data: { message }, headers: {}, config },
+  }));
+
 /** maintenance-service y las listas de fleet e iam, como los sirve el gateway. */
 const network = (status) => async (config) => {
-  if (status !== 200) {
-    return Promise.reject(Object.assign(new Error(`Request failed with status code ${status}`), {
-      isAxiosError: true, config, response: { status, data: { message: 'Service Unavailable' }, headers: {}, config },
-    }));
-  }
+  if (status !== 200) return failure(config, status, 'Service Unavailable');
   const url = config.url ?? '';
   const order = url.match(/^\/api\/v1\/maintenance-orders\/(\d+)$/);
   if (order) return ok(config, fixture.orders.find((item) => item.id === Number(order[1])));
   const plan = url.match(/^\/api\/v1\/maintenance-schedules\/(\d+)$/);
-  if (plan) return ok(config, fixture.schedules.find((item) => item.id === Number(plan[1])));
+  if (plan) {
+    const found = fixture.schedules.find((item) => item.id === Number(plan[1]));
+    return found ? ok(config, found) : failure(config, 404, `Maintenance schedule ${plan[1]} not found`);
+  }
   if (url === '/api/v1/maintenance-orders') return ok(config, fixture.orders);
   if (url === '/api/v1/vehicles') return ok(config, fixture.vehicles);
   if (url === '/api/v1/users') return ok(config, fixture.users);
@@ -179,7 +183,7 @@ test('el panel de una OT en curso conserva sus acciones', async () => {
   assert.match(drawer, /Para completar no puede quedar nada pendiente: hay 1 trabajo pendiente y 1 repuesto sin recibir\./);
 });
 
-test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL (R10)', { todo: 'hoy la pestaña y el plan viven en useState' }, async () => {
+test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL (R10)', async () => {
   const html = await renderPage('/maintenance?tab=plans&planId=1', 200);
   assert.match(html, /aria-selected="true"[^>]*>Planes de mantenimiento</);
   assert.match(html, /Cambio de aceite/);
@@ -187,4 +191,23 @@ test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL 
   assert.match(html, /data-status="ACTIVE"[^>]*>[\s\S]*?Activo</);
   assert.match(html, />DMW-219</);
   assert.doesNotMatch(html, /Programaci[oó]n|Vehiculo #|backend/);
+});
+
+test('planes de mantenimiento: un número que no existe lo dice, en español y sin Reintentar', async () => {
+  const html = await renderPage('/maintenance?tab=plans&planId=9', 200);
+  assert.match(html, /No existe el plan 9/);
+  assert.match(html, /Revisa el número o crea un plan nuevo/);
+  assert.doesNotMatch(html, /not found|Reintentar/);
+  assert.match(html, /Crear plan/);
+});
+
+test('planes de mantenimiento: sin red o con un 503 se puede reintentar', async () => {
+  const url = '/maintenance?tab=plans&planId=1';
+  const offline = await renderPage(url, 'offline');
+  assert.match(offline, /Sin conexión/);
+  assert.match(offline, /Reintentar/);
+  const unavailable = await renderPage(url, 503);
+  assert.match(unavailable, /No pudimos cargar el plan/);
+  assert.match(unavailable, /Reintentar/);
+  assert.doesNotMatch(unavailable, JARGON);
 });
