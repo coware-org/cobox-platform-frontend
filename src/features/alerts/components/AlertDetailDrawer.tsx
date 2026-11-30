@@ -23,10 +23,10 @@ import {
 import { incidentPath } from '@/features/incidents/navigation';
 import type { IncidentSeverity, IncidentStatus } from '@/features/incidents/types';
 import type { DegradedSection } from '@/types';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage, conflictIncidentId } from '@/utils/apiError';
 import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
-import { alertActions, createIncidentAction, resolvedByLabel } from '../services/alertDetailState';
+import { alertActions, createIncidentAction, createIncidentOutcome, resolvedByLabel } from '../services/alertDetailState';
 import {
   useAcknowledgeAlert,
   useAlertDetail,
@@ -155,20 +155,21 @@ export function AlertDetailDrawer({
     }
 
     try {
-      const result = await createIncidentMutation.mutateAsync(alertId);
+      const outcome = createIncidentOutcome(await createIncidentMutation.mutateAsync(alertId));
       setIsCreateIncidentOpen(false);
-      toast({
-        title: result.created
-          ? 'Incidente creado desde la alerta'
-          : 'La alerta ya tenía un incidente vinculado',
-        type: 'success',
-      });
-      goToIncident(result.incidentUuid || null);
+      toast({ title: outcome.title, type: 'success' });
+      goToIncident(outcome.incidentId);
     } catch (error) {
       toast({
         title: apiErrorMessage(error, 'Error al crear el incidente desde la alerta'),
         type: 'error',
       });
+      // Un 409 con el incidente existente en el cuerpo lleva a ese incidente.
+      const existing = conflictIncidentId(error);
+      if (existing) {
+        setIsCreateIncidentOpen(false);
+        goToIncident(existing);
+      }
     }
   };
 

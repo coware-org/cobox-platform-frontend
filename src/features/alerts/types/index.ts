@@ -73,10 +73,13 @@ export type ReopenAlertPayload = {
   notes: string;
 };
 
+/** `IncidentFromAlertResource` de ai-validation. */
 export type CreateIncidentFromAlertResult = {
-  incidentId: string;
-  incidentUuid: string;
+  /** UUID del incidente creado o vinculado. */
+  incidentId: string | null;
   created: boolean;
+  /** `DRIVER_REPORT_EXISTS`: se vinculo el incidente que el conductor ya habia reportado (R6.3). */
+  reason: string | null;
 };
 
 export type AlertsSummary = {

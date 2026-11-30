@@ -10,6 +10,7 @@ import type {
   ResolveAlertPayload,
 } from '../types';
 
+import { toCreateIncidentResult } from './alertDetailState';
 import { mapAlerts, toAlert, toAlertDetail } from './alertMappers';
 
 function unwrapResource(data: unknown, keys: string[]): Record<string, unknown> | null {
@@ -77,21 +78,9 @@ export const alertsService = {
   async createIncidentFromAlert(
     alertId: string,
   ): Promise<CreateIncidentFromAlertResult> {
-    const response = await fleetApi.post<unknown>(
+    const { data } = await fleetApi.post<unknown>(
       `/api/v1/ai-validation/alerts/${alertId}/incident`,
     );
-    const resource =
-      unwrapResource(response.data, ['value', 'data', 'incident', 'resource']) ?? {};
-
-    const incidentId = String(resource.id ?? resource.incidentId ?? '');
-    const incidentUuid = String(
-      resource.incidentId ?? resource.incidentUuid ?? incidentId,
-    );
-    const created =
-      resource.created === true ||
-      resource.alreadyExists === false ||
-      response.status === 201;
-
-    return { incidentId, incidentUuid, created };
+    return toCreateIncidentResult(unwrapResource(data, ['value', 'data', 'resource']) ?? {});
   },
 };

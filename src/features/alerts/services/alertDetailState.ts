@@ -1,4 +1,4 @@
-import type { AlertStatus } from '../types';
+import type { AlertStatus, CreateIncidentFromAlertResult } from '../types';
 
 /**
  * Quien resolvio la alerta (R8.1): el subject del JWT del gestor o `incident:<id>` cuando la cerro
@@ -62,4 +62,25 @@ export function alertActions(status: AlertStatus | null | undefined) {
     canResolve: status === 'OPEN' || status === 'ACKNOWLEDGED',
     canReopen: status === 'RESOLVED',
   };
+}
+
+/** Lee `IncidentFromAlertResource` (`alertId`, `clientEvidenceId`, `incidentId`, `created`, `reason`). */
+export function toCreateIncidentResult(resource: Record<string, unknown>): CreateIncidentFromAlertResult {
+  const incidentId = resource.incidentId;
+  const reason = resource.reason;
+  return {
+    incidentId: typeof incidentId === 'string' && incidentId.trim() ? incidentId : null,
+    created: resource.created === true,
+    reason: typeof reason === 'string' && reason.trim() ? reason : null,
+  };
+}
+
+/** Aviso y destino tras crear (o vincular) el incidente de una alerta. */
+export function createIncidentOutcome(result: CreateIncidentFromAlertResult): { title: string; incidentId: string | null } {
+  const title = result.reason === 'DRIVER_REPORT_EXISTS'
+    ? 'Vinculada al reporte que ya hizo el conductor'
+    : result.created
+      ? 'Incidente creado desde la alerta'
+      : 'La alerta ya tenía un incidente vinculado';
+  return { title, incidentId: result.incidentId };
 }

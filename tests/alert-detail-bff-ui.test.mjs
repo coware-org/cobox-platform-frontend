@@ -109,3 +109,12 @@ test('una alerta reabierta muestra cuando y por que', () => {
   assert.match(html, /Reabierta el/);
   assert.match(html, /El conductor envio otra foto/);
 });
+
+test('crear incidente lee reason DRIVER_REPORT_EXISTS de ai-validation', async () => {
+  const incidentId = '9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31';
+  const result = await withAdapter(async (config) => {
+    assert.equal(config.url, `/api/v1/ai-validation/alerts/${alertId}/incident`);
+    return { config, status: 200, statusText: 'OK', headers: {}, data: { alertId, clientEvidenceId: 'e', incidentId, created: false, reason: 'DRIVER_REPORT_EXISTS' } };
+  }, () => alertsService.createIncidentFromAlert(alertId));
+  assert.deepEqual(result, { incidentId, created: false, reason: 'DRIVER_REPORT_EXISTS' });
+});
