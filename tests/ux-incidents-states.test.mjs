@@ -172,3 +172,28 @@ test('?incidentId= de un reporte del conductor: dice qué no trae y qué parte n
   assert.match(html, /sin alerta ni evidencia vinculadas/);
   assert.match(html, /Parte del detalle no está disponible/);
 });
+
+// attention-dashboard W2, tarea 27 — los destinos de K2 y K3 en la URL.
+
+test('?responsible=none: solo los activos sin responsable, con el filtro visible y quitable', async () => {
+  const html = await renderPage('/incidents?responsible=none', 200);
+  assert.deepEqual(rowIds(html), ['2', '4']);
+  assert.match(html, /<button[^>]*data-filter="responsible"[^>]*aria-pressed="true"[^>]*>[\s\S]*?Sin responsable/);
+});
+
+test('sin ?responsible: la lista y la barra de filtros no cambian', async () => {
+  const html = await renderPage('/incidents', 200);
+  assert.deepEqual(rowIds(html), ['1', '3', '2', '4']);
+  assert.doesNotMatch(html, /data-filter="responsible"/);
+});
+
+test('destino de K3: activos sin responsable, más grave primero', async () => {
+  const html = await renderPage('/incidents?status=OPEN,IN_PROGRESS,ESCALATED&responsible=none&sort=severity:desc,reportedAt:asc', 200);
+  assert.deepEqual(rowIds(html), ['2', '4']);
+  assert.match(html, /<option value="active" selected="">Activos<\/option>/);
+});
+
+test('destino de K2: activos críticos y altos, el más antiguo primero', async () => {
+  const html = await renderPage('/incidents?status=OPEN,IN_PROGRESS,ESCALATED&severity=CRITICAL,HIGH&sort=reportedAt:asc', 200);
+  assert.deepEqual(rowIds(html), ['3', '1', '2']);
+});

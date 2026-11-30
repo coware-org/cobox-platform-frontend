@@ -219,3 +219,18 @@ test('planes de mantenimiento: sin red o con un 503 se puede reintentar', async 
   assert.match(unavailable, /Reintentar/);
   assert.doesNotMatch(unavailable, JARGON);
 });
+
+// attention-dashboard W2, tarea 28: el destino de K5 en la URL.
+
+test('destino de K5: OT sin cerrar de prioridad crítica o alta, la más urgente y la más antigua primero', async () => {
+  const html = await renderPage('/maintenance?status=OPEN,SCHEDULED,IN_PROGRESS&priority=CRITICAL,HIGH&sort=priority:desc,createdAt:asc', 200);
+  assert.deepEqual(rowIds(html), ['1', '6']);
+  assert.match(html, /<option value="pending" selected="">Sin cerrar<\/option>/);
+  assert.match(html, /<option value="urgent" selected="">Crítica o alta<\/option>/);
+  assert.match(html, /<th[^>]*data-column="priority"[^>]*aria-sort="descending"/);
+});
+
+test('sin los parámetros nuevos, los filtros no ofrecen los grupos del dashboard', async () => {
+  const html = await renderPage('/maintenance', 200);
+  assert.doesNotMatch(html, /value="pending"|value="urgent"/);
+});

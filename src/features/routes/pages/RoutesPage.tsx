@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Button, DataBoundary, EmptyState, PageHeader, Select, Skeleton, useToast } from '@/components/ui';
 import { UrlSearchInput } from '@/components/ui/url-search-input';
 import { useDrivers } from '@/features/drivers';
@@ -9,7 +9,8 @@ import { entityOptions, resolveEntityName, searchKey, type EntitySources } from 
 import { statusSpec } from '@/lib/domain/statuses';
 import { useUsersDirectory } from '@/lib/domain/useEntityName';
 import { mapView, queryView } from '@/lib/queryView';
-import { enumValue, isFleetId, text, useUrlDetail, useUrlState } from '@/lib/urlState';
+import { isFleetId, text, useUrlDetail, useUrlState } from '@/lib/urlState';
+import { cn } from '@/utils';
 import { apiErrorMessage } from '@/utils/apiError';
 import { CreateRouteDialog, RouteAssignmentDialog, RouteCard, RouteDrawer } from '../components';
 import {
@@ -19,15 +20,64 @@ import {
   useMarkRouteInProgress,
   useRoutes,
 } from '../hooks';
+import {
+  hasAttentionFilters,
+  matchesAttention,
+  matchesRouteStatus,
+  NO_ATTENTION_FILTERS,
+  ROUTE_ATTENTION_URL,
+  ROUTE_STATUS_FILTERS,
+  ROUTE_STATUS_PARAM,
+  sortRoutes,
+  type RouteAttentionFilters,
+  type RouteStatusFilter,
+} from '../model/attentionFilters';
 import type { CreateRoutePayload, Route } from '../types';
 
-const STATUS_FILTERS = ['all', 'PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
 const ROUTES_URL = {
   q: text(),
-  status: enumValue(STATUS_FILTERS, { default: 'all' }),
+  status: ROUTE_STATUS_PARAM,
   driver: text(),
   vehicle: text(),
+  ...ROUTE_ATTENTION_URL,
 };
+
+function statusFilterLabel(status: RouteStatusFilter): string {
+  if (status === 'all') return 'Todos los estados';
+  if (status === 'active') return 'Planificadas o en curso';
+  return statusSpec('route.status', status).label;
+}
+
+/** Los filtros que solo llegan por enlace desde el dashboard de atención, con su texto. */
+const ATTENTION_CHIPS: { key: keyof RouteAttentionFilters; label: string; active: (filters: RouteAttentionFilters) => boolean }[] = [
+  { key: 'assignment', label: 'Sin conductor o vehículo', active: (filters) => filters.assignment === 'missing' },
+  { key: 'departure', label: 'Salen en menos de 2 h', active: (filters) => filters.departure === 'next2h' },
+  { key: 'late', label: 'Retrasadas', active: (filters) => filters.late },
+  { key: 'conflict', label: 'Vehículo no disponible', active: (filters) => filters.conflict === 'vehicleUnavailable' },
+];
+
+/**
+ * Un filtro de atención puesto (K1, K8 o K9 del dashboard): se ve mientras está y se quita con un
+ * clic. Sin ellos, la barra de filtros no cambia.
+ */
+function AttentionChip({ id, label, onClear }: { id: string; label: string; onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      data-filter={id}
+      aria-pressed="true"
+      onClick={onClear}
+      title="Quitar el filtro"
+      className={cn(
+        'inline-flex h-10 items-center gap-1 rounded-full border border-brand bg-brand-subtle px-3 text-sm font-medium text-brand',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+      )}
+    >
+      {label}
+      <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
 
 /** Nombre del conductor y placa del vehículo de la tarjeta, sin correos ni "#". */
 function assignmentLabels(route: Route, sources: EntitySources) {
@@ -63,17 +113,30 @@ export function RoutesPage() {
   const sources: EntitySources = { drivers, vehicles, users };
 
   const term = searchKey(filters.q);
-  const view = mapView(queryView(routesQuery), (list) => list.filter((route) => {
-    const labels = assignmentLabels(route, sources);
-    const driver = route.driverId ? drivers.find(({ id }) => id === route.driverId) : undefined;
-    const matchesSearch = !term || [route.id, route.title, labels.driver, labels.vehicle, driver?.email ?? '', driver?.licenceNumber ?? '']
-      .some((field) => searchKey(field).includes(term));
-    return matchesSearch
-      && (filters.status === 'all' || route.status === filters.status)
-      && (!filters.driver || route.driverId === filters.driver)
-      && (!filters.vehicle || route.vehicleId === filters.vehicle);
-  }));
-  const filtered = Boolean(filters.q || filters.driver || filters.vehicle || filters.status !== 'all');
+  const vehicleStatuses = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle.status]));
+  const routesView = mapView(queryView(routesQuery), (list) => {
+    // Los filtros de atención miden contra el instante en que se leyeron las rutas: el `asOf` de
+    // la lista, como el de fleet al contar. Se mueve con cada refresco.
+    const context = { now: routesQuery.dataUpdatedAt, vehicleStatus: (vehicleId: string) => vehicleStatuses.get(vehicleId) };
+    return sortRoutes(list.filter((route) => {
+      const labels = assignmentLabels(route, sources);
+      const driver = route.driverId ? drivers.find(({ id }) => id === route.driverId) : undefined;
+      const matchesSearch = !term || [route.id, route.title, labels.driver, labels.vehicle, driver?.email ?? '', driver?.licenceNumber ?? '']
+        .some((field) => searchKey(field).includes(term));
+      return matchesSearch
+        && matchesRouteStatus(route.status, filters.status)
+        && (!filters.driver || route.driverId === filters.driver)
+        && (!filters.vehicle || route.vehicleId === filters.vehicle)
+        && matchesAttention(route, filters, context);
+    }), filters.sort);
+  });
+  // Sin los vehículos no se sabe qué ruta tiene el suyo en taller: "no disponible", nunca vacío.
+  const vehiclesView = queryView(vehiclesQuery);
+  const view = filters.conflict !== 'any' && vehiclesView.status !== 'ok' && vehiclesView.status !== 'empty'
+    ? mapView(vehiclesView, (): Route[] => [])
+    : routesView;
+  const attentionFiltered = hasAttentionFilters(filters);
+  const filtered = Boolean(filters.q || filters.driver || filters.vehicle || filters.status !== 'all' || attentionFiltered);
 
   // Crear la ruta y configurarla son pasos separados, pero una ruta vacía no sirve: en cuanto el
   // backend la devuelve se abre la asignación para dejarla lista sin cambiar de pantalla.
@@ -167,12 +230,20 @@ export function RoutesPage() {
           onChange={(event) => setFilters({ status: event.target.value as typeof filters.status })}
           className="w-full sm:w-auto"
         >
-          {STATUS_FILTERS.map((status) => (
+          {ROUTE_STATUS_FILTERS.filter((status) => status !== 'active' || filters.status === 'active').map((status) => (
             <option key={status} value={status}>
-              {status === 'all' ? 'Todos los estados' : statusSpec('route.status', status).label}
+              {statusFilterLabel(status)}
             </option>
           ))}
         </Select>
+        {ATTENTION_CHIPS.filter((chip) => chip.active(filters)).map((chip) => (
+          <AttentionChip
+            key={chip.key}
+            id={chip.key}
+            label={chip.label}
+            onClear={() => setFilters({ [chip.key]: NO_ATTENTION_FILTERS[chip.key] })}
+          />
+        ))}
       </div>
 
       <DataBoundary
@@ -186,7 +257,7 @@ export function RoutesPage() {
         empty={filtered ? (
           <EmptyState
             variant="filtered"
-            action={{ onClick: () => setFilters({ q: '', status: 'all', driver: '', vehicle: '' }) }}
+            action={{ onClick: () => setFilters({ q: '', status: 'all', driver: '', vehicle: '', ...NO_ATTENTION_FILTERS }) }}
           />
         ) : <EmptyState variant="no-data" title="Sin rutas registradas" />}
         onRetry={() => void routesQuery.refetch()}

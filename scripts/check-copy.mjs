@@ -124,6 +124,8 @@ export const MIGRATED_FILES = [
   // PR 10: Rutas (la tarjeta y el diálogo de asignación los rehace el despacho, paso 3).
   'src/features/routes/pages/RoutesPage.tsx',
   'src/features/routes/components/RouteDrawer.tsx',
+  // attention-dashboard W2: filtros de atención de Rutas.
+  'src/features/routes/model/attentionFilters.ts',
   // PR 11: Dashboard (solo primitivas).
   'src/features/dashboard/pages/DashboardPage.tsx',
   'src/features/dashboard/components/DashboardStatusChart.tsx',
@@ -132,6 +134,8 @@ export const MIGRATED_FILES = [
   'src/features/dashboard/utils/dashboardKpis.ts',
   'src/features/dashboard/utils/statusChart.ts',
   'src/features/dashboard/utils/summaryLabels.ts',
+  // attention-dashboard W2: destinos de los KPI.
+  'src/features/dashboard/model/targets.ts',
   // attention-dashboard W1: barra segmentada.
   'src/components/ui/status-breakdown.tsx',
 ];

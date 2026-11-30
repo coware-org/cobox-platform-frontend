@@ -4,6 +4,7 @@
  */
 import { statusSpec, type StatusDomain } from '../../../lib/domain/statuses.ts';
 import { formatDistance, formatNumber } from '../../../lib/format.ts';
+import { enumGroup, sort, type Codec, type SortItem } from '../../../lib/urlState.ts';
 import type {
   MaintenanceOrder,
   MaintenanceOrderStatus,
@@ -20,13 +21,46 @@ export const WORK_ORDER_TYPES = ['PREVENTIVE', 'CORRECTIVE', 'PREDICTIVE'] as co
 /** Cerrada: ya no queda nada por hacer en el taller. */
 export const CLOSED_STATUSES: readonly MaintenanceOrderStatus[] = ['COMPLETED', 'CANCELLED'];
 
-/** El filtro de estado: todas (por defecto), las cerradas o un estado concreto. */
-export const STATUS_FILTERS = ['all', 'closed', ...WORK_ORDER_STATUSES] as const;
+/** Sin cerrar: todavía queda trabajo en el taller (K5 del dashboard de atención). */
+export const PENDING_STATUSES = ['OPEN', 'SCHEDULED', 'IN_PROGRESS'] as const satisfies readonly MaintenanceOrderStatus[];
+/** Las dos prioridades que el dashboard de atención trata como urgentes (K5). */
+export const URGENT_PRIORITIES = ['CRITICAL', 'HIGH'] as const satisfies readonly MaintenancePriority[];
+
+/**
+ * El filtro de estado: todas (por defecto), las cerradas, un estado concreto o, solo por enlace
+ * desde el dashboard de atención, las que siguen sin cerrar (`pending`).
+ */
+export const STATUS_FILTERS = ['all', 'closed', ...WORK_ORDER_STATUSES, 'pending'] as const;
 export type WorkOrderStatusFilter = (typeof STATUS_FILTERS)[number];
 export const TYPE_FILTERS = ['all', ...WORK_ORDER_TYPES] as const;
 export type WorkOrderTypeFilter = (typeof TYPE_FILTERS)[number];
-export const PRIORITY_FILTERS = ['all', ...WORK_ORDER_PRIORITIES] as const;
+/** Igual: `urgent` (crítica o alta) solo llega por enlace desde el dashboard de atención. */
+export const PRIORITY_FILTERS = ['all', ...WORK_ORDER_PRIORITIES, 'urgent'] as const;
 export type WorkOrderPriorityFilter = (typeof PRIORITY_FILTERS)[number];
+
+/** Los filtros que solo llegan por enlace: el `<select>` los ofrece solo mientras están puestos. */
+export const LINK_ONLY_FILTERS: readonly string[] = ['pending', 'urgent'];
+
+export const WORK_ORDER_STATUS_PARAM = enumGroup(STATUS_FILTERS, { default: 'all', group: 'pending', members: PENDING_STATUSES });
+export const WORK_ORDER_PRIORITY_PARAM = enumGroup(PRIORITY_FILTERS, { default: 'all', group: 'urgent', members: URGENT_PRIORITIES });
+
+const workOrderSort = sort(['id', 'status', 'priority'], { default: 'status:desc,priority:desc' });
+
+/**
+ * `?sort=`. La lista de OT no trae la fecha de alta: `createdAt` se lee como el número de OT, que
+ * maintenance-service asigna en orden de creación.
+ */
+export const WORK_ORDER_SORT_PARAM: Codec<SortItem[]> = {
+  defaultValue: workOrderSort.defaultValue,
+  parse: (raw) =>
+    workOrderSort.parse(
+      raw
+        .split(',')
+        .map((part) => part.trim().replace(/^createdAt:/, 'id:'))
+        .join(','),
+    ),
+  serialize: (items) => workOrderSort.serialize(items),
+};
 
 export type WorkOrderCounts = { total: number; open: number; scheduled: number; inProgress: number; closed: number };
 
@@ -59,7 +93,14 @@ export type WorkOrderFilters = {
 function matchesStatus(status: MaintenanceOrderStatus, filter: WorkOrderStatusFilter): boolean {
   if (filter === 'all') return true;
   if (filter === 'closed') return CLOSED_STATUSES.includes(status);
+  if (filter === 'pending') return (PENDING_STATUSES as readonly MaintenanceOrderStatus[]).includes(status);
   return status === filter;
+}
+
+function matchesPriority(priority: MaintenancePriority, filter: WorkOrderPriorityFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'urgent') return (URGENT_PRIORITIES as readonly MaintenancePriority[]).includes(priority);
+  return priority === filter;
 }
 
 const fold = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -77,7 +118,7 @@ export function filterWorkOrders(
   return orders.filter((order) => {
     if (!matchesStatus(order.status, filters.status)) return false;
     if (filters.type !== 'all' && order.maintenanceType !== filters.type) return false;
-    if (filters.priority !== 'all' && order.priority !== filters.priority) return false;
+    if (!matchesPriority(order.priority, filters.priority)) return false;
     if (!term) return true;
     const haystack = [
       `OT ${order.id}`,

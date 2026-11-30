@@ -55,6 +55,27 @@ export function enumList<const V extends string>(values: readonly V[], options: 
   };
 }
 
+/**
+ * Uno de una lista cerrada, o un grupo con nombre (`pending` = abiertas, programadas o en curso).
+ * En la URL el grupo se escribe como la lista de sus miembros (`?status=OPEN,SCHEDULED,IN_PROGRESS`)
+ * y se lee en cualquier orden: así lo enlaza el dashboard de atención (attention-dashboard R9).
+ */
+export function enumGroup<const V extends string>(
+  values: readonly V[],
+  options: { default: V; group: V; members: readonly string[] },
+): Codec<V> {
+  const { group, members } = options;
+  const isGroup = (raw: string) => {
+    const items = new Set(raw.split(',').map((item) => item.trim()));
+    return items.size === members.length && members.every((member) => items.has(member));
+  };
+  return {
+    defaultValue: options.default,
+    parse: (raw) => (isGroup(raw) ? group : (values as readonly string[]).includes(raw) ? (raw as V) : undefined),
+    serialize: (value) => (value === group ? members.join(',') : value),
+  };
+}
+
 /** Entero acotado (`?page=2`). Fuera de rango o con decimales se ignora. */
 export function int(options: { default: number; min?: number; max?: number }): Codec<number> {
   const { min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER } = options;
