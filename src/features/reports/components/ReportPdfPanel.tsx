@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, Card } from '@/components/ui';
 import { errorMessage, httpStatus, useReportDocument, useRequestReportDocument } from '../hooks';
 import { formatDateTime } from '../model/format';
-import { pdfPanelState } from '../model/pdfPanel';
+import { PDF_FAILED_MESSAGE, pdfPanelState } from '../model/pdfPanel';
 import { reportRunsService } from '../services/reportsService';
 import { PdfViewer } from './PdfViewer';
 
@@ -79,7 +79,7 @@ export function ReportPdfPanel({ runId }: { runId: string }) {
         </p>
       ) : null}
       {state === 'failed' ? (
-        <p className="text-sm text-status-critical-fg">{documentQuery.data?.lastError ?? 'No se pudo generar el PDF.'}</p>
+        <p className="text-sm text-status-critical-fg">{PDF_FAILED_MESSAGE}</p>
       ) : null}
       {request.isError ? <p className="text-sm text-status-critical-fg">{errorMessage(request.error) ?? 'No se pudo pedir el PDF.'}</p> : null}
       {loadError ? <p className="text-sm text-status-critical-fg">{loadError}</p> : null}
