@@ -15,6 +15,8 @@ import type {
   MaintenanceOrderStatus,
   MaintenancePriority,
   MaintenanceType,
+  MaintenanceScheduleStatus,
+  PartsRequestStatus,
 } from '../../features/maintenance/types/index.ts';
 import type { OrderStatus } from '../../features/orders/types/index.ts';
 import type { ReportRunStatus } from '../../features/reports/types/index.ts';
@@ -118,6 +120,16 @@ const STATUS_MAPS = {
     CORRECTIVE: e('Correctivo', 'neutral'),
     PREDICTIVE: e('Predictivo', 'neutral'),
   } satisfies Record<MaintenanceType, Entry>,
+  // El repuesto de una OT: masculino. Solicitado espera al proveedor.
+  'maintenance.part': {
+    REQUESTED: e('Solicitado', 'warning'),
+    RECEIVED: e('Recibido', 'ok'),
+  } satisfies Record<PartsRequestStatus, Entry>,
+  // El plan de mantenimiento: masculino. Inactivo no es una alarma.
+  'maintenance.plan': {
+    ACTIVE: e('Activo', 'ok'),
+    INACTIVE: e('Inactivo', 'neutral'),
+  } satisfies Record<MaintenanceScheduleStatus, Entry>,
   // El reporte: masculino.
   'report.run': {
     PENDING: e('En preparación', 'info'),

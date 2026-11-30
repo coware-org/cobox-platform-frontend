@@ -62,7 +62,8 @@ test('entityHref: el detalle de cada tipo por su parámetro de URL (R10.2); el u
 });
 
 test('entityLinkHref solo enlaza a las pantallas que ya leen su parámetro (ENTITY_ROUTES_READY)', () => {
-  assert.deepEqual([...ENTITY_ROUTES_READY].sort(), ['alert', 'evidence', 'incident']);
+  assert.deepEqual([...ENTITY_ROUTES_READY].sort(), ['alert', 'evidence', 'incident', 'maintenanceOrder']);
+  assert.equal(entityLinkHref('maintenanceOrder', '3'), '/maintenance?maintenanceOrderId=3');
   assert.equal(entityLinkHref('alert', 'a-1'), '/smartvision?alertId=a-1');
   assert.equal(entityLinkHref('vehicle', '10'), null);
   assert.equal(entityLinkHref('incident', ''), null);

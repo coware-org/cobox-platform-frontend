@@ -137,10 +137,12 @@ Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mi
   - En Chrome sobre el fixture: sin scroll horizontal a 1024, 1280, 1440 y 1920 px; Lighthouse Accesibilidad 100 con y sin el panel; Enter abre y Escape vuelve a la lista. axe-core 4.10.2 sobre el preview queda para la descripción del PR.
 
 ## PR 8 — Mantenimiento, solo primitivas (`feat(maintenance)`)
-- [ ] 38. Fixture. KPI con `Measured`, porque hoy pinta 0 mientras carga (U02). `StatusBadge` para el estado, la prioridad y el tipo traducidos (U16).
-- [ ] 39. "Vehículo ID" y "Técnico ID" pasan a `EntitySelect` (U13). `formatMoney` de `lib/format` (U17). El panel de OT pasa a `Drawer`, con `maintenanceOrderId` en la URL. `FormField` en los formularios.
-- [ ] 40. Borra los 3 `MetricCard`, las clases de badge en línea, el `formatMoney` local y `ChangeStatusDialog`, que no se usaba (R13.5).
-- [ ] 41. Grep, axe (`select-name` × 3 a 0) y responsive.
+- [x] 38. Fixture. KPI con `Measured`, porque hoy pinta 0 mientras carga (U02). `StatusBadge` para el estado, la prioridad y el tipo traducidos (U16).
+- [x] 39. "Vehículo ID" y "Técnico ID" pasan a `EntitySelect` (U13). `formatMoney` de `lib/format` (U17). El panel de OT pasa a `Drawer`, con `maintenanceOrderId` en la URL. `FormField` en los formularios.
+- [x] 40. Borra los 3 `MetricCard`, las clases de badge en línea, el `formatMoney` local y `ChangeStatusDialog`, que no se usaba (R13.5).
+- [x] 41. Grep, axe (`select-name` × 3 a 0) y responsive.
+  - `tests/ux-maintenance-closing.test.mjs` verifica tokens, copy, código retirado, etiquetas y anchos de columna.
+  - Chromium con el fixture local y axe-core 4.10.2 dio 0 infracciones en la lista, el detalle de OT, la consulta de plan y ambos formularios de creación. La lista cabe sin desborde a 1024, 1280, 1440 y 1920 px. Enter abre la OT y Escape devuelve el foco a la fila.
 
 ## PR 9 — Vehículos y Conductores (`feat(vehicles)` + `feat(drivers)`, dos commits de pantalla)
 - [ ] 42. Vehículos: fixture, `KpiCard` sin `truncate`, `DataTable`, `vehicleId` en la URL, `Drawer` y `StatusBadge`. Borra `MetricCard`, `VehicleStatusBadge`, `VehicleDetailsPanel` y `src/modules/vehicles`.

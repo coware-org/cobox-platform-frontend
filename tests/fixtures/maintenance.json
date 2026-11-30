@@ -1,0 +1,129 @@
+{
+  "orders": [
+    {
+      "id": 1,
+      "vehicleId": 10,
+      "maintenanceType": "CORRECTIVE",
+      "priority": "HIGH",
+      "status": "IN_PROGRESS",
+      "reason": "BREAKDOWN",
+      "openingOdometer": 120500,
+      "closingOdometer": null,
+      "scheduledTimelapseDays": 3,
+      "jobs": [
+        { "id": 11, "description": "Cambiar pastillas de freno delanteras", "completed": true },
+        { "id": 12, "description": "Revisar discos de freno", "completed": false }
+      ],
+      "partsRequests": [
+        { "id": 21, "partName": "Pastillas de freno", "quantity": 2, "status": "RECEIVED" },
+        { "id": 22, "partName": "Disco de freno", "quantity": 1, "status": "REQUESTED" }
+      ],
+      "totalCostAmount": 1450,
+      "totalCostCurrency": "PEN",
+      "technicianId": 31
+    },
+    {
+      "id": 2,
+      "vehicleId": 11,
+      "maintenanceType": "PREVENTIVE",
+      "priority": "MEDIUM",
+      "status": "OPEN",
+      "reason": "SCHEDULED",
+      "openingOdometer": 80000,
+      "closingOdometer": null,
+      "scheduledTimelapseDays": 1,
+      "jobs": [],
+      "partsRequests": [],
+      "totalCostAmount": null,
+      "totalCostCurrency": null,
+      "technicianId": null
+    },
+    {
+      "id": 3,
+      "vehicleId": 12,
+      "maintenanceType": "PREVENTIVE",
+      "priority": "LOW",
+      "status": "SCHEDULED",
+      "reason": "INSPECTION",
+      "openingOdometer": 45210,
+      "closingOdometer": null,
+      "scheduledTimelapseDays": 2,
+      "jobs": [],
+      "partsRequests": [],
+      "totalCostAmount": null,
+      "totalCostCurrency": null,
+      "technicianId": 32
+    },
+    {
+      "id": 4,
+      "vehicleId": 10,
+      "maintenanceType": "PREDICTIVE",
+      "priority": "CRITICAL",
+      "status": "COMPLETED",
+      "reason": "INSPECTION",
+      "openingOdometer": 118000,
+      "closingOdometer": 118050,
+      "scheduledTimelapseDays": 1,
+      "jobs": [{ "id": 13, "description": "Diagnóstico de la caja de cambios", "completed": true }],
+      "partsRequests": [],
+      "totalCostAmount": 320.5,
+      "totalCostCurrency": "PEN",
+      "technicianId": 31
+    },
+    {
+      "id": 5,
+      "vehicleId": 13,
+      "maintenanceType": "CORRECTIVE",
+      "priority": "MEDIUM",
+      "status": "CANCELLED",
+      "reason": "OTHER",
+      "openingOdometer": 61000,
+      "closingOdometer": null,
+      "scheduledTimelapseDays": 1,
+      "jobs": [],
+      "partsRequests": [],
+      "totalCostAmount": null,
+      "totalCostCurrency": null,
+      "technicianId": null
+    },
+    {
+      "id": 6,
+      "vehicleId": 999,
+      "maintenanceType": "CORRECTIVE",
+      "priority": "HIGH",
+      "status": "OPEN",
+      "reason": "BREAKDOWN",
+      "openingOdometer": 1000,
+      "closingOdometer": null,
+      "scheduledTimelapseDays": 1,
+      "jobs": [],
+      "partsRequests": [],
+      "totalCostAmount": null,
+      "totalCostCurrency": null,
+      "technicianId": null
+    }
+  ],
+  "schedules": [
+    {
+      "id": 1,
+      "vehicleId": 10,
+      "status": "ACTIVE",
+      "rules": [
+        { "name": "Cambio de aceite", "thresholdKm": 10000, "thresholdDays": 180 },
+        { "name": "Revisión de frenos", "thresholdKm": null, "thresholdDays": 90 }
+      ],
+      "lastEvaluationAt": "2026-11-28T14:00:00Z",
+      "nextEvaluationAt": "2026-12-28T14:00:00Z"
+    }
+  ],
+  "vehicles": [
+    { "id": 10, "plateNumber": "DMW-219", "capacityKg": 1000, "vehicleStatus": "IN_MAINTENANCE" },
+    { "id": 11, "plateNumber": "ABC-123", "capacityKg": 1500, "vehicleStatus": "OPERATIONAL" },
+    { "id": 12, "plateNumber": "XYZ-987", "capacityKg": 800, "vehicleStatus": "OPERATIONAL" },
+    { "id": 13, "plateNumber": "BCD-456", "capacityKg": 2000, "vehicleStatus": "OUT_OF_SERVICE" }
+  ],
+  "users": [
+    { "id": 31, "auth0Subject": "auth0|lucia", "email": "lucia.paredes@cobox.test", "firstName": "Lucía", "lastName": "Paredes" },
+    { "id": 32, "auth0Subject": "auth0|marco", "email": "marco.diaz@cobox.test", "firstName": "Marco", "lastName": "Díaz" }
+  ]
+}

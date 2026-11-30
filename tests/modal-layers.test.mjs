@@ -18,7 +18,11 @@ function sources(dir) {
 
 test('toda capa modal (velo a pantalla completa) se cierra con Escape y devuelve el foco', () => {
   const overlays = sources('src').filter((path) => readFileSync(path, 'utf8').includes('fixed inset-0'));
-  assert.ok(overlays.length >= 7, `se esperaban los 7 diálogos y paneles, hay ${overlays.length}`);
+  // Los paneles copiados se van borrando al migrar cada pantalla (ux-foundations R8): quedan, como
+  // mínimo, las dos primitivas que los sustituyen.
+  for (const primitive of ['src/components/ui/dialog.tsx', 'src/components/ui/drawer.tsx']) {
+    assert.ok(overlays.includes(primitive), `el escaneo encuentra ${primitive}`);
+  }
   const missing = overlays.filter((path) => !readFileSync(path, 'utf8').includes('useDismissableLayer('));
   assert.deepEqual(missing, []);
 });

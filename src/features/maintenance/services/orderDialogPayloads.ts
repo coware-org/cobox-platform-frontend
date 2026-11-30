@@ -23,7 +23,10 @@ import {
 /** Valores del formulario tal como los escribe el gestor. */
 export type OrderForm = Record<string, string | undefined>;
 
-export type ParsedPayload<T> = { ok: true; payload: T } | { ok: false; errors: string[] };
+/** `fields`: el primer error de cada campo, para pintarlo bajo su control (`FormField`). */
+export type ParsedPayload<T> =
+  | { ok: true; payload: T }
+  | { ok: false; errors: string[]; fields: Record<string, string> };
 
 // Vacio = undefined para que el esquema lo reporte como "falta el dato". Number('') daria 0
 // y el backend lo guardaria como un valor real (odometro 0, cantidad 0...).
@@ -35,7 +38,12 @@ function toNumber(value: string | undefined): number | undefined {
 function parseWith<T>(schema: z.ZodType<T>, input: unknown): ParsedPayload<T> {
   const parsed = schema.safeParse(input);
   if (parsed.success) return { ok: true, payload: parsed.data };
-  return { ok: false, errors: [...new Set(parsed.error.issues.map((issue) => issue.message))] };
+  const fields: Record<string, string> = {};
+  for (const issue of parsed.error.issues) {
+    const key = String(issue.path[0] ?? '');
+    if (key && !(key in fields)) fields[key] = issue.message;
+  }
+  return { ok: false, errors: [...new Set(parsed.error.issues.map((issue) => issue.message))], fields };
 }
 
 export function parseCreateOrder(form: OrderForm): ParsedPayload<CreateMaintenanceOrderPayload> {
