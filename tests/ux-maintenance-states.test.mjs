@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import fixture from './fixtures/maintenance.json' with { type: 'json' };
+import { vite } from './helpers/vite.mjs';
+
+// ux-foundations PR 8, tarea 38 (R5.5, R14.4): la página de Mantenimiento sin red, cargando, con un
+// 503 y con datos, contra la red simulada (el adaptador de axios), antes de migrarla. Solo
+// primitivas: las llamadas al backend y el modelo de la OT no cambian (eso es el paso 5).
+
+const { MaintenancePage } = await vite.ssrLoadModule('/src/features/maintenance/pages/MaintenancePage.tsx');
+const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
+const { fleetApi } = await vite.ssrLoadModule('/src/services/api.ts');
+const { maintenanceService } = await vite.ssrLoadModule('/src/features/maintenance/services/maintenanceService.ts');
+const { ENTITY_QUERY_KEYS, usersDirectoryService } = await vite.ssrLoadModule('/src/lib/domain/useEntityName.ts');
+const { vehiclesService } = await vite.ssrLoadModule('/src/features/vehicles/services/vehiclesService.ts');
+
+const ok = (config, data) => ({ config, status: 200, statusText: 'OK', headers: {}, data });
+
+/** maintenance-service y las listas de fleet e iam, como los sirve el gateway. */
+const network = (status) => async (config) => {
+  if (status !== 200) {
+    return Promise.reject(Object.assign(new Error(`Request failed with status code ${status}`), {
+      isAxiosError: true, config, response: { status, data: { message: 'Service Unavailable' }, headers: {}, config },
+    }));
+  }
+  const url = config.url ?? '';
+  const order = url.match(/^\/api\/v1\/maintenance-orders\/(\d+)$/);
+  if (order) return ok(config, fixture.orders.find((item) => item.id === Number(order[1])));
+  const plan = url.match(/^\/api\/v1\/maintenance-schedules\/(\d+)$/);
+  if (plan) return ok(config, fixture.schedules.find((item) => item.id === Number(plan[1])));
+  if (url === '/api/v1/maintenance-orders') return ok(config, fixture.orders);
+  if (url === '/api/v1/vehicles') return ok(config, fixture.vehicles);
+  if (url === '/api/v1/users') return ok(config, fixture.users);
+  throw new Error(`Petición inesperada en el test: ${url}`);
+};
+
+async function prefetch(client, path) {
+  const params = new URL(path, 'http://x').searchParams;
+  const orderId = Number(params.get('maintenanceOrderId'));
+  const planId = Number(params.get('planId'));
+  await client.prefetchQuery({ queryKey: ['maintenance-orders'], queryFn: () => maintenanceService.getMaintenanceOrders() });
+  await client.prefetchQuery({ queryKey: ENTITY_QUERY_KEYS.vehicles, queryFn: vehiclesService.getVehicles });
+  await client.prefetchQuery({ queryKey: ENTITY_QUERY_KEYS.users, queryFn: usersDirectoryService.getUsers });
+  if (orderId) {
+    await client.prefetchQuery({ queryKey: ['maintenance-orders', orderId], queryFn: () => maintenanceService.getMaintenanceOrderById(orderId) });
+  }
+  if (planId) {
+    await client.prefetchQuery({ queryKey: ['maintenance-schedules', planId], queryFn: () => maintenanceService.getMaintenanceScheduleById(planId) });
+  }
+}
+
+/** `status`: 200, 503, 'offline' o 'loading' (la primera carga, todavía sin respuesta). */
+async function renderPage(path, status) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false, staleTime: Infinity } } });
+  if (status === 'offline') {
+    onlineManager.setOnline(false);
+  } else if (status !== 'loading') {
+    const previous = fleetApi.defaults.adapter;
+    fleetApi.defaults.adapter = network(status);
+    try {
+      await prefetch(client, path);
+    } finally {
+      fleetApi.defaults.adapter = previous;
+    }
+  }
+  try {
+    return renderToStaticMarkup(
+      createElement(MemoryRouter, { initialEntries: [path] },
+        createElement(ToastContext.Provider, { value: { toast: () => {} } },
+          createElement(QueryClientProvider, { client }, createElement(MaintenancePage)))),
+    );
+  } finally {
+    onlineManager.setOnline(true);
+    client.clear();
+  }
+}
+
+const KPIS = ['total', 'open', 'scheduled', 'in-progress', 'closed'];
+const kpiValue = (html, id) => html.match(new RegExp(`data-kpi="${id}"[\\s\\S]*?text-3xl[^>]*>([^<]+)<`))?.[1];
+const rowIds = (html) => [...html.matchAll(/data-row-id="([^"]+)"/g)].map((match) => match[1]);
+const drawerOf = (html) => html.slice(html.indexOf('role="dialog"'));
+const ZERO_OR_NONE = />0<|No hay /;
+const JARGON = /VITE_API_URL|gateway|backend|\/api\/v1|token|maintenance-service/i;
+
+test('sin red: ningún "0" ni "No hay…"; "Sin conexión" con Reintentar', { todo: 'hoy "No hay ordenes de mantenimiento" y los KPI en 0 (U02)' }, async () => {
+  const html = await renderPage('/maintenance', 'offline');
+  assert.doesNotMatch(html, ZERO_OR_NONE);
+  assert.match(html, /Sin conexión/);
+  assert.match(html, /Reintentar/);
+  for (const id of KPIS) assert.match(html, new RegExp(`data-kpi="${id}" data-state="not_measured"`), id);
+});
+
+test('cargando: los KPI no pintan 0 mientras llega la respuesta (U02)', { todo: 'hoy los 5 KPI salen en 0 mientras carga (J6-mantenimiento-cargando-ceros)' }, async () => {
+  const html = await renderPage('/maintenance', 'loading');
+  assert.doesNotMatch(html, ZERO_OR_NONE);
+  for (const id of KPIS) assert.match(html, new RegExp(`data-kpi="${id}" data-state="not_measured"`), id);
+});
+
+test('con un 503: Reintentar y un aviso que habla al gestor, sin jerga', async () => {
+  const html = await renderPage('/maintenance', 503);
+  assert.match(html, /Reintentar/);
+  assert.doesNotMatch(html, JARGON);
+});
+
+test('con un 503: los KPI dicen "No disponible", no 0', { todo: 'hoy los KPI salen en 0 junto al error' }, async () => {
+  const html = await renderPage('/maintenance', 503);
+  assert.doesNotMatch(html, ZERO_OR_NONE);
+  for (const id of KPIS) assert.match(html, new RegExp(`data-kpi="${id}" data-state="not_measured"`), id);
+});
+
+test('con datos: los KPI coinciden con el fixture y enlazan a la lista filtrada', { todo: 'hoy MetricCard, sin data-kpi ni enlace' }, async () => {
+  const html = await renderPage('/maintenance', 200);
+  assert.equal(kpiValue(html, 'total'), '6');
+  assert.equal(kpiValue(html, 'open'), '2');
+  assert.equal(kpiValue(html, 'scheduled'), '1');
+  assert.equal(kpiValue(html, 'in-progress'), '1');
+  assert.equal(kpiValue(html, 'closed'), '2', 'completadas o canceladas');
+  assert.match(html, /href="\/maintenance\?status=IN_PROGRESS"/);
+});
+
+test('con datos: lo pendiente primero (abierta, programada, en curso) y, a igual estado, la más urgente', { todo: 'hoy sin orden ni data-row-id' }, async () => {
+  const html = await renderPage('/maintenance', 200);
+  assert.deepEqual(rowIds(html), ['6', '2', '3', '1', '4', '5']);
+  assert.match(html, /<th[^>]*data-column="status"[^>]*aria-sort="descending"/);
+});
+
+test('estado, prioridad y tipo traducidos con StatusBadge, nunca el código ni "En progreso" (U16)', { todo: 'hoy badges con clases en línea y "En progreso"' }, async () => {
+  const html = await renderPage('/maintenance', 200);
+  assert.match(html, /data-status="IN_PROGRESS"[^>]*>[\s\S]*?En curso</);
+  assert.match(html, /data-status="CRITICAL"[^>]*>[\s\S]*?Crítica</);
+  assert.match(html, /data-status="CORRECTIVE"[^>]*>[\s\S]*?Correctivo</);
+  assert.doesNotMatch(html, /En progreso|Critica\b|>(?:OPEN|IN_PROGRESS|CORRECTIVE|HIGH)</);
+});
+
+test('el costo con su moneda en formato es-PE: "S/ 1,450.00", nunca "1450 PEN" (U17)', { todo: 'hoy "1450 PEN"' }, async () => {
+  const html = await renderPage('/maintenance', 200);
+  assert.match(html, /S\/\s1,450\.00/);
+  assert.match(html, /S\/\s320\.50/);
+  assert.doesNotMatch(html, /\d PEN\b/);
+});
+
+test('el vehículo con su placa y el técnico con su nombre, nunca "#n" (U13, U14)', { todo: 'hoy "Vehiculo #10" y "#31"' }, async () => {
+  const html = await renderPage('/maintenance', 200);
+  assert.match(html, />DMW-219</);
+  assert.match(html, />Lucía Paredes</);
+  assert.match(html, /Vehículo 999 \(sin placa\)/, 'un vehículo que fleet no conoce lo dice');
+  assert.doesNotMatch(html, /Vehiculo #|#\d/);
+});
+
+test('el estado de la lista vive en la URL: ?status=OPEN', { todo: 'hoy los filtros viven en useState' }, async () => {
+  const html = await renderPage('/maintenance?status=OPEN', 200);
+  assert.deepEqual(rowIds(html), ['6', '2']);
+  assert.match(html, /<option value="OPEN" selected="">Abiertas<\/option>/);
+});
+
+test('?maintenanceOrderId= marca la fila y abre el panel con un título humano (R8.2, R10)', { todo: 'hoy el panel vive en useState y se titula "Detalle de orden #1"' }, async () => {
+  const html = await renderPage('/maintenance?maintenanceOrderId=1', 200);
+  assert.match(html, /<tr[^>]*data-row-id="1"[^>]*aria-selected="true"/);
+  const title = html.match(/<h2 id="[^"]+" class="text-lg[^"]*">([^<]+)<\/h2>/)?.[1];
+  assert.equal(title, 'OT 1 · DMW-219');
+  const drawer = drawerOf(html);
+  assert.match(drawer, /aria-modal="true"/);
+  assert.match(drawer, /Lucía Paredes/);
+  assert.match(drawer, /S\/\s1,450\.00/);
+  assert.match(drawer, /120,500 km/);
+});
+
+test('el panel de una OT en curso conserva sus acciones', { todo: 'hoy el panel no se abre desde la URL' }, async () => {
+  const drawer = drawerOf(await renderPage('/maintenance?maintenanceOrderId=1', 200));
+  for (const action of ['Registrar trabajo', 'Solicitar repuesto', 'Recibir repuesto', 'Registrar costo', 'Completar', 'Cancelar OT']) {
+    assert.match(drawer, new RegExp(`>${action}<`), action);
+  }
+  assert.match(drawer, /Revisar discos de freno/);
+  assert.match(drawer, /Disco de freno × 1/);
+});
+
+test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL (R10)', { todo: 'hoy la pestaña y el plan viven en useState' }, async () => {
+  const html = await renderPage('/maintenance?tab=plans&planId=1', 200);
+  assert.match(html, /aria-selected="true"[^>]*>Planes de mantenimiento</);
+  assert.match(html, /Cambio de aceite/);
+  assert.match(html, /10,000 km o 180 días, lo que ocurra primero/);
+  assert.match(html, /data-status="ACTIVE"[^>]*>[\s\S]*?Activo</);
+  assert.match(html, />DMW-219</);
+  assert.doesNotMatch(html, /Programaci[oó]n|Vehiculo #|backend/);
+});
