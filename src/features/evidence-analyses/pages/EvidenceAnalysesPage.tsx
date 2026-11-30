@@ -19,7 +19,7 @@ import { enumValue, int, sort, useUrlDetail, useUrlState } from '@/lib/urlState'
 import { cn } from '@/utils';
 import { evidenceTypeLabel } from '@/utils/smartvisionLabels';
 import { alertContextLabels } from '@/features/alerts/services/alertDetailState';
-import { AnalysisInsightsPanel, EvidenceAlerts, EvidenceAnalysisDetail, EvidenceContext } from '../components';
+import { AnalysisInsightsPanel, EvidenceAlerts, EvidenceAnalysisDetail, EvidenceContext, EvidenceLinksSummary } from '../components';
 import { useEvidenceAnalyses, useEvidenceAnalysisDetail } from '../hooks';
 import {
   ALERTS_SECTION,
@@ -292,7 +292,13 @@ export function EvidenceAnalysesPage() {
       />
 
       {detail.id ? (
-        <Drawer open title={evidenceTitle(detailView)} onClose={detail.close} width="lg">
+        <Drawer
+          open
+          title={evidenceTitle(detailView)}
+          subtitle={<EvidenceLinksSummary row={contextRecord} />}
+          onClose={detail.close}
+          width="lg"
+        >
           <EvidenceAnalysisDetail
             evidenceId={detail.id}
             analysis={detailView}

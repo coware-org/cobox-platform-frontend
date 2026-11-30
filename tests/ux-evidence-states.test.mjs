@@ -241,3 +241,12 @@ test('a 1024 px los filtros van de dos en dos y "Generar conclusiones" no se par
   assert.match(html, /class="[^"]*whitespace-nowrap[^"]*">Generar conclusiones<\/button>/);
   for (const placeholder of ['Nombre o correo', 'Título', 'Dirección']) assert.match(html, new RegExp(`placeholder="${placeholder}"`));
 });
+
+test('bajo el título del panel, sus alertas y su incidente con enlace: sin bajar hasta la sección (T4)', async () => {
+  const html = await renderPage(`/evidence-analyses?evidenceId=${E1}`, 200);
+  const header = drawerOf(html).slice(0, drawerOf(html).indexOf('Foto de la evidencia'));
+  assert.match(header, /Alertas: 1 resuelta/);
+  assert.match(header, /href="\/incidents\?incidentId=9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31"[^>]*>Incidente 9a4e1f72</);
+  const none = drawerOf(await renderPage('/evidence-analyses?evidenceId=e0000000-0000-4000-8000-000000000003', 200));
+  assert.match(none.slice(0, none.indexOf('Foto de la evidencia')), /Alertas: ninguna/);
+});

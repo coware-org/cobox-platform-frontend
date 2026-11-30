@@ -3,7 +3,7 @@ import { ActedBy } from '@/features/alerts/components/ActedBy';
 import { alertContextLabels } from '@/features/alerts/services/alertDetailState';
 import { formatDateTime } from '@/lib/format';
 import { alertTypeLabel } from '@/utils/smartvisionLabels';
-import { ALERTS_SECTION, personLabel } from '../model/history';
+import { ALERTS_SECTION, alertsSummary, personLabel } from '../model/history';
 import type { EvidenceAlert, EvidenceAnalysis, EvidenceAnalysisDetailView } from '../types';
 
 /** Conductor, vehículo, ruta y orden de la evidencia con su nombre humano (R11.1, U14). */
@@ -135,5 +135,25 @@ export function EvidenceAlerts({ row, loading }: EvidenceAlertsProps) {
         </ul>
       )}
     </DrawerSection>
+  );
+}
+
+/**
+ * Bajo el título del panel: cuántas alertas tiene la evidencia y su incidente, con enlace. Así se
+ * llega a la alerta o al incidente sin bajar hasta la sección (T4, U12).
+ */
+export function EvidenceLinksSummary({ row }: { row: EvidenceAnalysis | null }) {
+  if (!row) return null;
+  const unavailable = row.degradedSections?.some((section) => section.section === ALERTS_SECTION) ?? false;
+  const incidents = unavailable ? [] : [...new Set(row.alerts.map((alert) => alert.linkedIncidentId).filter((id): id is string => Boolean(id)))];
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <span>Alertas: {alertsSummary(row.alerts, unavailable).toLowerCase()}</span>
+      {incidents.map((id) => (
+        <span key={id}>
+          · <EntityLink kind="incident" id={id} />
+        </span>
+      ))}
+    </span>
   );
 }
