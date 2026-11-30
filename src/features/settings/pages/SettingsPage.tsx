@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/common';
 import { Button, Card, Input, Select, Skeleton, useToast } from '@/components/ui';
 import { useSettings, useUpdateSettings } from '../hooks';
@@ -87,10 +88,23 @@ export function SettingsPage() {
       <PageHeader title="Configuracion" description="Preferencias de la cuenta y del sistema." />
       <div className="px-4 md:px-8 py-6 space-y-6">
         <Card className="p-5 space-y-4 max-w-xl">
-          {settingsQuery.isLoading || !settings ? (
+          {settingsQuery.isError ? (
+            <>
+              <p role="alert" className="text-sm text-[#EF4444]">No se pudo cargar la configuracion.</p>
+              <Button type="button" disabled={settingsQuery.isFetching} onClick={() => void settingsQuery.refetch()}>
+                {settingsQuery.isFetching ? 'Cargando...' : 'Reintentar'}
+              </Button>
+            </>
+          ) : settings === undefined ? (
             <Skeleton className="h-8 w-full" />
-          ) : settingsQuery.isError ? (
-            <p className="text-sm text-[#EF4444]">No se pudo cargar la configuracion.</p>
+          ) : settings === null ? (
+            <p className="text-sm text-slate-600">
+              Aún no tienes un perfil en CoBox. Completa tus datos en{' '}
+              <Link to="/profile" className="font-medium text-[#0F766E] underline">
+                Perfil
+              </Link>{' '}
+              para guardar tu configuración.
+            </p>
           ) : (
             <SettingsForm
               key={settings.email ?? 'me'}

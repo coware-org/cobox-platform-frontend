@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { fleetApi } from '@/services';
 import type { UpdateSettingsPayload, UserSettings } from '../types';
 
@@ -12,8 +13,14 @@ async function fetchAndNormalize(): Promise<UserSettings> {
 }
 
 export const settingsService = {
-  async getSettings(): Promise<UserSettings> {
-    return fetchAndNormalize();
+  /** `null` si el gestor aun no tiene perfil en iam (404); cualquier otro error se propaga. */
+  async getSettings(): Promise<UserSettings | null> {
+    try {
+      return await fetchAndNormalize();
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) return null;
+      throw error;
+    }
   },
   async updateSettings(payload: UpdateSettingsPayload): Promise<UserSettings> {
     const { data } = await fleetApi.put<UpdateSettingsPayload>('/api/v1/users/me', payload);
