@@ -1,1 +1,62 @@
 @import 'tailwindcss';
+
+/*
+ * Tokens de diseño (ux-foundations R1). `src/lib/tokens.ts` tiene los mismos valores y
+ * `tests/ux-tokens.test.ts` comprueba que coinciden y que cumplen los contrastes AA.
+ * Tailwind genera las utilidades a partir del nombre: `bg-surface`, `text-text-muted`,
+ * `border-border-control`, `outline-focus`, `text-status-critical-fg`, `bg-status-ok-bg`…
+ * Un componente migrado solo usa estas utilidades: ni hex ni paleta cruda (R1.5).
+ */
+@theme {
+  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Superficies */
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F2F4F7;
+
+  /* Texto */
+  --color-text: #0F172A;
+  --color-text-muted: #475467;
+
+  /* Bordes: decorativo y de control (1.4.11) */
+  --color-border: #E2E8F0;
+  --color-border-control: #7B8798;
+
+  /* Marca y foco */
+  --color-brand: #0F766E;
+  --color-brand-hover: #0B5F59;
+  --color-brand-subtle: #DFF6F1;
+  --color-focus: #0F766E;
+
+  /* Tonos de estado: fg (texto e icono), fill (marca no textual), bg y border (badge) */
+  --color-status-critical-fg: #B42318;
+  --color-status-critical-fill: #D92D20;
+  --color-status-critical-bg: #FEF3F2;
+  --color-status-critical-border: #FECDCA;
+
+  --color-status-warning-fg: #B54708;
+  --color-status-warning-fill: #DC6803;
+  --color-status-warning-bg: #FFFAEB;
+  --color-status-warning-border: #FEDF89;
+
+  --color-status-info-fg: #175CD3;
+  --color-status-info-fill: #1570EF;
+  --color-status-info-bg: #EFF8FF;
+  --color-status-info-border: #B2DDFF;
+
+  --color-status-ok-fg: #067647;
+  --color-status-ok-fill: #079455;
+  --color-status-ok-bg: #ECFDF3;
+  --color-status-ok-border: #ABEFC6;
+
+  --color-status-neutral-fg: #475467;
+  --color-status-neutral-fill: #667085;
+  --color-status-neutral-bg: #F2F4F7;
+  --color-status-neutral-border: #D0D5DD;
+
+  --color-status-unavailable-fg: #475467;
+  --color-status-unavailable-fill: #667085;
+  --color-status-unavailable-bg: #F9FAFB;
+  --color-status-unavailable-border: #98A2B3;
+}
