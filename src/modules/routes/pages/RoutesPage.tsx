@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import {
   MapPinned,
@@ -12,8 +13,7 @@ import {
 import { Badge, Button, Card, Dialog, Select, Skeleton, useToast } from '@/components/ui';
 import { ApiErrorState } from '@/components/shared';
 import type { Route, RouteStatus } from '@/modules/fleet.types';
-import { useDrivers } from '@/modules/drivers';
-import { useVehicles } from '@/modules/vehicles';
+import { fleetService } from '@/services';
 import { useOrders } from '@/features/orders';
 import { useAssignDriverToRoute, useAssignVehicleToRoute, useMarkRouteInProgress, useRoutes } from '../hooks';
 
@@ -42,8 +42,8 @@ export function RoutesPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | RouteStatus>('all');
 
   const routesQuery = useRoutes();
-  const vehiclesQuery = useVehicles();
-  const driversQuery = useDrivers();
+  const vehiclesQuery = useQuery({ queryKey: ['vehicles'], queryFn: fleetService.getVehicles });
+  const driversQuery = useQuery({ queryKey: ['drivers'], queryFn: fleetService.getDrivers });
   const ordersQuery = useOrders();
 
   const assignVehicle = useAssignVehicleToRoute();

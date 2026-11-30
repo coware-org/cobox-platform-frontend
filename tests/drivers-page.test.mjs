@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vite } from './helpers/vite.mjs';
 
@@ -12,16 +13,18 @@ test('la gestión de conductores conserva la lista sin formulario de alta manual
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(['drivers'], []);
   const html = renderToStaticMarkup(
-    createElement(QueryClientProvider, { client },
-      createElement(ToastContext.Provider, { value: { toast: () => {} } },
-        createElement(DriversPage),
+    createElement(MemoryRouter, { initialEntries: ['/drivers'] },
+      createElement(QueryClientProvider, { client },
+        createElement(ToastContext.Provider, { value: { toast: () => {} } },
+          createElement(DriversPage),
+        ),
       ),
     ),
   );
   client.clear();
 
-  assert.match(html, /Gestion de conductores/);
-  assert.match(html, /Buscar por ID, email o licencia/);
+  assert.match(html, />Conductores</);
+  assert.match(html, /Buscar por nombre, correo o licencia/);
   assert.doesNotMatch(html, /Agregar/);
   assert.doesNotMatch(html, /placeholder="Email"/);
   assert.doesNotMatch(html, /placeholder="Licencia"/);

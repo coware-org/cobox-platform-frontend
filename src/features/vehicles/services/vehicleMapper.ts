@@ -18,7 +18,9 @@ export function toVehicle(resource: BackendVehicleResource): Vehicle {
 
   return {
     id: String(resource.id),
-    plateNumber: resource.plateNumber ?? resource.plate ?? `Vehiculo #${resource.id}`,
+    plateNumber: resource.plateNumber?.trim() || resource.plate?.trim() || `Vehículo #${resource.id}`,
+    brand: resource.brand?.trim() || null,
+    model: resource.model?.trim() || null,
     capacityKg: resource.capacityKg ?? resource.capacity ?? null,
     status: (status ?? null) as Vehicle['status'],
   };

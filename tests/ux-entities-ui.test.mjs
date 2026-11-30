@@ -102,9 +102,9 @@ test('EntityLink enlaza al detalle por la URL cuando la pantalla ya lo lee', () 
 
 test('EntityLink pinta el nombre sin enlace si la pantalla de destino todavía no lee su parámetro', () => {
   const client = seed(newClient());
-  const html = view(client, createElement(EntityLink, { kind: 'vehicle', id: '10' }));
+  const html = view(client, createElement(EntityLink, { kind: 'route', id: '5' }));
   assert.doesNotMatch(html, /<a /);
-  assert.match(html, />DMW-219</);
+  assert.match(html, />Lima Norte</);
   const driver = view(client, createElement(EntityLink, { kind: 'driver', id: '1', showSecondary: true }));
   assert.match(driver, />Ana Rojas</);
   assert.match(driver, /<span class="block text-xs text-text-muted">ana@cobox\.pe<\/span>/);

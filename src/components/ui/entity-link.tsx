@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import type { MouseEventHandler } from 'react';
 import { entityLinkHref, type EntityKind } from '@/lib/domain/entities';
 import { useEntityName, type EntityName as ResolvedName } from '@/lib/domain/useEntityName';
 import { FOCUS_RING } from './tone';
@@ -19,7 +20,13 @@ export type EntityNameProps = {
   className?: string;
 };
 
-function Name({ resolved, href, showSecondary, className }: { resolved: ResolvedName; href: string | null; showSecondary?: boolean; className?: string }) {
+function Name({ resolved, href, showSecondary, className, onClick }: {
+  resolved: ResolvedName;
+  href: string | null;
+  showSecondary?: boolean;
+  className?: string;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
+}) {
   if (resolved.loading && !resolved.known) {
     return (
       <span aria-busy="true" className={className}>
@@ -34,7 +41,7 @@ function Name({ resolved, href, showSecondary, className }: { resolved: Resolved
   // El `title` solo lleva el dato de apoyo: el subject de Auth0 no se enseña ni al pasar el puntero.
   const title = showSecondary ? undefined : resolved.secondary;
   const name = href ? (
-    <Link to={href} title={title} className={LINK}>
+    <Link to={href} title={title} className={LINK} onClick={onClick}>
       {resolved.name}
     </Link>
   ) : (
@@ -65,9 +72,18 @@ export function EntityName({ kind, id, label, showSecondary, className }: Entity
  * Una mención a un objeto que abre su detalle por la URL (ux-foundations R11.1). Si la pantalla
  * de destino todavía no lee su parámetro (`ENTITY_ROUTES_READY`), pinta el nombre sin enlace.
  */
-export function EntityLink({ kind, id, label, showSecondary, className }: EntityNameProps) {
+export function EntityLink({ kind, id, label, showSecondary, className, onOpen }: EntityNameProps & {
+  /** La lista actual abre el detalle sin perder sus filtros. */
+  onOpen?: (id: string) => void;
+}) {
   const resolved = useEntityName(kind, id, { name: label });
   const ref = id == null ? null : String(id);
   const href = entityLinkHref(kind, ref) ?? (resolved.link ? entityLinkHref(resolved.link.kind, resolved.link.id) : null);
-  return <Name resolved={resolved} href={href} showSecondary={showSecondary} className={className} />;
+  const openInList: MouseEventHandler<HTMLAnchorElement> | undefined = onOpen && ref ? (event) => {
+    event.stopPropagation();
+    if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    onOpen(ref);
+  } : undefined;
+  return <Name resolved={resolved} href={href} showSecondary={showSecondary} className={className} onClick={openInList} />;
 }

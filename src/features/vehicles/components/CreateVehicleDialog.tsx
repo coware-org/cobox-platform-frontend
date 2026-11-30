@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useResetWhen } from '@/hooks';
-import { Button, Dialog, Input } from '@/components/ui';
+import { Button, Dialog, FormField, Input } from '@/components/ui';
 import type { CreateVehiclePayload } from '../types';
 import { validateCreateVehicle } from '../validations';
 
@@ -40,33 +40,37 @@ export function CreateVehicleDialog({ open, isSubmitting, onClose, onSubmit }: C
   };
 
   return (
-    <Dialog open={open} title="Crear vehiculo" onClose={onClose}>
+    <Dialog open={open} title="Crear vehículo" onClose={onClose}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1 text-sm font-medium text-slate-700">
-          Placa
-          <Input aria-label="Placa"
-            value={form.plateNumber}
-            maxLength={50}
-            onChange={(event) => setForm((current) => ({ ...current, plateNumber: event.target.value }))}
-          />
-        </label>
-        <label className="space-y-1 text-sm font-medium text-slate-700">
-          Capacidad kg
-          <Input aria-label="Capacidad kg"
-            type="number"
-            min={0}
-            value={form.capacityKg}
-            onChange={(event) => setForm((current) => ({ ...current, capacityKg: event.target.value }))}
-          />
-        </label>
+        <FormField label="Placa" required>
+          {(field) => (
+            <Input
+              {...field}
+              value={form.plateNumber}
+              maxLength={50}
+              onChange={(event) => setForm((current) => ({ ...current, plateNumber: event.target.value }))}
+            />
+          )}
+        </FormField>
+        <FormField label="Capacidad (kg)" required>
+          {(field) => (
+            <Input
+              {...field}
+              type="number"
+              min={0}
+              value={form.capacityKg}
+              onChange={(event) => setForm((current) => ({ ...current, capacityKg: event.target.value }))}
+            />
+          )}
+        </FormField>
       </div>
-      {error ? <p className="mt-4 text-sm font-medium text-[#EF4444]">{error}</p> : null}
-      <div className="mt-6 flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
+      {error ? <p role="alert" className="mt-4 text-sm font-medium text-status-critical-fg">{error}</p> : null}
+      <div className="mt-6 flex justify-end gap-3 border-t border-border pt-4">
         <Button variant="secondary" onClick={onClose}>
           Cancelar
         </Button>
         <Button onClick={handleSubmit} disabled={isSubmitting}>
-          Crear vehiculo
+          Crear vehículo
         </Button>
       </div>
     </Dialog>

@@ -1,40 +1,81 @@
-import { useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
-import { Eye, Package, Plus, Search, Truck, Wrench } from 'lucide-react';
-import { isAxiosError } from 'axios';
-import { ApiErrorState } from '@/components/shared';
-import { Button, Card, Input, Select, Skeleton, useToast } from '@/components/ui';
+import { useState } from 'react';
+import { createColumnHelper } from '@tanstack/react-table';
+import { Plus } from 'lucide-react';
 import {
-  CreateVehicleDialog,
-  UpdateVehicleStatusDialog,
-  VehicleDetailsPanel,
-  VehicleStatusBadge,
-  vehicleStatusLabels,
-} from '../components';
+  Button, DataTable, EmptyState, EntityLink, KpiCard, KpiGrid, PageHeader, Select, StatusBadge, useToast,
+} from '@/components/ui';
+import { UrlSearchInput } from '@/components/ui/url-search-input';
+import { searchKey } from '@/lib/domain/entities';
+import { statusSpec } from '@/lib/domain/statuses';
+import { formatWeight } from '@/lib/format';
+import { mapView, measuredFrom, queryView } from '@/lib/queryView';
+import { enumValue, int, isFleetId, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
+import { apiErrorMessage } from '@/utils/apiError';
+import { CreateVehicleDialog, UpdateVehicleStatusDialog, VehicleDrawer } from '../components';
 import { useCreateVehicle, useUpdateVehicleStatus, useVehicles } from '../hooks';
-import { formatVehicleCapacity } from '../services/vehicleMapper';
-import type { CreateVehiclePayload, UpdateVehicleStatusPayload, Vehicle, VehicleStatus } from '../types';
+import { operationalCapacity, vehicleCounts, vehicleName } from '../model/vehicleList';
+import type { CreateVehiclePayload, UpdateVehicleStatusPayload, Vehicle } from '../types';
 
-const statusOptions: { value: 'all' | VehicleStatus; label: string }[] = [
-  { value: 'all', label: 'Todos los estados' },
-  { value: 'OPERATIONAL', label: vehicleStatusLabels.OPERATIONAL },
-  { value: 'ON_ROUTE', label: vehicleStatusLabels.ON_ROUTE },
-  { value: 'IN_MAINTENANCE', label: vehicleStatusLabels.IN_MAINTENANCE },
-  { value: 'OUT_OF_SERVICE', label: vehicleStatusLabels.OUT_OF_SERVICE },
-];
+const STATUS_FILTERS = ['all', 'OPERATIONAL', 'ON_ROUTE', 'IN_MAINTENANCE', 'OUT_OF_SERVICE'] as const;
+const VEHICLES_URL = {
+  q: text(),
+  status: enumValue(STATUS_FILTERS, { default: 'all' }),
+  sort: sort(['plate', 'capacityKg', 'status']),
+  page: int({ default: 1, min: 1 }),
+  size: int({ default: 20, min: 1, max: 100 }),
+};
+const PAGE_SIZES = [10, 20, 50] as const;
+const column = createColumnHelper<Vehicle>();
 
-
-function getApiErrorMessage(error: unknown, fallback: string) {
-  if (!isAxiosError(error)) return fallback;
-  const data = error.response?.data as { message?: string; details?: string } | undefined;
-  return data?.message ?? data?.details ?? fallback;
+function vehicleColumns(openDetail: (id: string) => void, openStatus: (vehicle: Vehicle) => void) {
+  return [
+    column.accessor((vehicle) => vehicleName(vehicle).name, {
+      id: 'plate',
+      header: 'Placa',
+      cell: ({ row }) => (
+        <EntityLink kind="vehicle" id={row.original.id} showSecondary onOpen={openDetail} className="block wrap-anywhere" />
+      ),
+      meta: { grow: true, minWidth: '8rem' },
+    }),
+    column.accessor((vehicle) => vehicle.capacityKg ?? undefined, {
+      id: 'capacityKg',
+      header: 'Capacidad',
+      cell: ({ getValue }) => <span className="whitespace-nowrap tabular-nums">{formatWeight(getValue())}</span>,
+      sortingFn: 'basic',
+      sortUndefined: 'last',
+      meta: { align: 'end', minWidth: '6rem' },
+    }),
+    column.accessor((vehicle) => statusSpec('vehicle.status', vehicle.status).order, {
+      id: 'status',
+      header: 'Estado',
+      cell: ({ row }) => <StatusBadge domain="vehicle.status" value={row.original.status} size="sm" />,
+      meta: { minWidth: '8rem' },
+    }),
+    column.display({
+      id: 'actions',
+      cell: ({ row }) => (
+        <Button
+          variant="secondary"
+          aria-label={`Cambiar estado de ${vehicleName(row.original).name}`}
+          disabled={row.original.status === 'ON_ROUTE'}
+          onClick={(event) => {
+            event.stopPropagation();
+            openStatus(row.original);
+          }}
+        >
+          Estado
+        </Button>
+      ),
+      meta: { label: 'Acciones', align: 'end', minWidth: '5rem' },
+    }),
+  ];
 }
 
 export function VehiclesPage() {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | VehicleStatus>('all');
+  const [filters, setFilters] = useUrlState(VEHICLES_URL);
+  const detail = useUrlDetail('vehicleId');
+  const vehicleId = isFleetId(detail.id) ? detail.id : null;
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string>();
   const [statusVehicle, setStatusVehicle] = useState<Vehicle | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<UpdateVehicleStatusPayload['vehicleStatus'] | ''>('');
 
@@ -43,32 +84,14 @@ export function VehiclesPage() {
   const updateVehicleStatus = useUpdateVehicleStatus();
   const { toast } = useToast();
 
-  const vehicles = useMemo(() => vehiclesQuery.data ?? [], [vehiclesQuery.data]);
-
-  const filteredVehicles = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return vehicles.filter((vehicle) => {
-      const matchesSearch = !term || vehicle.plateNumber.toLowerCase().includes(term) || vehicle.id.includes(term);
-      const matchesStatus = statusFilter === 'all' || vehicle.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
-  }, [search, statusFilter, vehicles]);
-
-  const metrics = useMemo(() => {
-    const operational = vehicles.filter((vehicle) => vehicle.status === 'OPERATIONAL');
-    const onRoute = vehicles.filter((vehicle) => vehicle.status === 'ON_ROUTE');
-    const unavailable = vehicles.filter((vehicle) => vehicle.status === 'IN_MAINTENANCE' || vehicle.status === 'OUT_OF_SERVICE');
-    // Solo suma capacidades registradas: una capacidad nula no es 0.
-    const operationalCapacity = operational.reduce((sum, vehicle) => sum + (vehicle.capacityKg ?? 0), 0);
-
-    return {
-      total: vehicles.length,
-      operational: operational.length,
-      onRoute: onRoute.length,
-      unavailable: unavailable.length,
-      operationalCapacity,
-    };
-  }, [vehicles]);
+  const view = queryView(vehiclesQuery);
+  const term = searchKey(filters.q);
+  const rowsView = mapView(view, (vehicles) => vehicles.filter((vehicle) => {
+    const matchesStatus = filters.status === 'all' || vehicle.status === filters.status;
+    const { name, secondary } = vehicleName(vehicle);
+    return matchesStatus && (!term || [name, secondary ?? '', vehicle.id].some((field) => searchKey(field).includes(term)));
+  }));
+  const counts = mapView(view, vehicleCounts);
 
   const closeStatusDialog = () => {
     setStatusVehicle(null);
@@ -77,16 +100,16 @@ export function VehiclesPage() {
 
   const openStatusDialog = (vehicle: Vehicle) => {
     setStatusVehicle(vehicle);
-    setSelectedStatus(vehicle.status === 'ON_ROUTE' || vehicle.status === null ? '' : vehicle.status);
+    setSelectedStatus(vehicle.status === 'ON_ROUTE' ? '' : vehicle.status ?? '');
   };
 
   const handleCreateVehicle = (payload: CreateVehiclePayload) => {
     createVehicle.mutate(payload, {
       onSuccess: () => {
         setIsCreateOpen(false);
-        toast({ title: 'Vehiculo creado correctamente', type: 'success' });
+        toast({ title: 'Vehículo creado correctamente', type: 'success' });
       },
-      onError: (error) => toast({ title: getApiErrorMessage(error, 'No se pudo crear el vehiculo'), type: 'error' }),
+      onError: (error) => toast({ title: apiErrorMessage(error, 'No se pudo crear el vehículo'), type: 'error' }),
     });
   };
 
@@ -99,114 +122,76 @@ export function VehiclesPage() {
           closeStatusDialog();
           toast({ title: 'Estado actualizado correctamente', type: 'success' });
         },
-        onError: (error) => toast({ title: getApiErrorMessage(error, 'No se pudo actualizar el estado'), type: 'error' }),
+        onError: (error) => toast({ title: apiErrorMessage(error, 'No se pudo actualizar el estado'), type: 'error' }),
       },
     );
   };
 
   return (
-    <section className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">Gestion de vehiculos</h1>
-          <p className="mt-2 text-sm text-[#64748B]">Administra unidades, capacidad y disponibilidad de flota.</p>
-        </div>
-        <Button onClick={() => setIsCreateOpen(true)} className="w-full md:w-auto">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Crear vehiculo
-        </Button>
-      </div>
+    <section className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Vehículos"
+        description="Administra las unidades, la capacidad y la disponibilidad de tu flota"
+        actions={
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Crear vehículo
+          </Button>
+        }
+      />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <MetricCard title="Total" value={metrics.total} icon={<Truck className="h-5 w-5" />} tone="green" />
-        <MetricCard title="Operativos" value={metrics.operational} icon={<Truck className="h-5 w-5" />} tone="green" />
-        <MetricCard title="En ruta" value={metrics.onRoute} icon={<Truck className="h-5 w-5" />} tone="blue" />
-        <MetricCard title="No disponibles" value={metrics.unavailable} icon={<Wrench className="h-5 w-5" />} tone="amber" />
-        <MetricCard title="Capacidad operativa" value={formatVehicleCapacity(metrics.operationalCapacity)} icon={<Package className="h-5 w-5" />} tone="blue" />
-      </div>
+      <KpiGrid>
+        <KpiCard id="total" title="Total" value={measuredFrom(counts, (data) => data.total)} />
+        <KpiCard id="operational" title="Operativos" value={measuredFrom(counts, (data) => data.operational)} />
+        <KpiCard id="on-route" title="En ruta" value={measuredFrom(counts, (data) => data.onRoute)} tone="info" />
+        <KpiCard id="unavailable" title="No disponibles" value={measuredFrom(counts, (data) => data.unavailable)} tone="warning" />
+        <KpiCard id="operational-capacity" title="Capacidad operativa" value={operationalCapacity(counts)} format={formatWeight} />
+      </KpiGrid>
 
-      <Card className="grid gap-4 p-5 lg:grid-cols-[1fr_220px]">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
-          <Input aria-label="Buscar vehículos"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por placa o ID..."
-            className="pl-9"
-          />
-        </div>
-        <Select aria-label="Filtrar por estado" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | VehicleStatus)}>
-          {statusOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
+      <div className="flex flex-wrap gap-3">
+        <UrlSearchInput
+          label="Buscar vehículos"
+          placeholder="Buscar por placa, marca o modelo"
+          value={filters.q}
+          onSearch={(q) => setFilters({ q })}
+          className="w-full sm:w-80"
+        />
+        <Select
+          aria-label="Filtrar vehículos por estado"
+          value={filters.status}
+          onChange={(event) => setFilters({ status: event.target.value as typeof filters.status })}
+          className="w-full sm:w-auto"
+        >
+          {STATUS_FILTERS.map((status) => (
+            <option key={status} value={status}>
+              {status === 'all' ? 'Todos los estados' : statusSpec('vehicle.status', status).label}
             </option>
           ))}
         </Select>
-      </Card>
+      </div>
 
-      <Card className="overflow-hidden">
-        {vehiclesQuery.isError ? (
-          <div className="p-5">
-            <ApiErrorState onRetry={() => void vehiclesQuery.refetch()} />
-          </div>
-        ) : vehiclesQuery.isLoading ? (
-          <div className="space-y-3 p-5">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
-          </div>
-        ) : filteredVehicles.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#64748B]">No hay vehiculos para mostrar.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-                <tr>
-                  <th className="border-b border-[#E2E8F0] px-6 py-4">Placa</th>
-                  <th className="border-b border-[#E2E8F0] px-6 py-4">Capacidad</th>
-                  <th className="border-b border-[#E2E8F0] px-6 py-4">Estado</th>
-                  <th className="border-b border-[#E2E8F0] px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredVehicles.map((vehicle) => (
-                  <tr key={vehicle.id} className="border-b border-[#E2E8F0] last:border-b-0">
-                    <td className="px-6 py-4">
-                      <span className="font-semibold text-slate-950">{vehicle.plateNumber}</span>
-                      <span className="mt-1 block text-xs text-slate-500">ID #{vehicle.id}</span>
-                    </td>
-                    <td className="px-6 py-4 text-slate-600">{formatVehicleCapacity(vehicle.capacityKg)}</td>
-                    <td className="px-6 py-4">
-                      <VehicleStatusBadge status={vehicle.status} />
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          className="h-8 w-8 p-0"
-                          aria-label="Ver detalle"
-                          onClick={() => setSelectedVehicleId(vehicle.id)}
-                        >
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          className="h-8 px-3 text-xs"
-                          disabled={vehicle.status === 'ON_ROUTE'}
-                          onClick={() => openStatusDialog(vehicle)}
-                        >
-                          Estado
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      <DataTable
+        caption="Vehículos"
+        what="los vehículos"
+        view={rowsView}
+        columns={vehicleColumns(detail.open, openStatusDialog)}
+        getRowId={(vehicle) => vehicle.id}
+        sort={{ value: filters.sort, onChange: (next) => setFilters({ sort: next }) }}
+        pagination={{
+          mode: 'client', pageIndex: filters.page - 1, pageSize: filters.size, pageSizeOptions: PAGE_SIZES,
+          onChange: ({ pageIndex, pageSize }) => setFilters({ page: pageIndex + 1, size: pageSize }),
+        }}
+        onRowOpen={(vehicle) => detail.open(vehicle.id)}
+        rowLabel={(vehicle) => `Abrir ${vehicleName(vehicle).name}`}
+        selectedRowId={vehicleId}
+        empty={filters.q || filters.status !== 'all' ? (
+          <EmptyState variant="filtered" action={{ onClick: () => setFilters({ q: '', status: 'all' }) }} />
+        ) : <EmptyState variant="no-data" title="Sin vehículos registrados" />}
+        onRetry={() => void vehiclesQuery.refetch()}
+        density="compact"
+      />
+
+      {vehicleId ? <VehicleDrawer key={vehicleId} vehicleId={vehicleId} onClose={detail.close} onChangeStatus={openStatusDialog} /> : null}
 
       <CreateVehicleDialog
         open={isCreateOpen}
@@ -214,7 +199,6 @@ export function VehiclesPage() {
         onClose={() => setIsCreateOpen(false)}
         onSubmit={handleCreateVehicle}
       />
-
       <UpdateVehicleStatusDialog
         open={Boolean(statusVehicle)}
         vehicle={statusVehicle}
@@ -224,39 +208,6 @@ export function VehiclesPage() {
         onClose={closeStatusDialog}
         onSubmit={handleUpdateStatus}
       />
-
-      {selectedVehicleId !== undefined ? (
-        <VehicleDetailsPanel
-          vehicleId={selectedVehicleId}
-          onClose={() => setSelectedVehicleId(undefined)}
-          onChangeStatus={openStatusDialog}
-        />
-      ) : null}
     </section>
-  );
-}
-
-type MetricCardProps = {
-  title: string;
-  value: string | number;
-  icon: ReactNode;
-  tone: 'green' | 'amber' | 'blue';
-};
-
-const metricToneClasses: Record<MetricCardProps['tone'], string> = {
-  green: 'bg-[#DFF6F1] text-[#0F766E]',
-  amber: 'bg-amber-50 text-[#B45309]',
-  blue: 'bg-blue-50 text-[#2563EB]',
-};
-
-function MetricCard({ title, value, icon, tone }: MetricCardProps) {
-  return (
-    <Card className="flex items-center justify-between p-5">
-      <div className="min-w-0">
-        <p className="truncate text-sm text-[#64748B]">{title}</p>
-        <p className="mt-2 truncate text-2xl font-bold text-slate-950">{value}</p>
-      </div>
-      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${metricToneClasses[tone]}`}>{icon}</div>
-    </Card>
   );
 }

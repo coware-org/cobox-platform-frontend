@@ -1,0 +1,16 @@
+{
+  "drivers": [
+    { "id": 9, "email": "miguel.rojas@example.test", "licenceNumber": "Q12345678", "driverStatus": "AVAILABLE" },
+    { "id": 10, "email": "luis@example.test", "fullName": "Luis Paz", "licenceNumber": "Q98765432", "driverStatus": "ON_ROUTE" },
+    { "id": 11, "email": "ana@example.test", "licenceNumber": "Q11111111", "driverStatus": "ON_BREAK" },
+    { "id": 12, "email": "auth0|private", "licenceNumber": null, "driverStatus": "UNAVAILABLE" }
+  ],
+  "users": [
+    { "id": 90, "email": "MIGUEL.ROJAS@example.test", "firstName": "Miguel", "lastName": "Rojas" },
+    { "id": 91, "email": "luis@example.test", "firstName": "Luis", "lastName": "Paredes" }
+  ],
+  "routes": [
+    { "id": 19, "title": "Lima Norte", "routeStatus": "IN_PROGRESS", "driverId": 9, "vehicleId": 10, "ordersIds": [{ "orderId": 7 }], "finishedOrderIds": [] },
+    { "id": 20, "title": "Lima Centro", "routeStatus": "PLANNED", "driverId": null, "vehicleId": null, "ordersIds": [], "finishedOrderIds": [] }
+  ]
+}
