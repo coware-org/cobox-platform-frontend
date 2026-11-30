@@ -31,6 +31,12 @@ export function useProfile() {
   });
 }
 
+/** El gestor inicio sesion pero aun no guardo su perfil en iam (`GET /users/me` respondio 404). */
+export function useIsProfileMissing(): boolean {
+  const query = useProfile();
+  return query.isSuccess && query.data === null;
+}
+
 export function useAccountProfile() {
   const { user, isAuthenticated, isLoading } = useAuth0();
   const query = useProfile();
