@@ -30,8 +30,8 @@ export function CreateRouteDialog({ open, isSubmitting, onClose, onSubmit }: Cre
     <Dialog open={open} title="Crear ruta" onClose={onClose}>
       <div className="space-y-4">
         <Input aria-label="Título de la ruta" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Titulo de la ruta" maxLength={50} />
-        {error ? <p className="text-sm font-medium text-[#EF4444]">{error}</p> : null}
-        <div className="flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
+        {error ? <p className="text-sm font-medium text-status-critical-fg">{error}</p> : null}
+        <div className="flex justify-end gap-3 border-t border-border pt-4">
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
