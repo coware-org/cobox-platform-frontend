@@ -16,7 +16,7 @@ function OpenAlertsBell() {
   return (
     <Link
       to="/smartvision?status=OPEN"
-      className="relative text-slate-950 hover:text-[#0F766E]"
+      className="relative text-text hover:text-brand"
       aria-label={count === null ? 'Alertas IA abiertas' : `Alertas IA abiertas: ${count}`}
       title="Alertas IA abiertas"
     >
@@ -24,7 +24,7 @@ function OpenAlertsBell() {
       {count ? (
         <span
           aria-hidden="true"
-          className="absolute -right-2 -top-2 min-w-[1.125rem] rounded-full bg-[#EF4444] px-1 text-center text-[10px] font-bold leading-[1.125rem] text-white ring-2 ring-white"
+          className="absolute -right-2 -top-2 min-w-[1.125rem] rounded-full bg-status-critical-fill px-1 text-center text-[10px] font-bold leading-[1.125rem] text-surface ring-2 ring-surface"
         >
           {count > 99 ? '99+' : count}
         </span>
@@ -36,20 +36,20 @@ function OpenAlertsBell() {
 export function Topbar() {
   const { account: profile, isLoading } = useAccountProfile();
   return (
-    <header className="flex h-16 items-center justify-end border-b border-[#E2E8F0] bg-white px-6">
+    <header className="flex h-16 items-center justify-end border-b border-border bg-surface px-6">
       <div className="flex items-center gap-4">
         <OpenAlertsBell />
-        <Link to="/settings" className="text-slate-950 hover:text-[#0F766E]" aria-label="Configuración" title="Configuración">
+        <Link to="/settings" className="text-text hover:text-brand" aria-label="Configuración" title="Configuración">
           <Settings className="h-5 w-5" />
         </Link>
-        <div className="h-8 w-px bg-[#E2E8F0]" />
+        <div className="h-8 w-px bg-border" />
         {isLoading ? (
           <div role="status" aria-label="Cargando cuenta"><Skeleton className="h-9 w-32" /></div>
         ) : profile ? (
-          <Link to="/profile" aria-label="Ver mi perfil" className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-[#0F766E]">
+          <Link to="/profile" aria-label="Ver mi perfil" className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-focus">
             <div className="hidden max-w-48 text-right sm:block">
-              <p className="truncate text-sm font-bold leading-5 text-slate-950">{profile.name}</p>
-              {profile.roles.length ? <p className="text-xs text-[#64748B]">{profile.roles.map(roleLabel).join(', ')}</p> : null}
+              <p className="truncate text-sm font-bold leading-5 text-text">{profile.name}</p>
+              {profile.roles.length ? <p className="text-xs text-text-muted">{profile.roles.map(roleLabel).join(', ')}</p> : null}
             </div>
             <ProfileAvatar key={profile.auth0Subject} name={profile.name} photoUrl={profile.photoUrl} className="h-9 w-9" />
           </Link>
