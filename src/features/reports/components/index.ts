@@ -7,3 +7,5 @@ export * from './TemplateViews';
 export * from './ReportHeader';
 export * from './ReportRunsTable';
 export * from './GenerateReportDialog';
+export * from './PdfViewer';
+export * from './ReportPdfPanel';

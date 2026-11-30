@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { driversService } from '@/features/drivers/services';
 import { buildDriverNameIndex } from '../model/driverNames';
 import { reportRunsService, reportUsersService } from '../services/reportsService';
+import type { ReportDocument } from '../model/pdfPanel';
 import type { ReportRunDetail, ReportTemplateCode } from '../types';
 
 export const POLL_INTERVAL_MS = 3_000;
@@ -69,6 +70,40 @@ export function errorMessage(error: unknown): string | null {
   if (error && typeof error === 'object' && 'response' in error) {
     const data = (error as { response?: { data?: { message?: string } } }).response?.data;
     if (data?.message) return data.message;
+  }
+  return null;
+}
+
+export const DOCUMENT_POLL_INTERVAL_MS = 5_000;
+export const DOCUMENT_POLL_LIMIT_MS = 180_000;
+
+export function shouldPollDocument(document: ReportDocument | undefined, now: number = Date.now()): boolean {
+  if (!document || document.status !== 'PENDING') return false;
+  return now - Date.parse(document.requestedAt) < DOCUMENT_POLL_LIMIT_MS;
+}
+
+/** Estado del PDF del run. 404 (nunca pedido) y 503 (no activado) son respuestas, no errores a reintentar. */
+export function useReportDocument(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['report-document', id],
+    queryFn: () => reportRunsService.getDocument(id as string),
+    enabled: Boolean(id) && enabled,
+    retry: (count, error) => !isStatus(error, 404) && !isStatus(error, 503) && !isStatus(error, 403) && count < 2,
+    refetchInterval: (query) => (shouldPollDocument(query.state.data) ? DOCUMENT_POLL_INTERVAL_MS : false),
+  });
+}
+
+export function useRequestReportDocument(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => reportRunsService.requestDocument(id),
+    onSuccess: (document) => queryClient.setQueryData(['report-document', id], document),
+  });
+}
+
+export function httpStatus(error: unknown): number | null {
+  if (error && typeof error === 'object' && 'response' in error) {
+    return (error as { response?: { status?: number } }).response?.status ?? null;
   }
   return null;
 }

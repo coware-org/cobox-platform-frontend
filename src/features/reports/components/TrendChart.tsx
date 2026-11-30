@@ -1,11 +1,13 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card } from '@/components/ui';
+import { usePrintMode } from './printMode';
 import { formatValue } from '../model/format';
 import type { TrendPoint } from '../model/templates';
 
 export function TrendChart({ points, missingNote }: { points: TrendPoint[]; missingNote: string | null }) {
+  const print = usePrintMode();
   return (
-    <Card className="p-4">
+    <Card className="report-print-block p-4">
       <h3 className="mb-4 text-sm font-semibold text-slate-950">Tendencia de 3 meses</h3>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
@@ -18,8 +20,8 @@ export function TrendChart({ points, missingNote }: { points: TrendPoint[]; miss
               formatter={(value, name) => [formatValue(value == null ? null : Number(value), 'pct'), name]}
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Line type="monotone" dataKey="deliveryOnTimeRatePct" name="Entregas a tiempo" stroke="#0F766E" strokeWidth={2} connectNulls />
-            <Line type="monotone" dataKey="routeOnTimeRatePct" name="Puntualidad de rutas" stroke="#2563EB" strokeWidth={2} connectNulls />
+            <Line isAnimationActive={!print} type="monotone" dataKey="deliveryOnTimeRatePct" name="Entregas a tiempo" stroke="#0F766E" strokeWidth={2} connectNulls />
+            <Line isAnimationActive={!print} type="monotone" dataKey="routeOnTimeRatePct" name="Puntualidad de rutas" stroke="#2563EB" strokeWidth={2} connectNulls />
           </LineChart>
         </ResponsiveContainer>
       </div>

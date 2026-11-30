@@ -2,15 +2,10 @@ import axios from 'axios';
 import { attachAuth } from '@/lib';
 import { resolveReportsBaseUrl } from '@/config/apiConfig';
 import { fleetApi } from '@/services';
-import type {
-  ReportRun,
-  ReportRunDetail,
-  ReportTemplate,
-  ReportTemplateCode,
-  ReportUnit,
-  ReportValue,
-} from '../types';
+import type { ReportRun, ReportRunDetail, ReportTemplate, ReportTemplateCode } from '../types';
 import type { UserIdentity } from '../model/driverNames';
+import { toRun, toValue, type BackendRun, type BackendValue } from '../model/mappers';
+import { fileNameFromDisposition, type ReportDocument } from '../model/pdfPanel';
 
 export const reportApiClient = axios.create({
   baseURL: resolveReportsBaseUrl(import.meta.env),
@@ -20,20 +15,7 @@ export const reportApiClient = axios.create({
 
 attachAuth(reportApiClient);
 
-type BackendRun = Omit<ReportRun, 'id' | 'supersedesRunId'> & { id: number; supersedesRunId: number | null };
-type BackendValue = Omit<ReportValue, 'value' | 'unit'> & { value: number | string | null; unit: string };
 type BackendUser = { email?: string | null; firstName?: string | null; lastName?: string | null };
-
-const UNITS: ReportUnit[] = ['count', 'pct', 'hours', 'seconds'];
-
-function toRun(run: BackendRun): ReportRun {
-  return { ...run, id: String(run.id), supersedesRunId: run.supersedesRunId == null ? null : String(run.supersedesRunId) };
-}
-
-function toValue(value: BackendValue): ReportValue {
-  const unit = UNITS.includes(value.unit as ReportUnit) ? (value.unit as ReportUnit) : 'count';
-  return { ...value, value: value.value == null ? null : Number(value.value), unit, dims: value.dims ?? {} };
-}
 
 function ensureArray<T>(value: unknown): T[] {
   if (Array.isArray(value)) return value as T[];
@@ -41,7 +23,7 @@ function ensureArray<T>(value: unknown): T[] {
   return [];
 }
 
-/** Reportes congelados de report-service. Solo estos cuatro endpoints (spec report-snapshots-web). */
+/** Reportes congelados de report-service (specs report-snapshots-web y report-pdf-web). */
 export const reportRunsService = {
   async listTemplates(): Promise<ReportTemplate[]> {
     const { data } = await reportApiClient.get<ReportTemplate[]>('/reports/templates');
@@ -60,6 +42,19 @@ export const reportRunsService = {
   async getRun(id: string): Promise<ReportRunDetail> {
     const { data } = await reportApiClient.get<{ run: BackendRun; values: BackendValue[] }>(`/reports/runs/${id}`);
     return { run: toRun(data.run), values: data.values.map(toValue) };
+  },
+  async getDocument(id: string): Promise<ReportDocument> {
+    const { data } = await reportApiClient.get<ReportDocument>(`/reports/runs/${id}/document`);
+    return data;
+  },
+  async requestDocument(id: string): Promise<ReportDocument> {
+    const { data } = await reportApiClient.post<ReportDocument>(`/reports/runs/${id}/document`);
+    return data;
+  },
+  async getPdf(id: string): Promise<{ bytes: ArrayBuffer; fileName: string }> {
+    const response = await reportApiClient.get<ArrayBuffer>(`/reports/runs/${id}/pdf`, { responseType: 'arraybuffer' });
+    const disposition = response.headers['content-disposition'] as string | undefined;
+    return { bytes: response.data, fileName: fileNameFromDisposition(disposition, `reporte-${id}.pdf`) };
   },
 };
 

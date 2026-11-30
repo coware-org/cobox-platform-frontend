@@ -14,7 +14,7 @@ export function KpiGrid({ kpis, previousLabel }: { kpis: Kpi[]; previousLabel: s
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {kpis.map((kpi) => (
-        <Card key={kpi.key} className="p-4">
+        <Card key={kpi.key} className="report-print-block p-4">
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm text-slate-500">{kpi.label}</p>
             {kpi.hint ? (

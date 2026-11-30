@@ -19,7 +19,7 @@ import { OrdersPage } from '@/features/orders';
 import { RoutesPage } from '@/features/routes';
 import { IncidentsPage } from '@/features/incidents';
 import { MaintenancePage } from '@/features/maintenance';
-import { ReportRunPage, ReportsPage } from '@/features/reports';
+import { PrintReportPage, ReportRunPage, ReportsPage } from '@/features/reports';
 import { ProfilePage } from '@/features/profile';
 import { SettingsPage } from '@/features/settings';
 import { SupportPage, TicketDetailPage } from '@/modules/support';
@@ -64,6 +64,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<RootRedirect />} />
+      {/* Ruta del renderer de PDF: sin sesion ni red, dibuja solo el documento inyectado. */}
+      <Route path="/print/reports" element={<PrintReportPage />} />
       <Route path="/auth" element={<AuthLayout />}>
         <Route path="login" element={<LoginPage />} />
         <Route path="driver-registration" element={<DriverRegistrationPage />} />
