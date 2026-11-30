@@ -1,0 +1,212 @@
+[
+  {
+    "analysis": {
+      "clientEvidenceId": "e0000000-0000-4000-8000-000000000001",
+      "objectKey": "drivers/7/routes/11/orders/19/evidences/e0000000-0000-4000-8000-000000000001",
+      "driverId": 7,
+      "routeId": 11,
+      "orderId": 19,
+      "evidenceType": "DELIVERY_PHOTO",
+      "status": "FRAUD_SUSPECTED",
+      "provider": "AWS",
+      "visionServices": ["REKOGNITION_DETECT_LABELS"],
+      "confidenceScore": 41,
+      "fraudScore": 0.9,
+      "fraudRisk": "HIGH",
+      "validationSummary": "Evidence context does not match the device record",
+      "failureReason": null,
+      "labels": [{ "name": "Road", "confidence": 88 }],
+      "createdAt": "2026-11-29T14:55:00Z",
+      "completedAt": "2026-11-29T14:55:09Z"
+    },
+    "alerts": [
+      {
+        "alertId": "a0000000-0000-4000-8000-000000000001",
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000001",
+        "type": "EVIDENCE_CONTEXT_MISMATCH",
+        "severity": "HIGH",
+        "status": "RESOLVED",
+        "message": "Evidence context does not match",
+        "createdAt": "2026-11-29T14:58:00Z",
+        "acknowledgedAt": "2026-11-29T15:10:00Z",
+        "resolvedAt": "2026-11-29T16:00:00Z",
+        "resolutionNotes": null,
+        "linkedIncidentId": "9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31",
+        "messageCode": "EVIDENCE_CONTEXT_MISMATCH",
+        "messageParams": { "mismatchedFields": ["sha256"] },
+        "acknowledgedBy": "auth0|6650c0f1a2b3c4d5e6f70812",
+        "resolvedBy": "incident:9a4e1f72-6c08-4b35-8d19-2f7b6a0c5d31",
+        "reopenedAt": null,
+        "reopenedBy": null,
+        "reopenNotes": null
+      }
+    ],
+    "driver": { "id": 7, "email": "ana.rojas@example.test" },
+    "route": { "id": 11, "title": "Miraflores - Barranco", "vehicleId": 5 },
+    "vehicle": { "id": 5, "plateNumber": "BXR-512" },
+    "order": { "id": 19, "addressLine": "Av. Larco 812, Miraflores" },
+    "context": {
+      "driver": { "id": 7, "displayName": "ana.rojas@example.test", "email": "ana.rojas@example.test" },
+      "route": { "id": 11, "title": "Miraflores - Barranco" },
+      "vehicle": { "id": 5, "plateNumber": "BXR-512", "source": "ROUTE" },
+      "order": { "id": 19, "label": "Av. Larco 812, Miraflores" },
+      "degradedSections": []
+    },
+    "degradedSections": []
+  },
+  {
+    "analysis": {
+      "clientEvidenceId": "e0000000-0000-4000-8000-000000000002",
+      "objectKey": "drivers/8/routes/12/orders/20/evidences/e0000000-0000-4000-8000-000000000002",
+      "driverId": 8,
+      "routeId": 12,
+      "orderId": 20,
+      "evidenceType": "INCIDENT_PHOTO",
+      "status": "REVIEW_REQUIRED",
+      "provider": "AWS",
+      "visionServices": ["REKOGNITION_DETECT_LABELS"],
+      "confidenceScore": 61,
+      "fraudScore": 0.4,
+      "fraudRisk": "MEDIUM",
+      "validationSummary": "AI result is ambiguous",
+      "failureReason": null,
+      "createdAt": "2026-11-30T10:00:00Z",
+      "completedAt": "2026-11-30T10:00:07Z"
+    },
+    "alerts": [
+      {
+        "alertId": "a0000000-0000-4000-8000-000000000002",
+        "clientEvidenceId": "e0000000-0000-4000-8000-000000000002",
+        "type": "EVIDENCE_REVIEW_REQUIRED",
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "message": "AI result is ambiguous and needs manual review",
+        "createdAt": "2026-11-30T10:00:08Z",
+        "acknowledgedAt": null,
+        "resolvedAt": null,
+        "resolutionNotes": null,
+        "linkedIncidentId": null,
+        "messageCode": "EVIDENCE_AMBIGUOUS",
+        "messageParams": { "confidenceScore": 61 },
+        "acknowledgedBy": null,
+        "resolvedBy": null,
+        "reopenedAt": null,
+        "reopenedBy": null,
+        "reopenNotes": null
+      }
+    ],
+    "driver": { "id": 8, "email": "jorge.huaman@example.test" },
+    "route": { "id": 12, "title": "Los Olivos - SMP - Comas", "vehicleId": 6 },
+    "vehicle": { "id": 6, "plateNumber": "DFK-771" },
+    "order": { "id": 20, "addressLine": "Av. Naranjal 1300, Los Olivos" },
+    "context": {
+      "driver": { "id": 8, "displayName": "jorge.huaman@example.test", "email": "jorge.huaman@example.test" },
+      "route": { "id": 12, "title": "Los Olivos - SMP - Comas" },
+      "vehicle": { "id": 6, "plateNumber": "DFK-771", "source": "ROUTE" },
+      "order": { "id": 20, "label": "Av. Naranjal 1300, Los Olivos" },
+      "degradedSections": []
+    },
+    "degradedSections": []
+  },
+  {
+    "analysis": {
+      "clientEvidenceId": "e0000000-0000-4000-8000-000000000003",
+      "objectKey": "drivers/7/routes/11/orders/21/evidences/e0000000-0000-4000-8000-000000000003",
+      "driverId": 7,
+      "routeId": 11,
+      "orderId": 21,
+      "evidenceType": "DELIVERY_PHOTO",
+      "status": "COMPLETED",
+      "provider": "AWS",
+      "visionServices": ["REKOGNITION_DETECT_LABELS"],
+      "confidenceScore": 93,
+      "fraudScore": 0.05,
+      "fraudRisk": "LOW",
+      "validationSummary": "Delivery validated",
+      "failureReason": null,
+      "createdAt": "2026-11-30T15:00:00Z",
+      "completedAt": "2026-11-30T15:00:06Z"
+    },
+    "alerts": [],
+    "driver": { "id": 7, "email": "ana.rojas@example.test" },
+    "route": { "id": 11, "title": "Miraflores - Barranco", "vehicleId": 5 },
+    "vehicle": { "id": 5, "plateNumber": "BXR-512" },
+    "order": { "id": 21, "addressLine": "Calle Berlín 245, Miraflores" },
+    "context": {
+      "driver": { "id": 7, "displayName": "ana.rojas@example.test", "email": "ana.rojas@example.test" },
+      "route": { "id": 11, "title": "Miraflores - Barranco" },
+      "vehicle": { "id": 5, "plateNumber": "BXR-512", "source": "ROUTE" },
+      "order": { "id": 21, "label": "Calle Berlín 245, Miraflores" },
+      "degradedSections": []
+    },
+    "degradedSections": []
+  },
+  {
+    "analysis": {
+      "clientEvidenceId": "e0000000-0000-4000-8000-000000000004",
+      "objectKey": "drivers/9/routes/13/orders/22/evidences/e0000000-0000-4000-8000-000000000004",
+      "driverId": 9,
+      "routeId": 13,
+      "orderId": 22,
+      "evidenceType": "DELIVERY_PHOTO",
+      "status": "DEGRADED",
+      "provider": "AWS",
+      "visionServices": ["REKOGNITION_DETECT_LABELS"],
+      "confidenceScore": null,
+      "fraudScore": null,
+      "fraudRisk": "NOT_EVALUATED",
+      "degradationReasons": ["TELEMETRY_MISSING"],
+      "validationSummary": null,
+      "failureReason": null,
+      "createdAt": "2026-11-28T09:30:00Z",
+      "completedAt": "2026-11-28T09:30:12Z"
+    },
+    "alerts": [],
+    "driver": null,
+    "route": null,
+    "vehicle": null,
+    "order": { "id": 22, "addressLine": "Av. Arequipa 2450, Lince" },
+    "context": {
+      "driver": { "id": 9, "displayName": null, "email": null },
+      "route": null,
+      "vehicle": null,
+      "order": { "id": 22, "label": "Av. Arequipa 2450, Lince" },
+      "degradedSections": [{ "section": "route", "reason": "El servicio de flota no respondió a tiempo" }]
+    },
+    "degradedSections": [{ "section": "route", "reason": "El servicio de flota no respondió a tiempo" }]
+  },
+  {
+    "analysis": {
+      "clientEvidenceId": "e0000000-0000-4000-8000-000000000005",
+      "objectKey": "drivers/8/routes/12/orders/23/evidences/e0000000-0000-4000-8000-000000000005",
+      "driverId": 8,
+      "routeId": 12,
+      "orderId": 23,
+      "evidenceType": "DELIVERY_PHOTO",
+      "status": "FAILED",
+      "provider": "AWS",
+      "visionServices": [],
+      "confidenceScore": null,
+      "fraudScore": null,
+      "fraudRisk": "NOT_EVALUATED",
+      "failureCode": "VISION_TIMEOUT",
+      "validationSummary": null,
+      "failureReason": "Rekognition timeout",
+      "createdAt": "2026-11-27T18:20:00Z",
+      "completedAt": null
+    },
+    "alerts": [],
+    "driver": { "id": 8, "email": "jorge.huaman@example.test" },
+    "route": { "id": 12, "title": "Los Olivos - SMP - Comas", "vehicleId": 6 },
+    "vehicle": { "id": 6, "plateNumber": "DFK-771" },
+    "order": { "id": 23, "addressLine": "Av. Tupac Amaru 3850, Comas" },
+    "context": {
+      "driver": { "id": 8, "displayName": "jorge.huaman@example.test", "email": "jorge.huaman@example.test" },
+      "route": { "id": 12, "title": "Los Olivos - SMP - Comas" },
+      "vehicle": { "id": 6, "plateNumber": "DFK-771", "source": "ROUTE" },
+      "order": { "id": 23, "label": "Av. Tupac Amaru 3850, Comas" },
+      "degradedSections": []
+    },
+    "degradedSections": []
+  }
+]
