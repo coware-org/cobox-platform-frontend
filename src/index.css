@@ -42,3 +42,13 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Ruta de impresion de reportes (PDF): ninguna tarjeta ni grafico se parte entre paginas. */
+.report-print .report-print-block,
+.report-print section > h2 {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.report-print section > h2 {
+  break-after: avoid;
+}
