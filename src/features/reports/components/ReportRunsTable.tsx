@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card, StatusBadge } from '@/components/ui';
+import { runFailureMessage } from '../model/failure';
 import { formatDateTime } from '../model/format';
 import { formatPeriod } from '../model/periods';
 import { versionInfo } from '../model/versions';
@@ -32,7 +33,7 @@ export function ReportRunsTable({ runs }: { runs: ReportRun[] }) {
                 <td className="px-4 py-3">
                   <StatusBadge domain="report.run" value={run.status} />
                   {run.status === 'FAILED' && run.failureReason ? (
-                    <p className="mt-1 max-w-xs text-xs text-[#DC2626]">{run.failureReason}</p>
+                    <p className="mt-1 max-w-xs text-xs text-[#DC2626]">{runFailureMessage(run.failureReason)}</p>
                   ) : null}
                 </td>
                 <td className="px-4 py-3">{formatDateTime(run.completedAt ?? run.requestedAt)}</td>

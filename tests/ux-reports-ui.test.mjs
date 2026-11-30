@@ -57,3 +57,10 @@ test('los KPI del reporte usan KpiCard: un dato nulo es "No disponible", nunca 0
   assert.doesNotMatch(html, />0</);
   assert.match(html, /auto-fit/);
 });
+
+test('un run fallido explica el motivo sin la jerga de report-service', () => {
+  const failureReason = 'gold se construyo antes del cierre del periodo; el reporte se podra generar tras la siguiente corrida diaria de analytics.';
+  const html = routed(createElement(ReportRunsTable, { runs: [run(11, 'FAILED', { failureReason })] }));
+  assert.match(html, /todavía no están consolidados/);
+  assert.doesNotMatch(html, /gold|analytics/i);
+});

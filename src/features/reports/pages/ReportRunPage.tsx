@@ -6,6 +6,7 @@ import { Card, Skeleton } from '@/components/ui';
 import { useToast } from '@/components/ui/toast-context';
 import { MonthlyServiceView, NarrativePanel, ReportHeader, ReportPdfPanel, SystemAiView, WeeklyOperationsView } from '../components';
 import { isStatus, shouldPoll, useReportRun, useReportRuns } from '../hooks';
+import { runFailureMessage } from '../model/failure';
 import { shouldPollNarrative } from '../model/narrative';
 import { versionInfo } from '../model/versions';
 import type { ReportRunDetail } from '../types';
@@ -70,7 +71,7 @@ export function ReportRunPage() {
           )}
         </Card>
       ) : run.status === 'FAILED' ? (
-        <ApiErrorState title="No se pudo generar el reporte" message={run.failureReason ?? 'Motivo desconocido.'} />
+        <ApiErrorState title="No se pudo generar el reporte" message={runFailureMessage(run.failureReason)} />
       ) : (
         <>
           <NarrativePanel narrative={detail.narrative} pending={shouldPollNarrative(detail)} />
