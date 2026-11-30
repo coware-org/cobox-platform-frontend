@@ -1,4 +1,5 @@
 import type { AccountProfile, IdentityProfile, ProfileValues, UpdateProfilePayload, UserProfile } from '../types/index.ts';
+import { readRolesFromIdToken } from '../../../app/auth/roles.ts';
 
 function text(value?: string | null): string {
   return value?.trim() ?? '';
@@ -30,7 +31,7 @@ export function composeProfile(identity: IdentityProfile, stored?: UserProfile |
     emailVerified: text(identity.email) && typeof identity.email_verified === 'boolean' ? identity.email_verified : null,
     phone: text(profile?.phone),
     photoUrl: profilePhotoUrl(profile?.profilePhotoUrl) || profilePhotoUrl(identity.picture),
-    roles: profile?.roles ?? [],
+    roles: readRolesFromIdToken(identity),
     active: profile?.active ?? null,
   };
 }

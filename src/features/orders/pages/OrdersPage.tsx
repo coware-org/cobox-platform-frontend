@@ -28,6 +28,7 @@ import { useDrivers } from '@/features/drivers/hooks';
 import { useVehicles } from '@/features/vehicles/hooks';
 import {
   useOrders,
+  useClients,
   useCreateOrder,
   useMarkOrderReady,
   useMarkOrderInTransit,
@@ -72,6 +73,7 @@ export function OrdersPage() {
 
   const { toast } = useToast();
   const ordersQuery = useOrders();
+  const clientsQuery = useClients(isCreateOpen);
   const routesQuery = useRoutes();
   const driversQuery = useDrivers();
   const vehiclesQuery = useVehicles();
@@ -492,6 +494,10 @@ export function OrdersPage() {
       <OrderFormDialog
         open={isCreateOpen}
         isSubmitting={createOrderMutation.isPending}
+        clients={clientsQuery.data ?? []}
+        isClientsLoading={clientsQuery.isLoading}
+        isClientsError={clientsQuery.isError}
+        onRetryClients={() => void clientsQuery.refetch()}
         onClose={() => setIsCreateOpen(false)}
         onSubmit={handleCreateOrder}
       />

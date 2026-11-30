@@ -72,3 +72,19 @@ test('los hallazgos se ordenan por severidad y las tasas se formatean', () => {
   assert.equal(formatRate(null), '-');
   assert.equal(formatRate(0.125), '12.5%');
 });
+
+test('se envían las 300 filas más recientes, sin mutar la lista y con fechas inválidas al final', async () => {
+  const { mostRecent } = await import('../src/features/evidence-analyses/services/insightsMapper.ts');
+  const rows = [
+    { id: 'sin-fecha', createdAt: null },
+    { id: 'vieja', createdAt: '2026-11-01T10:00:00Z' },
+    { id: 'invalida', createdAt: 'ayer' },
+    { id: 'nueva', createdAt: '2026-11-29T10:00:00Z' },
+    { id: 'empate-1', createdAt: '2026-11-15T10:00:00Z' },
+    { id: 'empate-2', createdAt: '2026-11-15T10:00:00Z' },
+  ];
+  const copy = rows.map((r) => r.id);
+  assert.deepEqual(mostRecent(rows, 4).map((r) => r.id), ['nueva', 'empate-1', 'empate-2', 'vieja']);
+  assert.deepEqual(mostRecent(rows, 10).slice(-2).map((r) => r.id), ['sin-fecha', 'invalida']);
+  assert.deepEqual(rows.map((r) => r.id), copy);
+});

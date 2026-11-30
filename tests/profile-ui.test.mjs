@@ -18,6 +18,7 @@ const { setAuthTokenGetter } = await vite.ssrLoadModule('/src/lib/auth0Token.ts'
 const google = {
   sub: 'google-oauth2|example', email: 'jhon@example.test', email_verified: true,
   name: 'Jhon Galvez', given_name: 'Jhon', family_name: 'Galvez', picture: 'https://images.example.test/google.jpg',
+  'https://cobox/roles': ['ROLE_MANAGER'],
 };
 const stored = {
   id: 42, auth0Subject: google.sub, email: google.email, firstName: 'Juan', lastName: 'Gálvez',

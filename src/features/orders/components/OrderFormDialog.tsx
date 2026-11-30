@@ -1,16 +1,29 @@
 import { useState } from 'react';
-import { Button, Dialog, Input } from '@/components/ui';
+import { Button, Dialog, Input, Select } from '@/components/ui';
 import { orderSchema } from '../validations';
-import type { CreateOrderPayload } from '../types';
+import type { CreateOrderPayload, OrderClient } from '../types';
 
 type OrderFormDialogProps = {
   open: boolean;
   isSubmitting: boolean;
+  clients: OrderClient[];
+  isClientsLoading: boolean;
+  isClientsError: boolean;
+  onRetryClients: () => void;
   onClose: () => void;
   onSubmit: (payload: CreateOrderPayload) => void;
 };
 
-export function OrderFormDialog({ open, isSubmitting, onClose, onSubmit }: OrderFormDialogProps) {
+export function OrderFormDialog({
+  open,
+  isSubmitting,
+  clients,
+  isClientsLoading,
+  isClientsError,
+  onRetryClients,
+  onClose,
+  onSubmit,
+}: OrderFormDialogProps) {
   const [clientId, setClientId] = useState('');
   const [addressLine, setAddressLine] = useState('');
   const [city, setCity] = useState('');
@@ -54,19 +67,34 @@ export function OrderFormDialog({ open, isSubmitting, onClose, onSubmit }: Order
           <p className="rounded-lg bg-red-50 p-3 text-sm font-medium text-[#DC2626]">{validationError}</p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium text-slate-700">ID del Cliente</label>
-            <Input
-              type="number"
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <div className="min-w-0">
+            <label htmlFor="order-client" className="block text-sm font-medium text-slate-700">Cliente</label>
+            <Select
+              id="order-client"
               value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              placeholder="Ej. 1"
-              className="mt-1"
+              onChange={(event) => setClientId(event.target.value)}
+              className="mt-1 w-full min-w-0"
+              disabled={isSubmitting || isClientsLoading || isClientsError || clients.length === 0}
               required
-            />
+            >
+              <option value="">
+                {isClientsLoading ? 'Cargando clientes...' : clients.length ? 'Selecciona un cliente' : 'No hay clientes disponibles'}
+              </option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.name}{client.email && client.email !== client.name ? ` — ${client.email}` : ''}
+                </option>
+              ))}
+            </Select>
+            {isClientsError ? (
+              <div className="mt-1 flex items-center gap-2">
+                <p role="alert" className="text-sm text-[#DC2626]">No se pudo cargar la lista de clientes.</p>
+                <Button type="button" variant="ghost" onClick={onRetryClients}>Reintentar</Button>
+              </div>
+            ) : null}
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="block text-sm font-medium text-slate-700">Peso (Kg)</label>
             <Input
               type="number"
@@ -165,7 +193,7 @@ export function OrderFormDialog({ open, isSubmitting, onClose, onSubmit }: Order
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || isClientsLoading || isClientsError || clients.length === 0}>
             {isSubmitting ? 'Creando...' : 'Crear Orden'}
           </Button>
         </div>

@@ -16,7 +16,8 @@ el mismo flujo; los atributos ausentes tienen un respaldo explícito.
 | Foto | `profilePhotoUrl` de CoBox; después `picture` de Auth0; después iniciales |
 | Correo de acceso | Auth0; correo interno si el claim está ausente |
 | Verificación del correo | Claim `email_verified` asociado al correo de Auth0; desconocida si falta |
-| Roles, ID interno y estado | Perfil de CoBox |
+| Roles | Claim `https://cobox/roles` del token de Auth0 |
+| ID interno y estado | Perfil de CoBox |
 | ID de Auth0 | Claim `sub` |
 
 Los roles se muestran como Cliente, Conductor y Gestor. No se modifican las

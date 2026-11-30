@@ -8,6 +8,7 @@ const google = {
   name: 'Jhon Galvez', given_name: 'Jhon', family_name: 'Galvez', nickname: 'jhon',
   picture: 'https://lh3.googleusercontent.com/example=s96-c',
 };
+const managerGoogle = { ...google, 'https://cobox/roles': ['ROLE_MANAGER'] };
 const stored: UserProfile = {
   id: 42, auth0Subject: google.sub, email: google.email, firstName: 'Juan', lastName: 'Gálvez',
   phone: '+51999999999', roles: ['ROLE_MANAGER'], active: true, profilePhotoUrl: 'https://images.example.test/custom.jpg',
@@ -23,13 +24,14 @@ test('Google proporciona nombre, foto y correo verificado sin un perfil interno'
   assert.deepEqual(profile.roles, []);
 });
 
-test('las ediciones de CoBox y sus roles tienen prioridad sobre Google', () => {
+test('las ediciones de CoBox tienen prioridad sobre Google y los roles vienen del token', () => {
   const profile = composeProfile(google, stored);
   assert.equal(profile.name, 'Juan Gálvez');
   assert.equal(profile.photoUrl, stored.profilePhotoUrl);
   assert.equal(profile.phone, stored.phone);
-  assert.deepEqual(profile.roles, ['ROLE_MANAGER']);
+  assert.deepEqual(profile.roles, []);
   assert.equal(profile.id, 42);
+  assert.deepEqual(composeProfile(managerGoogle, stored).roles, ['ROLE_MANAGER']);
 });
 
 test('Auth0 completa campos vacíos individualmente sin sustituir los existentes', () => {

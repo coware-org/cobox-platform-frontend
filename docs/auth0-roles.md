@@ -47,17 +47,17 @@ Auth0 y quedan fuera de la revisión de código.
 2. **API `https://api.coboxsv.dev`**: activar **RBAC** y fijar **Token
    Dialect** en *Add Permissions in the Access Token*. Sin RBAC el access token
    no transporta los roles y `CoboxJwtAuthenticationConverter` no encuentra nada.
-3. **No asignar `ROLE_MANAGER` automáticamente al registrarse.** El botón
-   «Registrarse» de la web es público, y la conexión de base de datos es la
-   misma que usa la app móvil de conductores. Una Acción *Post User
-   Registration* que haga `api.user.addRoles(ROLE_MANAGER)` convertiría en
-   gestor a cualquiera que se registre desde internet, y también a los
-   conductores que se registran en el móvil. Si ya existe esa Acción, hay que
-   desactivarla. Los gestores se dan de alta asignando el rol a mano en el
-   dashboard (o por Management API desde un proceso administrado). Un usuario
-   que se registra en la web sin rol ve la pantalla 403 de `RoleGuard`, que es
-   lo esperado mientras nadie le asigne el rol. La Acción *Add Custom Claim*
-   **solo replica** los roles que el usuario ya tiene; nunca los asigna.
+3. **Registro público sin rol de gestor.** Los registros públicos (conductor o
+   cliente) solo reciben el rol de su flujo; el cliente no envía ni puede elegir
+   el rol, y el backend exige `ROLE_DRIVER` para `POST /api/v1/drivers`. **Nunca**
+   asignes `ROLE_MANAGER` en el flujo público: el botón «Registrarse» es público y
+   la conexión de base de datos es la misma que usa la app móvil, así que una
+   Acción *Post User Registration* con `api.user.addRoles(ROLE_MANAGER)`
+   convertiría en gestor a cualquiera. Si ya existe esa Acción, hay que
+   desactivarla. Un operador autorizado asigna `ROLE_MANAGER` desde Auth0 (no
+   hay pantalla de promoción: requiere primero un endpoint protegido en el
+   backend). La Acción *Add Custom Claim* **solo replica** los roles que el
+   usuario ya tiene; nunca los asigna.
 4. **Acción *Post Login*** que escriba el claim en los dos tokens, con
    `api.idToken.setCustomClaim` **y** `api.accessToken.setCustomClaim`. El
    espacio de nombres y la clave deben coincidir con `ROLES_CLAIM`
@@ -66,19 +66,18 @@ Auth0 y quedan fuera de la revisión de código.
    Una Action sin desplegar no hace nada en silencio y no devuelve ningún error,
    así que el síntoma es siempre «los roles no llegan» sin causa aparente.
 
-## Backfill
+## Usuarios existentes
 
-Las Actions no se aplican retroactivamente. Un usuario registrado antes de
-existir el paso 3 conserva la sesión y los tokens sin rol: seguirá recibiendo 403
-hasta que se le asigne el rol a mano o se vuelva aemitir su token. Al dar de
-alta la configuración hay que reasignar el rol a los usuarios existentes.
+Los cambios de roles no se aplican a tokens ya emitidos. Después de asignar un
+rol en Auth0, el usuario debe iniciar sesión para recibir tokens actualizados.
+La configuración debe incluir `https://cobox/roles` tanto en el ID token
+(visibilidad y rutas del frontend) como en el access token (autorización backend).
 
 ## Divergencia conocida
 
-`iam-service` persiste `ROLE_CLIENT` en su propia base de datos, mientras que el
-token puede no llevarlo. En ese caso la insignia de rol del perfil muestra
-*Cliente* y el `RoleGuard` denies el acceso al mismo tiempo. La insignia es
-informativa y no participa en la autorización: cuando discrepan, manda el token.
+`iam-service` puede devolver roles internos en el perfil, pero el frontend
+muestra y autoriza roles únicamente desde el claim de Auth0. El backend conserva
+la autorización definitiva usando el access token.
 
 ## Verificación
 

@@ -1,6 +1,12 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { returnToFromState } from '@/app/auth/returnTo';
+import {
+  CLIENT_REGISTRATION_PATH,
+  DRIVER_REGISTRATION_PATH,
+  PENDING_CLIENT_SIGNUP_KEY,
+  PENDING_DRIVER_SIGNUP_KEY,
+} from '@/app/auth/authRedirect';
 import { Button } from '@/components/ui';
 
 export function LoginForm() {
@@ -12,16 +18,26 @@ export function LoginForm() {
   } = useAuth0();
 
   const location = useLocation();
-  // Vuelve a la ruta que el guarda interceptó (deep link), no siempre a /dashboard.
+  // Vuelve a la ruta que el guarda interceptó (deep link). Sin ella va a `/`, que redirige según
+  // el rol y los registros pendientes.
   const returnTo = returnToFromState(location.state);
 
-  const login = () =>
+  const login = () => {
+    localStorage.removeItem(PENDING_DRIVER_SIGNUP_KEY);
+    localStorage.removeItem(PENDING_CLIENT_SIGNUP_KEY);
     loginWithRedirect({ appState: { returnTo } });
-  const signup = () =>
+  };
+  const signup = (type: 'driver' | 'client') => {
+    const isDriverSignup = type === 'driver';
+    const pendingKey = isDriverSignup ? PENDING_DRIVER_SIGNUP_KEY : PENDING_CLIENT_SIGNUP_KEY;
+    const otherPendingKey = isDriverSignup ? PENDING_CLIENT_SIGNUP_KEY : PENDING_DRIVER_SIGNUP_KEY;
+    localStorage.setItem(pendingKey, String(Date.now()));
+    localStorage.removeItem(otherPendingKey);
     loginWithRedirect({
-      appState: { returnTo },
-      authorizationParams: { screen_hint: 'signup' },
+      appState: { returnTo: isDriverSignup ? DRIVER_REGISTRATION_PATH : CLIENT_REGISTRATION_PATH },
+      authorizationParams: { screen_hint: 'signup', cobox_signup_type: type },
     });
+  };
 
   if (isLoading) {
     return (
@@ -48,11 +64,19 @@ export function LoginForm() {
       </Button>
       <Button
         type="button"
-        onClick={signup}
+        onClick={() => signup('driver')}
         variant="secondary"
         className="w-full"
       >
-        Registrarse
+        Registrarse como conductor
+      </Button>
+      <Button
+        type="button"
+        onClick={() => signup('client')}
+        variant="secondary"
+        className="w-full"
+      >
+        Registrarse como cliente
       </Button>
     </div>
   );
