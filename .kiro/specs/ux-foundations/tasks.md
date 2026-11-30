@@ -1,0 +1,155 @@
+# Tasks — ux-foundations
+
+> **BORRADOR (2026-11-30).** No se implementa nada hasta que el usuario apruebe el spec y resuelva [D1]–[D4].
+
+Cada tarea es al menos un commit atómico que compila y lleva sus tests en el mismo commit (`docs/commit-conventions.md`). Los PRs van contra `main` y se abren **en este orden**.
+
+**Requisito previo:** `fix/utc-dates-profile-topbar` fusionado en `main`. Lo usan el PR 1 (el parser de fechas) y el PR 3 (el foco y Escape). Ver Riesgos en Design.
+
+## Cobertura
+
+| Requisito | PRs |
+|---|---|
+| R1 Tokens | 1, 13 |
+| R2 Mapa de estados y `StatusBadge` | 1, 2, 4, 6–12 |
+| R3 Glosario y copy | 1, 4, 6–13 |
+| R4 Formato | 1, 6–13 |
+| R5 Estados de datos | 2, 4, 6–12 |
+| R6 `PageHeader`, `KpiCard`, `EmptyState` | 2, 4, 6–12 |
+| R7 `DataTable` | 4, 6–10 |
+| R8 Diálogos, `Drawer` y formularios | 3, 6–12 |
+| R9 Toast y errores | 2, 6–12 |
+| R10 Estado en la URL | 4, 6–11 |
+| R11 Entidades | 5, 6–11 |
+| R12 Navegación y layout | 5, 13 |
+| R13 Migración incremental | 4, 6–13 |
+| R14 Verificación | todos; cierre en 13 |
+
+## PR 1 — Fundamentos sin cambio visible (`feat(ui)`)
+- [ ] 1. Tokens en el `@theme` de `src/styles/index.css` y el mismo objeto en `src/lib/tokens.ts`, con `tests/ux-tokens.test.ts`: paridad CSS ↔ objeto, ratios de R1.2 e informe de daltonismo (R1.1–R1.4).
+- [ ] 2. `src/lib/measured.ts` con `Measured<T>`, movido desde `aiAnalysis.ts`, que lo reexporta sin cambiar su API (R5.3).
+- [ ] 3. `src/lib/domain/statuses.ts` con el mapa de Design y `tests/ux-statuses.test.ts`: exhaustividad por tipo, desconocido, null y severidad por valor (R2.1–R2.4, R2.6, [D2]).
+- [ ] 4. `src/lib/domain/glossary.ts`: términos, tipos de incidente y de OT y etiquetas de Rekognition. `incidentTypeLabel` de `smartvisionLabels.ts` pasa a delegar en él (R3.1, R3.2).
+- [ ] 5. `src/lib/format.ts` sobre el parser del fix, con `tests/ux-format.test.ts` lanzado con `TZ=Asia/Tokyo` (R4.1–R4.4, [D3]).
+- [ ] 6. `scripts/check-copy.mjs` y `tests/ux-copy.test.ts`, con la lista de archivos migrados todavía vacía (R3.5).
+
+## PR 2 — Primitivas de presentación y de estado (`feat(ui)`)
+- [ ] 7. `src/lib/queryView.ts` (`queryView`, `measuredFrom`) con `tests/ux-query-view.test.ts` como tabla de verdad (R5.1, R5.3).
+- [ ] 8. `StatusBadge` (R2.5).
+- [ ] 9. `PageHeader` en `ui`, con `common/PageHeader` reexportando (R6.1).
+- [ ] 10. `KpiCard` y `KpiGrid` (R6.2).
+- [ ] 11. `EmptyState` con 4 variantes y acción, en `ui`, con `common/EmptyState` reexportando con la variante `no-data` (R6.3).
+- [ ] 12. `DataBoundary`, `StaleNotice` y `DegradedNotice`, generalizados desde el dashboard (R5.2, R5.4).
+- [ ] 13. Toast accesible: dos regiones vivas, Cerrar, duración por longitud y pausa (R9.1). Es un cambio global: afecta a todas las pantallas, con la misma API.
+- [ ] 14. `src/lib/errors/`: catálogo por servicio, `apiErrorMessage` movido (con reexport en `utils/apiError.ts`), filtro de mensajes en inglés y `toastError`. `ApiErrorState` en `ui`, con textos para el gestor (R9.2–R9.5).
+- [ ] 15. `tests/ux-primitives-ui.test.mjs`: SSR de todo lo anterior en cada estado (R14.4).
+
+## PR 3 — Diálogos, panel lateral y formularios (`feat(ui)`)
+- [ ] 16. `ui/dialog.tsx` con la misma API más `size`, `description`, `footer`, `role` y `aria-labelledby`, sobre el hook de foco del fix. Los 23 usos siguen compilando sin cambios (R8.1).
+- [ ] 17. `ConfirmDialog`, con nota opcional u obligatoria validada en el campo (R8.3).
+- [ ] 18. `Drawer` (`sm`/`md`/`lg`) en `ui`, con `common/DetailDrawer` reexportando (R8.1, R8.2).
+- [ ] 19. `FormField`, más `Select` e `Input` con nombre accesible obligatorio por tipo. Los usos actuales sin nombre se corrigen en este mismo commit: hoy no compilarían (R8.4, R8.5).
+- [ ] 20. `DetailList`, con `DetailField` reexportando un par válido (R8.6).
+- [ ] 21. Ampliar `tests/ux-primitives-ui.test.mjs` y confirmar que los tests de teclado del fix siguen en verde (R14.5).
+
+## PR 4 — Tabla, URL y primera pantalla: Alertas IA (`feat(smartvision)`)
+- [ ] 22. `DataTable` sobre `@tanstack/react-table`: orden, prioridad por container query, cabecera fija, fila abrible con el teclado, paginación única y conservación de filas en el refetch, con sus tests SSR (R7.1, R7.2, R7.4).
+- [ ] 23. `useUrlState`, sus códecs y `useUrlDetail`, con `tests/ux-url-state.test.ts` (R10.1–R10.3).
+- [ ] 24. Fixture SSR de SmartVision sin red, con 503 y con datos, **antes** de migrar (R5.5).
+- [ ] 25. Migrar la bandeja:
+  - `PageHeader`, `KpiGrid` y `StatusBadge`;
+  - `DataTable` con orden por severidad y antigüedad;
+  - por defecto, "Abiertas";
+  - filtros y `alertId` en la URL;
+  - `minmax(0,1fr)`;
+  - el detalle en `Drawer` con un título humano.
+
+  Borra `StatsCard`, `AlertSeverityBadge`, `AlertStatusBadge` y el skeleton de refetch (U08, U09, U21, U30; R10.4).
+- [ ] 26. `AiAnalysisCard` en el contexto de alerta:
+  - los "No aplica" repetidos se agrupan;
+  - sin "Proveedor (obsoleto)";
+  - el UUID solo en "Detalles técnicos";
+  - el texto de confirmación de "Crear incidente" (U11, U33; R3.3, R3.6).
+- [ ] 27. Grep de hex, paleta y copy de la página, axe, y responsive a 1024, 1280 y 1440, anotados en el PR (R13.4).
+
+## PR 5 — Navegación y entidades (`feat(ui)`)
+- [ ] 28. `navGroups` en `config/navigation.ts`, `Sidebar` con grupos, `aria-current` y marca no cromática, y `DashboardLayout` con `minmax(0,1fr)` y `min-w-0`. Los nombres según [D4] (R12.1–R12.5).
+- [ ] 29. `src/lib/domain/entities.ts`:
+  - `entityHref`;
+  - `useEntityName`, con `buildDriverNameIndex` movido desde `reports/model/driverNames.ts` (que reexporta) y la resolución por `auth0Subject`;
+  - `ENTITY_ROUTES_READY`.
+
+  Con `tests/ux-entities.test.ts` (R11.2, R11.5).
+- [ ] 30. `EntityLink` y `EntitySelect` (combobox ARIA 1.2), con sus tests SSR (R11.1, R11.4).
+- [ ] **Hito:** núcleo listo. Se avisa de que el paso 3 (despacho) puede empezar sobre estas primitivas (R13.3).
+
+## PR 6 — Incidentes (`feat(incidents)`)
+- [ ] 31. Fixture de la página sin red, con 503 y con datos (R5.5).
+- [ ] 32. Migrar:
+  - KPI con `Measured`;
+  - `DataTable` con fecha, antigüedad, conductor y ruta como `EntityLink`, ordenada por severidad y antigüedad;
+  - filtros e `incidentId` en la URL;
+  - `Drawer`;
+  - glosario ("Incidente", "Crítica/Alta");
+  - `StatusBadge`.
+
+  Borra el bloque KPI en línea, `IncidentSeverityBadge` e `IncidentStatusBadge` (U02, U31, U38).
+- [ ] 33. El detalle muestra la alerta y la evidencia vinculadas como `EntityLink` cuando el BFF las trae (U12). `AssignResponsibleDialog` usa `EntitySelect` de usuarios (U13).
+- [ ] 34. Grep, axe y responsive (R13.4).
+
+## PR 7 — Evidencias (`feat(evidence-analyses)`)
+- [ ] 35. Fixture, migración con `DataTable`, URL, `Drawer` y `StatusBadge`. Los filtros "Conductor/Ruta/Orden ID" pasan a `EntitySelect` (U13). Borra `EvidenceAnalysisStatusBadge`.
+- [ ] 36. La evidencia enlaza a sus alertas y a su incidente con `EntityLink` (U12). `acknowledgedBy`, `resolvedBy` y `reopenedBy` con `EntityName` (U14).
+- [ ] 37. Grep, axe y responsive.
+
+## PR 8 — Mantenimiento, solo primitivas (`feat(maintenance)`)
+- [ ] 38. Fixture. KPI con `Measured`, porque hoy pinta 0 mientras carga (U02). `StatusBadge` para el estado, la prioridad y el tipo traducidos (U16).
+- [ ] 39. "Vehículo ID" y "Técnico ID" pasan a `EntitySelect` (U13). `formatMoney` de `lib/format` (U17). El panel de OT pasa a `Drawer`, con `maintenanceOrderId` en la URL. `FormField` en los formularios.
+- [ ] 40. Borra los 3 `MetricCard`, las clases de badge en línea, el `formatMoney` local y `ChangeStatusDialog`, que no se usaba (R13.5).
+- [ ] 41. Grep, axe (`select-name` × 3 a 0) y responsive.
+
+## PR 9 — Vehículos y Conductores (`feat(vehicles)` + `feat(drivers)`, dos commits de pantalla)
+- [ ] 42. Vehículos: fixture, `KpiCard` sin `truncate`, `DataTable`, `vehicleId` en la URL, `Drawer` y `StatusBadge`. Borra `MetricCard`, `VehicleStatusBadge`, `VehicleDetailsPanel` y `src/modules/vehicles`.
+- [ ] 43. Conductores: fixture, nombre humano (U14), `driverId` en la URL y `Drawer`. "Rutas asignadas" muestra "—" con el motivo en lugar de "-" (la lista real es del despacho). Borra `DriverDetailsPanel` y `src/modules/drivers`.
+- [ ] 44. Grep, axe y responsive.
+
+## PR 10 — Órdenes y Rutas como listas de consulta (`feat(orders)` + `feat(routes)`)
+- [ ] 45. Órdenes: fixture, `DataTable` ordenable, con la fecha y la ruta cuando el dato existe, detalle en `Drawer` en lugar del panel en línea, y `orderId` en la URL (U26). Borra `MetricCard` y el panel en línea.
+- [ ] 46. Rutas: fixture, `StatusBadge` (sin "CANCELLED" crudo), `routeId` en la URL y `Drawer`. **No** se rediseñan la tarjeta ni el diálogo de asignación: eso es del paso 3. Borra `RouteStatusBadge`, `RouteDetailsPanel` y `src/modules/routes`; `fleet.types.ts` se mueve a su feature.
+- [ ] 47. Grep, axe y responsive. Si el paso 3 ya tocó estas pantallas, este PR se rebasa sobre él.
+
+## PR 11 — Dashboard, solo primitivas (`feat(dashboard)`)
+- [ ] 48. Sustituir `DashboardKpiCard`, `DashboardStatusBadge`, `DashboardWidgetState`, `DashboardDegradedNotice` y `DashboardDetailsPanel` por las primitivas. Los KPI enlazan a la lista filtrada por URL. Sin títulos recortados a 1280 ni a 1440 (U19).
+- [ ] 49. Mantener en verde `tests/ola0-dashboard-*.test.*` y `dashboard-kpis.test.ts`, adaptando solo los selectores. Borra `common/SeverityBadge`.
+- [ ] 50. Grep, axe y responsive. El layout de atención no se toca (paso 4).
+
+## PR 12 — Reportes, Soporte, Perfil y Configuración (`feat(reports)`, `feat(support)`, `feat(settings)`)
+- [ ] 51. Reportes:
+  - `RunStatusBadge` pasa a `StatusBadge`, porque hoy revienta con un estado desconocido;
+  - `KpiGrid` se reescribe sobre `KpiCard`;
+  - los errores sin "gold" (U24, copy).
+- [ ] 52. Soporte: `StatisticCard` y sus 3 badges pasan a las primitivas, el verde propio pasa al primario de marca y las fechas a `lib/format`.
+- [ ] 53. Perfil y Configuración: `PageHeader`, `FormField` y `DataBoundary`, conservando la lógica de perfil que deje el fix.
+- [ ] 54. Grep, axe y responsive.
+
+## PR 13 — Cierre (`refactor(ui)` + `docs`)
+- [ ] 55. Activar `check-copy` sobre todo `src/`, más los greps globales: hex y paleta cruda fuera de `styles/` y `lib/tokens.ts`; `toLocaleString(` fuera de `lib/format.ts`; un solo badge de estado y un solo KPI (R1.5, R2.5, R3.5, R4.5, R6.4).
+- [ ] 56. Borrar `components/common`, `components/shared` y los reexports temporales (R13.5).
+- [ ] 57. *(Prioridad baja)* Menú plegable por debajo de 1024 px (R12.6, U29). Si no cabe, se anota como descartado.
+- [ ] 58. *(Si se aprueba [D1])* `axe-core` y `jsdom` como `devDependencies`, y `tests/ux-axe.test.mjs` sobre todos los fixtures (R14.1).
+- [ ] 59. Verificación final en el preview (abajo). Actualizar `spec.json` y `CLAUDE.md`.
+
+## Verificación de cierre del paso 2
+- Todas las tareas marcadas, salvo la 57 o la 58 si se descartan de forma explícita.
+- `npm test`, `npm run build` y `npm run lint` en verde, sin errores de lint nuevos respecto a la línea base del PR 1.
+- En el preview de Vercel contra dev, recién sembrado:
+  - **axe**: 0 `critical` y 0 `serious` en las 13 páginas del gestor. Hoy hay 8 `critical` (`select-name`) y 5 `serious` (`05` §4.3);
+  - **responsive**: el script de Design devuelve `[]` a 1024, 1280, 1440 y 1920 en las 13 páginas;
+  - **sin red** (DevTools Offline): ninguna página muestra "0" ni "No hay…". Todas muestran "No disponible" o "No se pudo actualizar" con Reintentar;
+  - **teclado**: Tab, Escape y Enter en un diálogo, en un drawer y en una fila de cada lista;
+  - **URL**: abrir una alerta, un incidente y una evidencia, recargar y pulsar "Atrás" vuelve a la lista con el mismo filtro (T10).
+- **Prueba con un gestor real**, guion de `05` §9:
+  - T4 en ≤ 3 clics;
+  - T10 sin perder el filtro;
+  - ningún "¿cero o no sé?";
+  - la línea base del SUS y de la prueba de 5 s registrada para comparar tras los pasos 3 y 4.
