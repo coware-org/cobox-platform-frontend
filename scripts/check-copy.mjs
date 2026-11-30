@@ -67,6 +67,9 @@ export const MIGRATED_FILES = [
   'src/features/evidence-analyses/components/AiAnalysisCard.tsx',
   'src/features/evidence-analyses/components/EvidenceAnalysisDetail.tsx',
   'src/features/evidence-analyses/components/EvidencePhoto.tsx',
+  // PR 5: navegación y entidades.
+  'src/config/navigation.ts',
+  'src/components/layouts/Sidebar.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
