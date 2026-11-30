@@ -17,6 +17,8 @@ const { DataBoundary } = await vite.ssrLoadModule('/src/components/ui/data-bound
 const { StaleNotice } = await vite.ssrLoadModule('/src/components/ui/stale-notice.tsx');
 const { DegradedNotice } = await vite.ssrLoadModule('/src/components/ui/degraded-notice.tsx');
 const { queryView } = await vite.ssrLoadModule('/src/lib/queryView.ts');
+const { ToastProvider, ToastViewport } = await vite.ssrLoadModule('/src/components/ui/toast.tsx');
+const { toastDuration, TOAST_MIN_MS, TOAST_MAX_MS } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 
@@ -34,6 +36,7 @@ const PRIMITIVE_FILES = [
   'src/components/ui/stale-notice.tsx',
   'src/components/ui/degraded-notice.tsx',
   'src/components/ui/data-boundary.tsx',
+  'src/components/ui/toast.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -351,4 +354,38 @@ test('StaleNotice y DegradedNotice por separado', () => {
   const notice = render(DegradedNotice, { sections: [{ section: 'maintenance', reason: 'HTTP 503' }] });
   assert.match(notice, /Parte de esta vista no está disponible/);
   assert.match(notice, /maintenance:<\/span> HTTP 503/);
+});
+
+test('Toast: las dos regiones vivas existen desde el principio, abajo a la derecha (R9.1)', () => {
+  const html = render(ToastProvider, null, createElement('main', null, 'App'));
+  assert.match(html, /<main>App<\/main>/);
+  assert.match(html, /<div role="status" aria-live="polite"[^>]*><\/div>/);
+  assert.match(html, /<div role="alert" aria-live="assertive"[^>]*><\/div>/);
+  assert.match(html, /fixed bottom-4 right-4/);
+  assert.doesNotMatch(html, /top-4/);
+});
+
+test('Toast: éxito y advertencia en status, error en alert, cada uno con Cerrar', () => {
+  const toasts = [
+    { id: 1, type: 'success', title: 'Incidente creado' },
+    { id: 2, type: 'error', title: 'No se pudo resolver la alerta', details: ['La alerta ya está resuelta.'] },
+    { id: 3, type: 'warning', title: 'Sin conductor asignado' },
+  ];
+  const html = render(ToastViewport, { toasts, onDismiss: () => {} });
+  const [, polite, assertive] = html.match(/<div role="status"[^>]*>([\s\S]*)<\/div><div role="alert"[^>]*>([\s\S]*)<\/div><\/div>$/) ?? [];
+  assert.ok(polite && assertive, html);
+  assert.match(polite, /Incidente creado/);
+  assert.match(polite, /Sin conductor asignado/);
+  assert.doesNotMatch(polite, /No se pudo resolver/);
+  assert.match(assertive, /No se pudo resolver la alerta/);
+  assert.match(assertive, /La alerta ya está resuelta\./);
+  assert.equal(count(html, 'aria-label="Cerrar"'), 3);
+  assert.match(assertive, /text-status-critical-fg/);
+});
+
+test('Toast: la duración depende del texto, entre 4 s y 10 s', () => {
+  assert.equal(toastDuration({ title: '' }), TOAST_MIN_MS);
+  assert.equal(toastDuration({ title: 'Guardado' }), 4_000 + 60 * 8);
+  assert.equal(toastDuration({ title: 'x'.repeat(10), details: ['y'.repeat(10)] }), 4_000 + 60 * 20);
+  assert.equal(toastDuration({ title: 'x'.repeat(500) }), TOAST_MAX_MS);
 });

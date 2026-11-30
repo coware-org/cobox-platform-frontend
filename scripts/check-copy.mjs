@@ -36,6 +36,8 @@ export const MIGRATED_FILES = [
   'src/components/ui/stale-notice.tsx',
   'src/components/ui/degraded-notice.tsx',
   'src/components/ui/data-boundary.tsx',
+  'src/components/ui/toast.tsx',
+  'src/components/ui/toast-context.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
