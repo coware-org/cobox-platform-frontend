@@ -33,6 +33,7 @@ const { Input } = await vite.ssrLoadModule('/src/components/ui/input.tsx');
 const { Select } = await vite.ssrLoadModule('/src/components/ui/select.tsx');
 const { ConfirmDialog } = await vite.ssrLoadModule('/src/components/ui/confirm-dialog.tsx');
 const { validateConfirmNote } = await vite.ssrLoadModule('/src/components/ui/confirm-note.ts');
+const { DetailList, DetailField } = await vite.ssrLoadModule('/src/components/ui/detail-list.tsx');
 
 const render = (component, props, ...children) => renderToStaticMarkup(createElement(component, props, ...children));
 const routed = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element));
@@ -58,6 +59,8 @@ const PRIMITIVE_FILES = [
   'src/components/ui/select.tsx',
   'src/components/ui/confirm-dialog.tsx',
   'src/components/ui/confirm-note.ts',
+  'src/components/ui/detail-list.tsx',
+  'src/components/common/DetailDrawer.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -706,4 +709,43 @@ test('validateConfirmNote: obligatoria, opcional, mínimo, máximo y espacios', 
   const optional = { label: 'Nota', required: false, minLength: 5 };
   assert.deepEqual(validateConfirmNote('  ', optional), { ok: true, note: undefined });
   assert.deepEqual(validateConfirmNote('ok', optional), { ok: false, error: 'La nota debe tener al menos 5 caracteres.' });
+});
+
+/** Un `<dl>` válido: solo `<div>` como hijos, y en cada uno un `<dt>` seguido de un `<dd>`. */
+function assertValidDefinitionList(html) {
+  const lists = html.match(/<dl[^>]*>[\s\S]*?<\/dl>/g) ?? [];
+  assert.ok(lists.length > 0, 'sin <dl>');
+  for (const list of lists) {
+    const inner = list.replace(/^<dl[^>]*>|<\/dl>$/g, '');
+    const pairs = inner.replace(/<div[^>]*><dt[^>]*>[\s\S]*?<\/dt><dd[^>]*>[\s\S]*?<\/dd><\/div>/g, '');
+    assert.equal(pairs, '', `hijos sueltos en ${list}`);
+  }
+  assert.equal(count(html, '<dt'), count(html, '<dd'));
+}
+
+test('DetailList: un <dl> con un div por par dt + dd, sin pares ocultos (R8.6)', () => {
+  const html = render(DetailList, {
+    columns: 2,
+    items: [
+      { label: 'Placa', value: 'ABC-123' },
+      { label: 'Conductor', value: createElement('a', { href: '/drivers?driverId=7' }, 'Ana Pérez') },
+      { label: 'Resuelto', value: '—', hidden: true },
+    ],
+  });
+  assertValidDefinitionList(html);
+  assert.match(html, /^<dl class="grid gap-4 sm:grid-cols-2">/);
+  assert.equal(count(html, '<dt'), 2);
+  assert.match(html, /<dt class="text-xs font-medium text-text-muted">Placa<\/dt><dd class="[^"]*text-text">ABC-123<\/dd>/);
+  assert.match(html, /<dd[^>]*><a href="\/drivers\?driverId=7">Ana Pérez<\/a><\/dd>/);
+  assert.doesNotMatch(html, /Resuelto/);
+  assert.doesNotMatch(render(DetailList, { items: [{ label: 'Placa', value: 'ABC-123' }] }), /grid-cols-2/);
+  assert.equal(render(DetailList, { items: [{ label: 'Resuelto', value: '—', hidden: true }] }), '');
+});
+
+test('DetailField y su reexport en common pintan un par válido, no un <p> suelto', () => {
+  assert.equal(common.DetailField, DetailField);
+  const html = render(common.DetailField, { label: 'Origen' }, 'Alerta de IA');
+  assertValidDefinitionList(html);
+  assert.match(html, /<dt[^>]*>Origen<\/dt><dd[^>]*>Alerta de IA<\/dd>/);
+  assert.doesNotMatch(html, /<p/);
 });

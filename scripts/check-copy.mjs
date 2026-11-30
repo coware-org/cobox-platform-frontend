@@ -53,6 +53,7 @@ export const MIGRATED_FILES = [
   'src/components/ui/select.tsx',
   'src/components/ui/confirm-dialog.tsx',
   'src/components/ui/confirm-note.ts',
+  'src/components/ui/detail-list.tsx',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
