@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AxiosError } from 'axios';
-import { apiErrorCode, apiErrorMessage, conflictIncidentId } from '../src/utils/apiError.ts';
+import { apiErrorCode, apiErrorMessage, conflictIncidentId } from '../src/lib/errors/apiError.ts';
 
 function axiosError(status: number, data?: unknown) {
   return new AxiosError(

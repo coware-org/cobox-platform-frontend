@@ -9,8 +9,6 @@ import {
   loadErrorReason,
   toastError,
 } from '../src/lib/errors/index.ts';
-import * as legacy from '../src/utils/apiError.ts';
-import * as moved from '../src/lib/errors/apiError.ts';
 
 // R9.2–R9.4 — catálogo de errores por servicio, filtro de inglés y toast de error.
 
@@ -23,13 +21,6 @@ function axiosError(status: number | null, data?: unknown) {
     status === null ? undefined : ({ status, data, statusText: '', headers: {}, config: {} } as never),
   );
 }
-
-test('utils/apiError reexporta las mismas funciones de lib/errors', () => {
-  assert.equal(legacy.apiErrorMessage, moved.apiErrorMessage);
-  assert.equal(legacy.apiErrorCode, moved.apiErrorCode);
-  assert.equal(legacy.conflictIncidentId, moved.conflictIncidentId);
-  assert.equal(legacy.translateBackendMessage, moved.translateBackendMessage);
-});
 
 test('el catálogo tiene un bloque por servicio con los códigos que hoy da el backend', () => {
   assert.deepEqual(Object.keys(ERROR_CODES['ai-validation']).sort(), ['ALERT_ALREADY_LINKED', 'ALERT_INVALID_TRANSITION', 'VALIDATION_ERROR']);

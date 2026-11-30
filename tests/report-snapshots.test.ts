@@ -5,7 +5,8 @@ import { dimensionRows, dimsKey, indexValues, metricValue } from '../src/feature
 import { computeDelta } from '../src/features/reports/model/delta.ts';
 import { formatDelta, formatValue, NOT_AVAILABLE } from '../src/features/reports/model/format.ts';
 import { latestCompletedByPeriod, versionInfo } from '../src/features/reports/model/versions.ts';
-import { buildDriverNameIndex, driverLabel } from '../src/features/reports/model/driverNames.ts';
+import { driverLabel } from '../src/features/reports/model/driverNames.ts';
+import { buildDriverNameIndex } from '../src/lib/domain/entities.ts';
 import {
   buildMonthlyService,
   buildSystemAi,

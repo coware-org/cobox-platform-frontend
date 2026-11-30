@@ -3,7 +3,7 @@ import { attachAuth } from '@/lib';
 import { resolveReportsBaseUrl } from '@/config/apiConfig';
 import { fleetApi } from '@/services';
 import type { ReportRun, ReportRunDetail, ReportTemplate, ReportTemplateCode } from '../types';
-import type { UserIdentity } from '../model/driverNames';
+import type { UserIdentity } from '@/lib/domain/entities';
 import { toNarrative, toRun, toValue, type BackendRun, type BackendValue } from '../model/mappers';
 import { fileNameFromDisposition, type ReportDocument } from '../model/pdfPanel';
 

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { driversService } from '@/features/drivers/services';
-import { buildDriverNameIndex } from '../model/driverNames';
+import { buildDriverNameIndex } from '@/lib/domain/entities';
 import { reportRunsService, reportUsersService } from '../services/reportsService';
 import { shouldPollNarrative } from '../model/narrative';
 import type { ReportDocument } from '../model/pdfPanel';

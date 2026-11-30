@@ -12,7 +12,7 @@ import {
   locationSourceLabel,
   ocrStatusLabel,
 } from '../src/utils/smartvisionLabels.ts';
-import { apiErrorMessage } from '../src/utils/apiError.ts';
+import { apiErrorMessage } from '../src/lib/errors/apiError.ts';
 
 const alertId = fixtures.alerts[0].alert.alertId;
 

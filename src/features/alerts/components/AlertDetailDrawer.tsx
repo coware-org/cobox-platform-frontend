@@ -17,7 +17,7 @@ import { EvidenceAnalysisDetail } from '@/features/evidence-analyses/components'
 import { incidentPath } from '@/features/incidents/navigation';
 import { formatDateTime } from '@/lib/format';
 import type { DegradedSection } from '@/types';
-import { apiErrorMessage, conflictIncidentId } from '@/utils/apiError';
+import { apiErrorMessage, conflictIncidentId } from '@/lib/errors';
 import { alertMessageText, alertTypeLabel, incidentTypeLabel } from '@/utils/smartvisionLabels';
 import type { Alert, AlertDetail } from '../types';
 import {

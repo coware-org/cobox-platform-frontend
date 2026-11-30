@@ -8,7 +8,7 @@ import { validatePositiveId } from '@/features/routes/validations';
 import { resolveEntityName, type UserSource } from '@/lib/domain/entities';
 import { formatNumber } from '@/lib/format';
 import { queryView } from '@/lib/queryView';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage } from '@/lib/errors';
 import { useDriver, useDriverRoutes } from '../hooks';
 import type { DriverRoute } from '../types';
 

@@ -39,7 +39,6 @@ export const MIGRATED_FILES = [
   'src/lib/errors/catalog.ts',
   'src/lib/errors/apiError.ts',
   'src/lib/errors/toast.ts',
-  'src/utils/apiError.ts',
   'src/components/ui/api-error-state.tsx',
   // PR 3: diálogos, panel lateral y formularios.
   'src/components/ui/dialog.tsx',

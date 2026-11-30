@@ -1,6 +1,5 @@
 /**
- * Mensajes de error para el gestor (ux-foundations R9). Movido desde `utils/apiError.ts`, que lo
- * reexporta. Orden de resolución:
+ * Mensajes de error para el gestor (ux-foundations R9). Orden de resolución:
  * 1. el `code` del cuerpo, si está en el catálogo;
  * 2. el mensaje, si es uno conocido;
  * 3. el mensaje de un 4xx, solo si no parece inglés (un 5xx nunca expone su detalle);

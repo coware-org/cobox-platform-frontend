@@ -23,7 +23,7 @@ import { formatDateTime, formatRelative } from '@/lib/format';
 import { mapView, measuredFrom, queryView, type QueryView } from '@/lib/queryView';
 import { enumList, enumValue, int, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
 import { cn } from '@/utils';
-import { apiErrorMessage } from '@/utils/apiError';
+import { apiErrorMessage } from '@/lib/errors';
 import { CreateIncidentDialog, IncidentDetailDrawer } from '../components';
 import { useCreateIncident, useIncidentBySourceAlert, useIncidents } from '../hooks';
 import {
