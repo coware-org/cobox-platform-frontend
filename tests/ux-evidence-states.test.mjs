@@ -131,12 +131,14 @@ test('el estado y el orden vienen de la URL', async () => {
   assert.match(sorted, /<th[^>]*data-column="status"[^>]*aria-sort="descending"/);
 });
 
-test('conductor, ruta y orden se eligen por su nombre y viven en la URL (U13)', { todo: 'hoy son campos de ID numérico' }, async () => {
+test('conductor, ruta y orden se eligen por su nombre y viven en la URL (U13)', async () => {
   const html = await renderPage('/evidence-analyses?driverId=7', 200);
   assert.deepEqual(rowIds(html), ['3', '1']);
   assert.match(html, /role="combobox"[^>]*value="Ana Rojas"|value="Ana Rojas"[^>]*role="combobox"/);
   assert.doesNotMatch(html, /Conductor ID|Ruta ID|Orden ID|placeholder="ID"/);
   for (const label of ['Conductor', 'Ruta', 'Orden']) assert.match(html, new RegExp(`<label[^>]*>${label}</label>`), label);
+  assert.deepEqual(rowIds(await renderPage('/evidence-analyses?routeId=11&orderId=19', 200)), ['1'], 'se combinan con Y');
+  assert.deepEqual(rowIds(await renderPage('/evidence-analyses?driverId=abc', 200)).length, 5, 'un ID ilegible se ignora');
 });
 
 test('las personas y los objetos salen con su nombre, nunca con "#n", un correo ni un "-" (U14)', async () => {

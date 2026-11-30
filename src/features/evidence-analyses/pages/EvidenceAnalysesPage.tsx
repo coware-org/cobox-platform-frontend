@@ -6,7 +6,7 @@ import {
   Drawer,
   EmptyState,
   EntityName,
-  Input,
+  EntitySelect,
   PageHeader,
   Select,
   StatusBadge,
@@ -153,20 +153,25 @@ const columns = [
   }),
 ];
 
-function IdFilter({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (next: number) => void }) {
+/** Un filtro por nombre (conductor, ruta u orden), nunca por un ID tecleado (U13, R11.4). */
+function EntityFilter({ id, label, kind, value, onChange }: {
+  id: string;
+  label: string;
+  kind: 'driver' | 'route' | 'order';
+  value: number;
+  onChange: (next: number) => void;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-text-muted">
         {label}
       </label>
-      <Input
+      <EntitySelect
         id={id}
-        type="number"
-        min={1}
-        placeholder="ID"
-        value={value || ''}
-        onChange={(event) => onChange(Number(event.target.value) || 0)}
-        className="w-32"
+        kind={kind}
+        value={value > 0 ? String(value) : null}
+        onChange={(next) => onChange(next ? Number(next) || 0 : 0)}
+        className="w-60"
       />
     </div>
   );
@@ -233,9 +238,9 @@ export function EvidenceAnalysesPage() {
               ))}
             </Select>
           </div>
-          <IdFilter id="evidence-driver" label="Conductor" value={filters.driverId} onChange={(driverId) => setFilters({ driverId })} />
-          <IdFilter id="evidence-route" label="Ruta" value={filters.routeId} onChange={(routeId) => setFilters({ routeId })} />
-          <IdFilter id="evidence-order" label="Orden" value={filters.orderId} onChange={(orderId) => setFilters({ orderId })} />
+          <EntityFilter id="evidence-driver" label="Conductor" kind="driver" value={filters.driverId} onChange={(driverId) => setFilters({ driverId })} />
+          <EntityFilter id="evidence-route" label="Ruta" kind="route" value={filters.routeId} onChange={(routeId) => setFilters({ routeId })} />
+          <EntityFilter id="evidence-order" label="Orden" kind="order" value={filters.orderId} onChange={(orderId) => setFilters({ orderId })} />
           <Button variant="ghost" onClick={clearFilters} disabled={!filtered}>
             Limpiar filtros
           </Button>
