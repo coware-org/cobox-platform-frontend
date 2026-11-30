@@ -71,6 +71,7 @@ export const MIGRATED_FILES = [
   'src/config/navigation.ts',
   'src/components/layouts/Sidebar.tsx',
   'src/components/layouts/DashboardLayout.tsx',
+  'src/lib/domain/entities.ts',
 ];
 
 /** Sin tilde → con tilde. "esta" no está: también es un demostrativo correcto. */
