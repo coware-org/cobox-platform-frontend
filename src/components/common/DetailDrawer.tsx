@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useDismissableLayer } from '@/hooks/useDismissableLayer';
 import { cn } from '@/utils';
 
 type DetailDrawerProps = {
@@ -19,6 +20,9 @@ export function DetailDrawer({
   footer,
   width = 'md:w-[32rem]',
 }: DetailDrawerProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDismissableLayer(true, onClose, panelRef);
+
   return (
     <div
       className="fixed inset-0 z-40 flex justify-end bg-slate-950/30"
@@ -33,8 +37,10 @@ export function DetailDrawer({
         onClick={onClose}
       />
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={cn(
-          'flex h-full w-full flex-col overflow-hidden bg-white shadow-xl',
+          'flex h-full w-full flex-col overflow-hidden bg-white shadow-xl focus:outline-none',
           width,
         )}
       >
