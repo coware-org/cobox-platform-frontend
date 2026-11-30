@@ -12,6 +12,7 @@ const { PageHeader } = await vite.ssrLoadModule('/src/components/ui/page-header.
 const { KpiCard, KpiGrid } = await vite.ssrLoadModule('/src/components/ui/kpi-card.tsx');
 const { MemoryRouter } = await import('react-router-dom');
 const { Truck } = await import('lucide-react');
+const { EmptyState } = await vite.ssrLoadModule('/src/components/ui/empty-state.tsx');
 const common = await vite.ssrLoadModule('/src/components/common/index.ts');
 const { statusOrder, STATUS_DOMAINS } = await vite.ssrLoadModule('/src/lib/domain/statuses.ts');
 
@@ -25,6 +26,7 @@ const PRIMITIVE_FILES = [
   'src/components/ui/status-badge.tsx',
   'src/components/ui/page-header.tsx',
   'src/components/ui/kpi-card.tsx',
+  'src/components/ui/empty-state.tsx',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;
 
@@ -173,4 +175,53 @@ test('KpiGrid: auto-fit con ancho mínimo', () => {
   const html = render(KpiGrid, { minItemWidth: '12rem' }, kpi({ value: measured(1) }));
   assert.match(html, /grid-cols-\[repeat\(auto-fit,minmax\(min\(var\(--kpi-min\),100%\),1fr\)\)\]/);
   assert.match(html, /style="--kpi-min:12rem"/);
+});
+
+test('EmptyState: cuatro variantes con su texto por defecto (R6.3)', () => {
+  const clear = render(EmptyState, { variant: 'clear' });
+  assert.match(clear, /data-empty="clear"/);
+  assert.match(clear, /Nada pendiente/);
+  assert.match(clear, /text-status-ok-fg/);
+
+  const noData = render(EmptyState, { variant: 'no-data' });
+  assert.match(noData, /Sin datos aún/);
+
+  const filtered = render(EmptyState, { variant: 'filtered', action: { onClick: () => {} } });
+  assert.match(filtered, /Ningún resultado con estos filtros/);
+  assert.match(filtered, /<button type="button"[^>]*>Limpiar filtros<\/button>/);
+
+  const unavailable = render(EmptyState, { variant: 'unavailable', reason: 'Sin conexión: no se pudo consultar.', action: { onClick: () => {} } });
+  assert.match(unavailable, /No disponible/);
+  assert.match(unavailable, /Sin conexión: no se pudo consultar\./);
+  assert.match(unavailable, /Reintentar<\/button>/);
+  assert.match(unavailable, /border-dashed/);
+
+  for (const html of [clear, noData, filtered, unavailable]) assert.doesNotMatch(html, />0<|No hay/);
+});
+
+test('EmptyState: textos propios, motivo solo en unavailable y acción solo si hace algo', () => {
+  const custom = render(EmptyState, { variant: 'no-data', title: 'Sin reportes aún', description: 'El semanal aparece cada lunes.', reason: 'x' });
+  assert.match(custom, /Sin reportes aún/);
+  assert.match(custom, /El semanal aparece cada lunes\./);
+  assert.doesNotMatch(custom, />x</);
+  assert.doesNotMatch(render(EmptyState, { variant: 'filtered' }), /<button/);
+  assert.doesNotMatch(render(EmptyState, { variant: 'clear', action: { label: 'Ver' } }), /<button|<a /);
+
+  const link = routed(createElement(EmptyState, { variant: 'clear', action: { label: 'Ver todas', href: '/smartvision' } }));
+  assert.match(link, /<a [^>]*href="\/smartvision"[^>]*>Ver todas<\/a>/);
+});
+
+test('EmptyState compacto: una línea para widgets', () => {
+  const html = render(EmptyState, { variant: 'unavailable', compact: true, reason: 'HTTP 503', action: { onClick: () => {} } });
+  assert.match(html, /^<div data-empty="unavailable" class="flex flex-wrap/);
+  assert.match(html, /HTTP 503/);
+  assert.match(html, /Reintentar/);
+});
+
+test('common/EmptyState sigue aceptando solo título y descripción, como "sin datos"', () => {
+  const html = render(common.EmptyState, { title: 'No hay reportes', description: 'Genera uno.' });
+  assert.match(html, /data-empty="no-data"/);
+  assert.match(html, /No hay reportes/);
+  assert.match(html, /Genera uno\./);
+  assert.match(render(common.EmptyState, { variant: 'filtered' }), /data-empty="filtered"/);
 });
