@@ -1,5 +1,6 @@
 import { CircleCheck, CircleDashed } from 'lucide-react';
 import { Button, DetailList, Drawer, DrawerSection, EmptyState, EntityLink, EntityName, StatusBadge } from '@/components/ui';
+import { FOCUS_RING } from '@/components/ui/tone';
 import { TERMS } from '@/lib/domain/glossary';
 import { useEntityName } from '@/lib/domain/useEntityName';
 import { formatDistance, formatMoney, formatNumber } from '@/lib/format';
@@ -79,7 +80,7 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
           />
         )
       ) : (
-        <div className="space-y-6">
+        <div tabIndex={0} className={`space-y-6 rounded-sm ${FOCUS_RING}`}>
           <DrawerSection title="Datos de la OT">
             <DetailList
               columns={2}

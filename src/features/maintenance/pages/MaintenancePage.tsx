@@ -274,7 +274,8 @@ export function MaintenancePage() {
 
   const { toast } = useToast();
   const ordersQuery = useMaintenanceOrders();
-  const detailId = detail.id && /^\d+$/.test(detail.id) ? Number(detail.id) : undefined;
+  const detailNumber = detail.id && /^\d+$/.test(detail.id) ? Number(detail.id) : 0;
+  const detailId = Number.isSafeInteger(detailNumber) && detailNumber > 0 ? detailNumber : undefined;
   const orderDetailQuery = useMaintenanceOrderById(detailId);
   const planQuery = useMaintenanceScheduleById(planId || undefined);
   const vehicleOptions = useEntityOptions('vehicle');
@@ -445,8 +446,8 @@ export function MaintenancePage() {
         <WorkOrderDrawer
           orderId={detail.id}
           order={selectedOrder}
-          loading={ordersQuery.isPending || orderDetailQuery.isPending}
-          failed={orderDetailQuery.isError}
+          loading={detailId !== undefined && orderDetailQuery.isPending && orderDetailQuery.fetchStatus !== 'paused'}
+          failed={orderDetailQuery.isError || orderDetailQuery.fetchStatus === 'paused'}
           busy={orderMutationPending}
           onClose={detail.close}
           onAction={setOrderDialog}

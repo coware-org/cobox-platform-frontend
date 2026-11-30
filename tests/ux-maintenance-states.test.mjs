@@ -183,6 +183,14 @@ test('el panel de una OT en curso conserva sus acciones', async () => {
   assert.match(drawer, /Para completar no puede quedar nada pendiente: hay 1 trabajo pendiente y 1 repuesto sin recibir\./);
 });
 
+test('un enlace de OT inválido o sin conexión no deja el Drawer cargando', async () => {
+  const invalid = drawerOf(await renderPage('/maintenance?maintenanceOrderId=abc', 200));
+  assert.match(invalid, /Esta OT no existe/);
+  const offline = drawerOf(await renderPage('/maintenance?maintenanceOrderId=1', 'offline'));
+  assert.match(offline, /No se pudo abrir esta OT/);
+  assert.doesNotMatch(offline, /aria-busy="true"/);
+});
+
 test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL (R10)', async () => {
   const html = await renderPage('/maintenance?tab=plans&planId=1', 200);
   assert.match(html, /aria-selected="true"[^>]*>Planes de mantenimiento</);
