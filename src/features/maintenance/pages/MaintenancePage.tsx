@@ -313,6 +313,7 @@ export function MaintenancePage() {
   return (
     <section className="flex min-w-0 flex-col gap-6">
       <PageHeader
+        className="lg:flex-col xl:flex-row"
         title="Mantenimiento"
         description="Órdenes de trabajo (OT) del taller y planes de mantenimiento de la flota"
         actions={
