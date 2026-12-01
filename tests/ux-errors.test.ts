@@ -25,7 +25,11 @@ function axiosError(status: number | null, data?: unknown) {
 test('el catálogo tiene un bloque por servicio con los códigos que hoy da el backend', () => {
   assert.deepEqual(Object.keys(ERROR_CODES['ai-validation']).sort(), ['ALERT_ALREADY_LINKED', 'ALERT_INVALID_TRANSITION', 'VALIDATION_ERROR']);
   assert.deepEqual(Object.keys(ERROR_CODES.incident), ['INCIDENT_SOURCE_ALERT_EXISTS']);
-  assert.deepEqual(Object.keys(ERROR_CODES.maintenance).sort(), ['FLEET_UNAVAILABLE', 'VEHICLE_NOT_FOUND']);
+  for (const code of ['FLEET_UNAVAILABLE', 'VEHICLE_NOT_FOUND', 'STALE_VERSION', 'LABOR_PENDING', 'PRICE_UNVERIFIED']) {
+    assert.ok(Object.hasOwn(ERROR_CODES.maintenance, code), code);
+  }
+  const message = 'Falta recibir 1 repuesto: SIM-023-RDE-M06.';
+  assert.equal(apiErrorMessage(axiosError(409, { code: 'PARTS_PENDING', message })), message);
   const all = Object.values(ERROR_CODES).flatMap((codes) => Object.keys(codes));
   assert.equal(new Set(all).size, all.length, 'un código no se repite entre servicios');
   assert.deepEqual(Object.keys(CODE_MESSAGES).sort(), [...all].sort());

@@ -1,3 +1,19 @@
+import type {
+  CancelReasonCode,
+  LegacyWorkOrderCost,
+  PlannedWindow,
+  WorkOrderLaborLine,
+  WorkOrderNotice,
+  WorkOrderOtherCharge,
+  WorkOrderPartLine,
+  WorkOrderTotals,
+  WorkOrderVersion,
+} from './workOrders';
+
+export type * from './catalog';
+export type * from './plans';
+export type * from './workOrders';
+
 /** Backend Response Types - Mapeo directo desde API */
 
 export type MaintenanceType = "PREVENTIVE" | "CORRECTIVE" | "PREDICTIVE";
@@ -11,7 +27,9 @@ export type MaintenanceOrderStatus =
   | "OPEN"
   | "SCHEDULED"
   | "IN_PROGRESS"
+  | "AWAITING_PARTS"
   | "COMPLETED"
+  | "CLOSED"
   | "CANCELLED";
 export type PartsRequestStatus = "REQUESTED" | "RECEIVED";
 export type MaintenanceScheduleStatus = "ACTIVE" | "INACTIVE";
@@ -48,14 +66,32 @@ export type BackendMaintenanceOrderResource = {
   priority: MaintenancePriority;
   status: MaintenanceOrderStatus;
   reason: MaintenanceReason;
-  openingOdometer: number;
-  closingOdometer?: number;
-  scheduledTimelapseDays: number;
+  openingOdometer: number | null;
+  closingOdometer?: number | null;
+  scheduledTimelapseDays: number | null;
   jobs: Job[];
   partsRequests: PartsRequest[];
-  totalCostAmount: string;
-  totalCostCurrency: string;
-  technicianId?: number;
+  totalCostAmount: number | string | null;
+  totalCostCurrency: string | null;
+  technicianId?: number | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  closedAt?: string | null;
+  cancelledAt?: string | null;
+  cancelReasonCode?: CancelReasonCode | null;
+  cancelReason?: string | null;
+  plannedStart?: string | null;
+  plannedEnd?: string | null;
+  workOrderNumber?: string | null;
+  version?: number;
+  costSource?: 'LINES' | 'LEGACY' | 'NONE';
+  legacyCost?: LegacyWorkOrderCost | null;
+  totals?: WorkOrderTotals | null;
+  partLines?: WorkOrderPartLine[];
+  laborLines?: WorkOrderLaborLine[];
+  otherCharges?: WorkOrderOtherCharge[];
+  warnings?: WorkOrderNotice[];
+  closeBlockers?: WorkOrderNotice[];
 };
 
 export type BackendMaintenanceScheduleResource = {
@@ -74,45 +110,51 @@ export type MaintenanceSchedule = BackendMaintenanceScheduleResource;
 
 /** Request Payloads */
 
-export type CreateMaintenanceOrderPayload = {
+export type CreateMaintenanceOrderPayload = PlannedWindow & {
   vehicleId: number;
   maintenanceType: MaintenanceType;
   priority: MaintenancePriority;
   reason: MaintenanceReason;
-  openingOdometer: number;
-  scheduledTimelapseDays: number;
+  openingOdometer?: number;
+  scheduledTimelapseDays?: number;
   technicianId?: number;
 };
 
-export type ScheduleMaintenanceOrderPayload = {
-  scheduledTimelapseDays: number;
+export type ScheduleMaintenanceOrderPayload = WorkOrderVersion & (
+  | { scheduledTimelapseDays: number; plannedStart?: string; plannedEnd?: string; technicianId?: number }
+  | { scheduledTimelapseDays?: never; plannedStart: string; plannedEnd: string; technicianId?: number }
+);
+
+export type StartMaintenanceOrderPayload = WorkOrderVersion & {
+  openingOdometer?: number;
+  openingEngineHours?: number;
 };
 
-export type StartMaintenanceOrderPayload = Record<string, never>;
-
-export type CompleteMaintenanceOrderPayload = {
+export type CompleteMaintenanceOrderPayload = WorkOrderVersion & {
   closingOdometer: number;
+  closingEngineHours?: number;
 };
 
-export type CancelMaintenanceOrderPayload = {
-  reason: string;
-};
+export type CancelMaintenanceOrderPayload = WorkOrderVersion & (
+  | { reasonCode?: 'OTHER'; reason: string }
+  | { reasonCode: Exclude<CancelReasonCode, 'OTHER'>; reason?: string }
+);
 
-export type RegisterJobPayload = {
+export type RegisterJobPayload = WorkOrderVersion & {
   description: string;
   completed?: boolean;
 };
 
-export type RequestPartsPayload = {
+export type RequestPartsPayload = WorkOrderVersion & {
   partName: string;
   quantity: number;
 };
 
-export type ReceivePartsPayload = {
+export type ReceivePartsPayload = WorkOrderVersion & {
   partsRequestId: number;
 };
 
-export type RegisterCostPayload = {
+export type RegisterCostPayload = WorkOrderVersion & {
   amount: number;
   currency: string;
 };

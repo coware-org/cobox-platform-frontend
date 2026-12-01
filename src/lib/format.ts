@@ -115,3 +115,14 @@ export function formatDistance(km: number | null | undefined): string {
 export function formatPercent(ratio01: number | null | undefined, fractionDigits = 0): string {
   return withUnit(finite(ratio01) ? ratio01 * 100 : null, '%', { maximumFractionDigits: fractionDigits });
 }
+
+const quantityUnits: Record<string, string> = { EA: 'unid.', GAL: 'gal', L: 'L', KG: 'kg', M: 'm', SET: 'juego' };
+
+export function formatQuantity(quantity: number | null | undefined, unit: string): string {
+  const label = Object.hasOwn(quantityUnits, unit) ? quantityUnits[unit] : unit;
+  return withUnit(quantity, label, { maximumFractionDigits: 3 });
+}
+
+export function formatHours(hours: number | null | undefined): string {
+  return withUnit(hours, 'h', { maximumFractionDigits: 2 });
+}
