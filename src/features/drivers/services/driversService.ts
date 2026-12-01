@@ -5,6 +5,7 @@ import type {
   CreateDriverPayload,
   Driver,
   DriverRoute,
+  InviteDriverPayload,
 } from '../types';
 
 function ensureArray<T>(value: unknown): T[] {
@@ -23,7 +24,10 @@ function firstText(...candidates: (string | null | undefined)[]): string {
 }
 
 function toDriver(resource: BackendDriverResource): Driver {
-  const fullName = firstText(resource.fullName) || null;
+  const invitedName = resource.invitation
+    ? [resource.invitation.givenName, resource.invitation.familyName].join(' ').trim()
+    : null;
+  const fullName = firstText(resource.fullName, invitedName) || null;
 
   return {
     id: String(resource.id),
@@ -31,6 +35,8 @@ function toDriver(resource: BackendDriverResource): Driver {
     fullName,
     licenceNumber: firstText(resource.licenceNumber),
     status: resource.driverStatus,
+    accountStatus: resource.accountStatus,
+    invitation: resource.invitation,
   };
 }
 
@@ -57,6 +63,20 @@ export const driversService = {
   async createDriver(payload: CreateDriverPayload): Promise<Driver> {
     const { data } = await fleetApi.post<BackendDriverResource>('/api/v1/drivers', payload);
     return toDriver(data);
+  },
+
+  async inviteDriver(payload: InviteDriverPayload): Promise<Driver> {
+    const { data } = await fleetApi.post<BackendDriverResource>('/api/v1/drivers/invitations', payload);
+    return toDriver(data);
+  },
+
+  async resendInvitation(driverId: string): Promise<Driver> {
+    const { data } = await fleetApi.post<BackendDriverResource>(`/api/v1/drivers/${driverId}/invitation/resend`);
+    return toDriver(data);
+  },
+
+  async cancelInvitation(driverId: string): Promise<void> {
+    await fleetApi.delete(`/api/v1/drivers/${driverId}/invitation`);
   },
 
   async getDriverById(driverId: string): Promise<Driver> {

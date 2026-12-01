@@ -7,6 +7,14 @@ export type BackendDriverStatus =
   | 'UNAVAILABLE';
 
 export type DriverStatus = BackendDriverStatus;
+export type DriverAccountStatus = 'ACTIVE' | 'PENDING_ACTIVATION';
+
+export type DriverInvitation = {
+  givenName: string;
+  familyName: string;
+  status: 'IDENTITY_PENDING' | 'EMAIL_PENDING' | 'SENT';
+  resendAvailableAt: string | null;
+};
 
 export type BackendDriverResource = {
   id: number;
@@ -14,11 +22,20 @@ export type BackendDriverResource = {
   fullName?: string | null;
   licenceNumber: string | null;
   driverStatus: BackendDriverStatus;
+  accountStatus?: DriverAccountStatus;
+  invitation?: DriverInvitation | null;
 };
 
 export type CreateDriverPayload = {
   email: string;
   licenceNumber: string;
+};
+
+export type InviteDriverPayload = CreateDriverPayload & {
+  givenName: string;
+  familyName: string;
+  licenceExpiresOn: string;
+  licenceCategory?: string;
 };
 
 export type Driver = {
@@ -27,6 +44,8 @@ export type Driver = {
   fullName: string | null;
   licenceNumber: string;
   status: DriverStatus;
+  accountStatus?: DriverAccountStatus;
+  invitation?: DriverInvitation | null;
 };
 
 export type BackendOrderIdResource = {

@@ -19,6 +19,7 @@ const EXPECTED: Record<StatusDomain, string[]> = {
   'order.status': ['RECEIVED', 'PROCESSING', 'READY_FOR_DISPATCH', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'],
   'vehicle.status': ['OUT_OF_SERVICE', 'IN_MAINTENANCE', 'ON_ROUTE', 'OPERATIONAL'],
   'driver.status': ['UNAVAILABLE', 'ON_BREAK', 'ON_ROUTE', 'AVAILABLE'],
+  'driver.account': ['PENDING_ACTIVATION', 'ACTIVE'],
   'maintenance.status': ['OPEN', 'SCHEDULED', 'IN_PROGRESS', 'AWAITING_PARTS', 'COMPLETED', 'CLOSED', 'CANCELLED'],
   'maintenance.priority': ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],
   'maintenance.type': ['PREVENTIVE', 'CORRECTIVE', 'PREDICTIVE'],

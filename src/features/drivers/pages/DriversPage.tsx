@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { createColumnHelper } from '@tanstack/react-table';
-import { DataTable, EmptyState, EntityLink, PageHeader, StatusBadge } from '@/components/ui';
+import { Button, DataTable, EmptyState, EntityLink, PageHeader, StatusBadge } from '@/components/ui';
 import { UrlSearchInput } from '@/components/ui/url-search-input';
 import { resolveEntityName, searchKey, type EntityNameResult } from '@/lib/domain/entities';
 import { statusSpec } from '@/lib/domain/statuses';
@@ -7,6 +8,7 @@ import { useUsersDirectory } from '@/lib/domain/useEntityName';
 import { mapView, queryView } from '@/lib/queryView';
 import { int, isFleetId, sort, text, useUrlDetail, useUrlState } from '@/lib/urlState';
 import { DriverDrawer } from '../components';
+import { CreateDriverInvitationDialog } from '../components/CreateDriverInvitationDialog';
 import { useDrivers } from '../hooks';
 import type { Driver } from '../types';
 
@@ -46,7 +48,14 @@ function driverColumns(openDetail: (id: string) => void) {
     column.accessor((driver) => statusSpec('driver.status', driver.status).order, {
       id: 'status',
       header: 'Estado',
-      cell: ({ row }) => <StatusBadge domain="driver.status" value={row.original.status} size="sm" />,
+      cell: ({ row }) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <StatusBadge domain="driver.status" value={row.original.status} size="sm" />
+          {row.original.accountStatus === 'PENDING_ACTIVATION' ? (
+            <StatusBadge domain="driver.account" value={row.original.accountStatus} size="sm" />
+          ) : null}
+        </div>
+      ),
       meta: { minWidth: '8rem' },
     }),
     column.display({
@@ -64,6 +73,7 @@ function driverColumns(openDetail: (id: string) => void) {
 }
 
 export function DriversPage() {
+  const [inviting, setInviting] = useState(false);
   const [filters, setFilters] = useUrlState(DRIVERS_URL);
   const detail = useUrlDetail('driverId');
   const driverId = isFleetId(detail.id) ? detail.id : null;
@@ -78,7 +88,11 @@ export function DriversPage() {
 
   return (
     <section className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Conductores" description="Consulta sus licencias, estados y rutas asignadas" />
+      <PageHeader
+        title="Conductores"
+        description="Invita conductores y revisa sus licencias y rutas asignadas"
+        actions={<Button onClick={() => setInviting(true)}>Invitar conductor</Button>}
+      />
 
       <UrlSearchInput
         label="Buscar conductores"
@@ -110,6 +124,12 @@ export function DriversPage() {
       />
 
       {driverId ? <DriverDrawer key={driverId} driverId={driverId} users={users} onClose={detail.close} /> : null}
+      {inviting ? (
+        <CreateDriverInvitationDialog
+          onClose={() => setInviting(false)}
+          onInvited={(id) => { setInviting(false); detail.open(id); }}
+        />
+      ) : null}
     </section>
   );
 }
