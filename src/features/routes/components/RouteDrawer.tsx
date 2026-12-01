@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { isAxiosError } from 'axios';
 import { Play } from 'lucide-react';
 import {
   Button, DataBoundary, DetailList, Drawer, DrawerSection, EmptyState, EntityLink, Skeleton, StatusBadge,
 } from '@/components/ui';
+import { AdministrativeCloseDialog } from '@/features/orders/components/AdministrativeCloseDialog';
 import { resolveEntityName } from '@/lib/domain/entities';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { queryView } from '@/lib/queryView';
@@ -12,19 +14,14 @@ import type { Route } from '../types';
 type RouteDrawerProps = {
   routeId: string;
   isStarting: boolean;
-  isMarkingDelivered: boolean;
   onClose: () => void;
   onStartRoute: (routeId: string) => void;
-  onMarkOrderDelivered: (routeId: string, orderId: string) => void;
 };
 
-/** Solo una ruta que no terminó ni se canceló admite entregas. */
-const acceptsDeliveries = (route: Route) => route.status === 'PLANNED' || route.status === 'IN_PROGRESS';
-
-function RouteOrders({ route, isMarkingDelivered, onMarkOrderDelivered }: {
+function RouteOrders({ route, awaitingDelivery, onMarkOrderDelivered }: {
   route: Route;
-  isMarkingDelivered: boolean;
-  onMarkOrderDelivered: (routeId: string, orderId: string) => void;
+  awaitingDelivery: readonly string[];
+  onMarkOrderDelivered: (orderId: string) => void;
 }) {
   const finished = new Set(route.finishedOrderIds);
   // Una orden entregada sigue en la ruta aunque fleet solo la liste en `finishedOrderIds`.
@@ -38,17 +35,18 @@ function RouteOrders({ route, isMarkingDelivered, onMarkOrderDelivered }: {
       <ul className="divide-y divide-border">
         {orderIds.map((orderId) => {
           const delivered = finished.has(orderId);
+          const syncing = awaitingDelivery.includes(orderId) && !delivered;
           return (
             <li key={orderId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <EntityLink kind="order" id={orderId} className="min-w-0 wrap-anywhere" />
               <div className="flex items-center gap-2">
-                <span className="text-text-muted">{delivered ? 'Entregada' : 'Pendiente'}</span>
-                {!delivered && acceptsDeliveries(route) ? (
+                <span className="text-text-muted">{delivered ? 'Entregada' : syncing ? 'Sincronizando entrega' : 'Pendiente'}</span>
+                {!delivered && !syncing && route.status === 'IN_PROGRESS' ? (
                   <Button
                     variant="secondary"
                     className="h-8 px-2 text-xs"
-                    disabled={isMarkingDelivered}
-                    onClick={() => onMarkOrderDelivered(route.id, orderId)}
+                    aria-label={`Marcar entregada la orden ${orderId}`}
+                    onClick={() => onMarkOrderDelivered(orderId)}
                   >
                     Marcar entregada
                   </Button>
@@ -62,10 +60,10 @@ function RouteOrders({ route, isMarkingDelivered, onMarkOrderDelivered }: {
   );
 }
 
-export function RouteDrawer({
-  routeId, isStarting, isMarkingDelivered, onClose, onStartRoute, onMarkOrderDelivered,
-}: RouteDrawerProps) {
-  const routeQuery = useRoute(routeId);
+export function RouteDrawer({ routeId, isStarting, onClose, onStartRoute }: RouteDrawerProps) {
+  const [closingOrder, setClosingOrder] = useState<string | null>(null);
+  const [awaitingDelivery, setAwaitingDelivery] = useState<string[]>([]);
+  const routeQuery = useRoute(routeId, awaitingDelivery);
   const route = routeQuery.data;
   const notFound = isAxiosError(routeQuery.error) && routeQuery.error.response?.status === 404;
   const name = route ? resolveEntityName('route', route.id, { routes: [route] }).name : null;
@@ -117,12 +115,20 @@ export function RouteDrawer({
                 </DrawerSection>
               ) : null}
               <DrawerSection title="Órdenes">
-                <RouteOrders route={item} isMarkingDelivered={isMarkingDelivered} onMarkOrderDelivered={onMarkOrderDelivered} />
+                <RouteOrders route={item} awaitingDelivery={awaitingDelivery} onMarkOrderDelivered={setClosingOrder} />
               </DrawerSection>
             </div>
           )}
         </DataBoundary>
       )}
+      {closingOrder ? (
+        <AdministrativeCloseDialog key={closingOrder} orderId={closingOrder}
+          onClose={() => setClosingOrder(null)}
+          onAccepted={(orderId) => {
+            setAwaitingDelivery((previous) => [...previous, orderId]);
+            setClosingOrder(null);
+          }} />
+      ) : null}
     </Drawer>
   );
 }

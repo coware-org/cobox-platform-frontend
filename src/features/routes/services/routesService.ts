@@ -72,13 +72,6 @@ export const routesService = {
     return toRoute(data);
   },
 
-  async addDeliveredOrderToRoute(routeId: string, payload: RouteOrderPayload): Promise<Route> {
-    const { data } = await fleetApi.post<BackendRouteResource>(`/api/v1/routes/${routeId}/delivered-orders`, {
-      orderId: toPositiveNumber(payload.orderId),
-    });
-    return toRoute(data);
-  },
-
   async assignDriverToRoute(routeId: string, payload: AssignDriverPayload): Promise<Route> {
     const { data } = await fleetApi.patch<BackendRouteResource>(`/api/v1/routes/${routeId}/driver`, {
       driverId: toPositiveNumber(payload.driverId),

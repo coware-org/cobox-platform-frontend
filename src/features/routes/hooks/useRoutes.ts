@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dispatchAvailabilityKey } from '@/features/dispatch/availability';
 import { routesService } from '../services';
 import type { AssignDriverPayload, AssignVehiclePayload, CreateRoutePayload, Route, RouteOrderPayload } from '../types';
 
@@ -33,12 +35,26 @@ export function useRoutes() {
   });
 }
 
-export function useRoute(routeId?: string) {
-  return useQuery({
+export function useRoute(routeId?: string, awaitingDelivery: readonly string[] = []) {
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: ['routes', 'fleet', routeId],
     queryFn: () => routesService.getRouteById(routeId as string),
     enabled: Boolean(routeId),
+    refetchInterval: ({ state }) => {
+      const route = state.data;
+      return route?.status === 'IN_PROGRESS'
+        && awaitingDelivery.some((id) => !route.finishedOrderIds.includes(id)) ? 5_000 : false;
+    },
   });
+  const synced = awaitingDelivery.length > 0
+    && awaitingDelivery.every((id) => query.data?.finishedOrderIds.includes(id));
+  useEffect(() => {
+    if (!synced) return;
+    void queryClient.invalidateQueries({ queryKey: routesQueryKey, exact: true });
+    void queryClient.invalidateQueries({ queryKey: dispatchAvailabilityKey });
+  }, [synced, queryClient]);
+  return query;
 }
 
 export function useCreateRoute() {
@@ -77,16 +93,6 @@ export function useAssignVehicleToRoute() {
 export function useAddOrderToRoute() {
   return useRouteMutation(
     ({ routeId, payload }: { routeId: string; payload: RouteOrderPayload }) => routesService.addOrderToRoute(routeId, payload),
-    (_updatedRoute, _variables, queryClient) => {
-      void queryClient.invalidateQueries({ queryKey: ['orders'] });
-    },
-  );
-}
-
-export function useAddDeliveredOrderToRoute() {
-  return useRouteMutation(
-    ({ routeId, payload }: { routeId: string; payload: RouteOrderPayload }) =>
-      routesService.addDeliveredOrderToRoute(routeId, payload),
     (_updatedRoute, _variables, queryClient) => {
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
     },

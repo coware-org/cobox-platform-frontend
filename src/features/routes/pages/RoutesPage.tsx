@@ -14,7 +14,6 @@ import { cn } from '@/utils';
 import { apiErrorMessage } from '@/lib/errors';
 import { CreateRouteDialog, RouteAssignmentDialog, RouteCard, RouteDrawer } from '../components';
 import {
-  useAddDeliveredOrderToRoute,
   useAssignRoutePlan,
   useCreateRoute,
   useMarkRouteInProgress,
@@ -102,7 +101,6 @@ export function RoutesPage() {
 
   const createRoute = useCreateRoute();
   const markInProgress = useMarkRouteInProgress();
-  const addDeliveredOrder = useAddDeliveredOrderToRoute();
   const assignment = useAssignRoutePlan();
   const { toast } = useToast();
 
@@ -156,16 +154,6 @@ export function RoutesPage() {
       onSuccess: () => toast({ title: 'Ruta iniciada correctamente', type: 'success' }),
       onError: (error) => toast({ title: apiErrorMessage(error, 'No se pudo iniciar la ruta'), type: 'error' }),
     });
-  };
-
-  const handleMarkOrderDelivered = (id: string, orderId: string) => {
-    addDeliveredOrder.mutate(
-      { routeId: id, payload: { orderId } },
-      {
-        onSuccess: () => toast({ title: 'Orden registrada como entregada', type: 'success' }),
-        onError: (error) => toast({ title: apiErrorMessage(error, 'No se pudo registrar la orden entregada'), type: 'error' }),
-      },
-    );
   };
 
   const handleSubmitAssignment = (selection: Parameters<typeof assignment.submit>[0]['selection']) => {
@@ -316,10 +304,8 @@ export function RoutesPage() {
           key={routeId}
           routeId={routeId}
           isStarting={markInProgress.isPending}
-          isMarkingDelivered={addDeliveredOrder.isPending}
           onClose={detail.close}
           onStartRoute={handleStartRoute}
-          onMarkOrderDelivered={handleMarkOrderDelivered}
         />
       ) : null}
     </section>

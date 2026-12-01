@@ -119,4 +119,8 @@ export const ordersService = {
     const { data } = await fleetApi.patch<BackendOrderResource>(`/api/v1/orders/${orderId}/completed`, payload);
     return toOrder(data);
   },
+
+  async closeAdministratively(orderId: string, reason: string): Promise<void> {
+    await fleetApi.patch(`/api/v1/orders/${orderId}/administrative-close`, { reason: reason.trim() });
+  },
 };
