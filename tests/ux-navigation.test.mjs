@@ -26,7 +26,7 @@ test('los grupos y los nombres son los de [D4], en el orden de los trabajos del 
     [
       ['Hoy', ['Dashboard /dashboard']],
       ['Atender', ['Alertas IA /smartvision', 'Evidencias /evidence-analyses', 'Incidentes /incidents']],
-      ['Planificar y despachar', ['Rutas /routes', 'Órdenes /orders']],
+      ['Planificar y despachar', ['Despacho /dispatch', 'Rutas /routes', 'Órdenes /orders']],
       ['Flota', ['Vehículos /vehicles', 'Conductores /drivers', 'Mantenimiento /maintenance']],
       ['Analizar', ['Reportes /reports']],
     ],
@@ -42,7 +42,7 @@ test('ninguna entrada apunta a una pantalla que todavía no existe (R12.2)', () 
   const routes = readFileSync(new URL('../src/routes/index.tsx', import.meta.url), 'utf8');
   const items = [...navGroups.flatMap((group) => group.items), ...navFooter];
   for (const item of items) assert.match(routes, new RegExp(`path="${item.path}"`), item.path);
-  assert.ok(!items.some((item) => item.path === '/dispatch'), 'Despacho llega en el paso 3');
+  assert.ok(items.some((item) => item.path === '/dispatch'));
   const labels = items.map((item) => item.label);
   assert.ok(!labels.includes('SmartVision IA') && !labels.includes('Historial de Análisis'));
 });

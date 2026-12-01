@@ -17,6 +17,7 @@ import { VehiclesPage } from '@/features/vehicles';
 import { DriversPage } from '@/features/drivers';
 import { OrdersPage } from '@/features/orders';
 import { RoutesPage } from '@/features/routes';
+import { DispatchPage } from '@/features/dispatch/DispatchPage';
 import { IncidentsPage } from '@/features/incidents';
 import { MaintenancePage } from '@/features/maintenance';
 import { PrintReportPage, ReportRunPage, ReportsPage } from '@/features/reports';
@@ -80,6 +81,7 @@ export function AppRoutes() {
         <Route path="/drivers" element={<DriversPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/routes" element={<RoutesPage />} />
+        <Route path="/dispatch" element={<DispatchPage />} />
         <Route path="/incidents" element={<IncidentsPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/reports" element={<ReportsPage />} />

@@ -8,6 +8,21 @@ export const BUSINESS_LOCALE = 'es-PE';
 /** Texto de una fecha ausente o ilegible: nunca "Invalid Date". */
 export const NO_DATE = '—';
 
+const LIMA_INPUT_FORMAT = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: BUSINESS_TIME_ZONE, dateStyle: 'short', timeStyle: 'short',
+});
+
+/** Valor para un datetime-local de planificación en hora de Lima. */
+export function toLimaDateTimeInput(instant: Date): string {
+  return LIMA_INPUT_FORMAT.format(instant).replace(' ', 'T');
+}
+
+export function parseLimaDateTimeInput(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const parsed = parseApiDate(value + '-05:00');
+  return parsed && toLimaDateTimeInput(parsed) === value ? parsed : null;
+}
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const ZONELESS_DATE_TIME = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/;
 const ISO_PREFIX = /^\d{4}-\d{2}-\d{2}/;

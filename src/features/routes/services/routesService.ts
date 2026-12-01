@@ -37,6 +37,7 @@ export function toRoute(resource: BackendRouteResource): Route {
     notes: resource.notes?.trim() || null,
     cancelledAt: resource.cancelledAt ?? null,
     cancelReason: resource.cancelReason?.trim() || null,
+    version: resource.version ?? null,
   };
 }
 
@@ -53,7 +54,9 @@ export const routesService = {
   },
 
   async createRoute(payload: CreateRoutePayload): Promise<Route> {
-    const { data } = await fleetApi.post<BackendRouteResource>('/api/v1/routes', { title: payload.title.trim() });
+    const { data } = await fleetApi.post<BackendRouteResource>('/api/v1/routes', {
+      ...payload, title: payload.title.trim(),
+    });
     return toRoute(data);
   },
 
