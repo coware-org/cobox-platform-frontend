@@ -32,7 +32,7 @@ test('crear orden: convierte el formulario en el payload tipado', () => {
 
 test('crear orden: los selects sin tocar usan sus valores por defecto visibles', () => {
   const result = parseCreateOrder({ vehicleId: '7' });
-  assert.equal(result.ok && result.payload.maintenanceType, 'PREVENTIVE');
+  assert.equal(result.ok && result.payload.maintenanceType, 'CORRECTIVE');
   assert.equal(result.ok && result.payload.priority, 'MEDIUM');
   assert.equal(result.ok && result.payload.reason, 'SCHEDULED');
 });

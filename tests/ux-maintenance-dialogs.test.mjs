@@ -60,9 +60,9 @@ test('crear OT: vehículo y técnico son combobox por nombre, sin "Vehículo ID"
   assertEveryControlLabelled(html);
 });
 
-test('crear OT: tipo, prioridad y motivo con las etiquetas del glosario y los valores por defecto de siempre', () => {
+test('crear OT: Correctivo seleccionado para una OT manual con las opciones del glosario', () => {
   const html = workOrderDialog('create-order');
-  assert.match(html, /<option value="PREVENTIVE" selected="">Preventivo<\/option>/);
+  assert.match(html, /<option value="CORRECTIVE" selected="">Correctivo<\/option>/);
   assert.match(html, /<option value="MEDIUM" selected="">Media<\/option>/);
   assert.match(html, /<option value="SCHEDULED" selected="">Programado<\/option>/);
   for (const label of ['Crítica', 'Avería', 'Inspección']) assert.match(html, new RegExp(`>${label}</option>`), label);

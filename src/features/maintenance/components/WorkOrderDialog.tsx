@@ -6,6 +6,7 @@ import { statusSpec } from '@/lib/domain/statuses';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { REASON_LABELS, WORK_ORDER_PRIORITIES, WORK_ORDER_TYPES } from '../model/workOrders';
 import {
+  DEFAULT_ORDER_FIELDS,
   parseCancelOrder,
   parseCompleteOrder,
   parseCreateOrder,
@@ -59,9 +60,6 @@ const SUBMIT_LABELS: Record<WorkOrderDialogType, string> = {
   cancel: 'Cancelar OT',
 };
 
-/** Los mismos valores por defecto que antes: los selects los muestran aunque no se toquen. */
-const DEFAULTS: OrderForm = { maintenanceType: 'PREVENTIVE', priority: 'MEDIUM', reason: 'SCHEDULED' };
-
 const options = (domain: 'maintenance.type' | 'maintenance.priority', values: readonly string[]) =>
   values.map((value) => ({ value, label: statusSpec(domain, value).label }));
 
@@ -90,12 +88,12 @@ export function WorkOrderDialog({
   onCancel,
 }: WorkOrderDialogProps) {
   const formId = useId();
-  const [form, setForm] = useState<OrderForm>(DEFAULTS);
+  const [form, setForm] = useState<OrderForm>(DEFAULT_ORDER_FIELDS);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string[]>([]);
 
   useResetWhen(Boolean(type), [type], () => {
-    setForm(DEFAULTS);
+    setForm(DEFAULT_ORDER_FIELDS);
     setErrors({});
     setGeneral([]);
   });

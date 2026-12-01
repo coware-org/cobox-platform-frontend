@@ -47,13 +47,17 @@ function plannedWindow(form: OrderForm) {
   };
 }
 
+export const DEFAULT_ORDER_FIELDS = {
+  maintenanceType: 'CORRECTIVE', priority: 'MEDIUM', reason: 'SCHEDULED',
+} as const;
+
 export function parseCreateOrder(form: OrderForm): ParsedPayload<CreateMaintenanceOrderPayload> {
   return parseWith(createMaintenanceOrderSchema, {
     vehicleId: toNumber(form.vehicleId),
     // Los selects muestran estos valores por defecto aunque el gestor no los toque.
-    maintenanceType: form.maintenanceType || 'PREVENTIVE',
-    priority: form.priority || 'MEDIUM',
-    reason: form.reason || 'SCHEDULED',
+    maintenanceType: form.maintenanceType || DEFAULT_ORDER_FIELDS.maintenanceType,
+    priority: form.priority || DEFAULT_ORDER_FIELDS.priority,
+    reason: form.reason || DEFAULT_ORDER_FIELDS.reason,
     ...plannedWindow(form),
     technicianId: toNumber(form.technicianId),
   });
