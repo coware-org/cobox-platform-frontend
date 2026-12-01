@@ -3,13 +3,11 @@
  * pura con imports relativos: la página la pinta y `node:test` la importa sin Vite.
  */
 import { statusSpec, type StatusDomain } from '../../../lib/domain/statuses.ts';
-import { formatDistance, formatNumber } from '../../../lib/format.ts';
 import { enumGroup, sort, type Codec, type SortItem } from '../../../lib/urlState.ts';
 import type {
   MaintenanceOrder,
   MaintenanceOrderStatus,
   MaintenancePriority,
-  MaintenanceRule,
   MaintenanceType,
 } from '../types/index.ts';
 
@@ -141,12 +139,3 @@ export const REASON_LABELS: Record<MaintenanceOrder['reason'], string> = {
   INSPECTION: 'Inspección',
   OTHER: 'Otro',
 };
-
-/** "10,000 km o 180 días, lo que ocurra primero". Un umbral null no aplica, nunca es 0. */
-export function formatRuleThresholds(rule: MaintenanceRule): string {
-  const parts = [
-    rule.thresholdKm == null ? null : formatDistance(rule.thresholdKm),
-    rule.thresholdDays == null ? null : `${formatNumber(rule.thresholdDays)} ${rule.thresholdDays === 1 ? 'día' : 'días'}`,
-  ].filter(Boolean);
-  return parts.length ? `${parts.join(' o ')}, lo que ocurra primero` : 'Sin umbral definido';
-}

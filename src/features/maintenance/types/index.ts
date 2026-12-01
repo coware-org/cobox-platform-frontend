@@ -49,14 +49,6 @@ export type PartsRequest = {
   status: PartsRequestStatus;
 };
 
-export type MaintenanceRule = {
-  name: string;
-  /** null = la regla no vence por km. */
-  thresholdKm: number | null;
-  /** null = la regla no vence por fecha. */
-  thresholdDays: number | null;
-};
-
 /** Backend Response Resources */
 
 export type BackendMaintenanceOrderResource = {
@@ -95,19 +87,9 @@ export type BackendMaintenanceOrderResource = {
   plans?: { vehiclePlanId: number; planCode: string; planName: string; dueCycle: number; releasedAt: string | null }[];
 };
 
-export type BackendMaintenanceScheduleResource = {
-  id: number;
-  vehicleId: number;
-  status: MaintenanceScheduleStatus;
-  rules: MaintenanceRule[];
-  lastEvaluationAt?: string;
-  nextEvaluationAt?: string;
-};
-
 /** Frontend Domain Models */
 
 export type MaintenanceOrder = BackendMaintenanceOrderResource;
-export type MaintenanceSchedule = BackendMaintenanceScheduleResource;
 
 /** Request Payloads */
 
@@ -116,15 +98,14 @@ export type CreateMaintenanceOrderPayload = PlannedWindow & {
   maintenanceType: MaintenanceType;
   priority: MaintenancePriority;
   reason: MaintenanceReason;
-  openingOdometer?: number;
-  scheduledTimelapseDays?: number;
   technicianId?: number;
 };
 
-export type ScheduleMaintenanceOrderPayload = WorkOrderVersion & (
-  | { scheduledTimelapseDays: number; plannedStart?: string; plannedEnd?: string; technicianId?: number }
-  | { scheduledTimelapseDays?: never; plannedStart: string; plannedEnd: string; technicianId?: number }
-);
+export type ScheduleMaintenanceOrderPayload = WorkOrderVersion & {
+  plannedStart: string;
+  plannedEnd: string;
+  technicianId?: number;
+};
 
 export type StartMaintenanceOrderPayload = WorkOrderVersion & {
   openingOdometer?: number;
@@ -140,34 +121,6 @@ export type CancelMaintenanceOrderPayload = WorkOrderVersion & (
   | { reasonCode?: 'OTHER'; reason: string }
   | { reasonCode: Exclude<CancelReasonCode, 'OTHER'>; reason?: string }
 );
-
-export type RegisterJobPayload = WorkOrderVersion & {
-  description: string;
-  completed?: boolean;
-};
-
-export type RequestPartsPayload = WorkOrderVersion & {
-  partName: string;
-  quantity: number;
-};
-
-export type ReceivePartsPayload = WorkOrderVersion & {
-  partsRequestId: number;
-};
-
-export type RegisterCostPayload = WorkOrderVersion & {
-  amount: number;
-  currency: string;
-};
-
-export type CreateMaintenanceSchedulePayload = {
-  vehicleId: number;
-  rules: MaintenanceRule[];
-};
-
-export type UpdateMaintenanceRulesPayload = {
-  rules: MaintenanceRule[];
-};
 
 /** Legacy Types - Kept for compatibility */
 export type VehicleStatusLog = {

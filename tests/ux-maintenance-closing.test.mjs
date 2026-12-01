@@ -16,15 +16,7 @@ const { visibleAtWidth } = await vite.ssrLoadModule('/src/components/ui/data-tab
 const FEATURE = 'src/features/maintenance';
 const PAGE = `${FEATURE}/pages/MaintenancePage.tsx`;
 const SCREEN_FILES = [
-  PAGE,
-  `${FEATURE}/model/workOrders.ts`,
-  `${FEATURE}/components/MaintenancePlansView.tsx`,
-  `${FEATURE}/components/MaintenancePlanDialog.tsx`,
-  `${FEATURE}/components/WorkOrderDialog.tsx`,
-  `${FEATURE}/components/WorkOrderDrawer.tsx`,
-  `${FEATURE}/services/orderDialogPayloads.ts`,
-  `${FEATURE}/services/ruleDrafts.ts`,
-  `${FEATURE}/validations/maintenanceSchema.ts`,
+  ...MIGRATED_FILES.filter((file) => file.startsWith(FEATURE + '/')),
   'src/lib/domain/statuses.ts',
 ];
 const RAW_PALETTE = /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring|outline|fill|stroke|divide)(?:-[lrtbxy])?-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b/i;

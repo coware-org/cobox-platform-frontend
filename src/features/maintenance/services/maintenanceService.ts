@@ -1,9 +1,7 @@
 import { fleetApi } from "@/services";
 import type {
   BackendMaintenanceOrderResource,
-  BackendMaintenanceScheduleResource,
   MaintenanceOrder,
-  MaintenanceSchedule,
   CreateMaintenanceOrderPayload,
   ScheduleMaintenanceOrderPayload,
   StartMaintenanceOrderPayload,
@@ -11,12 +9,6 @@ import type {
   WorkOrderVersion,
   CompleteMaintenanceOrderPayload,
   CancelMaintenanceOrderPayload,
-  RegisterJobPayload,
-  RequestPartsPayload,
-  ReceivePartsPayload,
-  RegisterCostPayload,
-  CreateMaintenanceSchedulePayload,
-  UpdateMaintenanceRulesPayload,
 } from "../types";
 
 /**
@@ -25,12 +17,6 @@ import type {
 function toMaintenanceOrder(
   backend: BackendMaintenanceOrderResource,
 ): MaintenanceOrder {
-  return backend;
-}
-
-function toMaintenanceSchedule(
-  backend: BackendMaintenanceScheduleResource,
-): MaintenanceSchedule {
   return backend;
 }
 
@@ -172,62 +158,6 @@ export const maintenanceService = {
     return toMaintenanceOrder(data);
   },
 
-  /**
-   * Registra un trabajo en una orden
-   */
-  async registerJob(
-    orderId: number,
-    payload: RegisterJobPayload,
-  ): Promise<MaintenanceOrder> {
-    const { data } = await fleetApi.post<BackendMaintenanceOrderResource>(
-      `/api/v1/maintenance-orders/${orderId}/jobs`,
-      payload,
-    );
-    return toMaintenanceOrder(data);
-  },
-
-  /**
-   * Solicita repuestos para una orden
-   */
-  async requestParts(
-    orderId: number,
-    payload: RequestPartsPayload,
-  ): Promise<MaintenanceOrder> {
-    const { data } = await fleetApi.post<BackendMaintenanceOrderResource>(
-      `/api/v1/maintenance-orders/${orderId}/parts/request`,
-      payload,
-    );
-    return toMaintenanceOrder(data);
-  },
-
-  /**
-   * Recibe repuestos solicitados
-   */
-  async receiveParts(
-    orderId: number,
-    payload: ReceivePartsPayload,
-  ): Promise<MaintenanceOrder> {
-    const { data } = await fleetApi.post<BackendMaintenanceOrderResource>(
-      `/api/v1/maintenance-orders/${orderId}/parts/receive`,
-      payload,
-    );
-    return toMaintenanceOrder(data);
-  },
-
-  /**
-   * Registra costo en una orden
-   */
-  async registerCost(
-    orderId: number,
-    payload: RegisterCostPayload,
-  ): Promise<MaintenanceOrder> {
-    const { data } = await fleetApi.post<BackendMaintenanceOrderResource>(
-      `/api/v1/maintenance-orders/${orderId}/cost`,
-      payload,
-    );
-    return toMaintenanceOrder(data);
-  },
-
   async closeMaintenanceOrder(orderId: number, payload?: WorkOrderVersion) {
     const { data } = await fleetApi.post<MaintenanceOrder>(`/api/v1/maintenance-orders/${orderId}/close`, payload);
     return data;
@@ -246,85 +176,5 @@ export const maintenanceService = {
   async addVehiclePlan(orderId: number, payload: WorkOrderVersion & { vehiclePlanId: number }) {
     const { data } = await fleetApi.post<MaintenanceOrder>(`/api/v1/maintenance-orders/${orderId}/plans`, payload);
     return data;
-  },
-
-  // ========== MAINTENANCE SCHEDULES ==========
-
-  /**
-   * Obtiene un cronograma por ID
-   */
-  async getMaintenanceScheduleById(
-    scheduleId: number,
-  ): Promise<MaintenanceSchedule> {
-    const { data } = await fleetApi.get<BackendMaintenanceScheduleResource>(
-      `/api/v1/maintenance-schedules/${scheduleId}`,
-    );
-    return toMaintenanceSchedule(data);
-  },
-
-  /**
-   * Crea un nuevo cronograma de mantenimiento
-   */
-  async createMaintenanceSchedule(
-    payload: CreateMaintenanceSchedulePayload,
-  ): Promise<MaintenanceSchedule> {
-    const { data } = await fleetApi.post<BackendMaintenanceScheduleResource>(
-      "/api/v1/maintenance-schedules",
-      payload,
-    );
-    return toMaintenanceSchedule(data);
-  },
-
-  /**
-   * Activa un cronograma de mantenimiento
-   */
-  async activateMaintenanceSchedule(
-    scheduleId: number,
-  ): Promise<MaintenanceSchedule> {
-    const { data } = await fleetApi.post<BackendMaintenanceScheduleResource>(
-      `/api/v1/maintenance-schedules/${scheduleId}/activate`,
-      {},
-    );
-    return toMaintenanceSchedule(data);
-  },
-
-  /**
-   * Desactiva un cronograma de mantenimiento
-   */
-  async deactivateMaintenanceSchedule(
-    scheduleId: number,
-  ): Promise<MaintenanceSchedule> {
-    const { data } = await fleetApi.post<BackendMaintenanceScheduleResource>(
-      `/api/v1/maintenance-schedules/${scheduleId}/deactivate`,
-      {},
-    );
-    return toMaintenanceSchedule(data);
-  },
-
-  /**
-   * Evalúa un cronograma de mantenimiento
-   */
-  async evaluateMaintenanceSchedule(
-    scheduleId: number,
-  ): Promise<MaintenanceSchedule> {
-    const { data } = await fleetApi.post<BackendMaintenanceScheduleResource>(
-      `/api/v1/maintenance-schedules/${scheduleId}/evaluate`,
-      {},
-    );
-    return toMaintenanceSchedule(data);
-  },
-
-  /**
-   * Actualiza las reglas de un cronograma
-   */
-  async updateMaintenanceRules(
-    scheduleId: number,
-    payload: UpdateMaintenanceRulesPayload,
-  ): Promise<MaintenanceSchedule> {
-    const { data } = await fleetApi.put<BackendMaintenanceScheduleResource>(
-      `/api/v1/maintenance-schedules/${scheduleId}/rules`,
-      payload,
-    );
-    return toMaintenanceSchedule(data);
   },
 };

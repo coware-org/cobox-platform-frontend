@@ -8,7 +8,7 @@ import { REASON_LABELS } from '../model/workOrders';
 import type { MaintenanceOrder } from '../types';
 import { WorkOrderSections } from './WorkOrderSections';
 
-export type WorkOrderAction = 'schedule' | 'start' | 'close' | 'complete' | 'cancel' | 'job' | 'parts' | 'receive-parts' | 'cost';
+export type WorkOrderAction = 'schedule' | 'start' | 'close' | 'complete' | 'cancel';
 
 type WorkOrderDrawerProps = {
   orderId: string;

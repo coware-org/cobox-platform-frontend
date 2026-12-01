@@ -3,10 +3,6 @@ import type {
   CancelMaintenanceOrderPayload,
   CompleteMaintenanceOrderPayload,
   CreateMaintenanceOrderPayload,
-  ReceivePartsPayload,
-  RegisterCostPayload,
-  RegisterJobPayload,
-  RequestPartsPayload,
   ScheduleMaintenanceOrderPayload,
   StartMaintenanceOrderPayload,
 } from '../types/index.ts';
@@ -14,10 +10,6 @@ import {
   cancelMaintenanceOrderSchema,
   completeMaintenanceOrderSchema,
   createMaintenanceOrderSchema,
-  receivePartsSchema,
-  registerCostSchema,
-  registerJobSchema,
-  requestPartsSchema,
   scheduleMaintenanceOrderSchema,
   startMaintenanceOrderSchema,
 } from '../validations/maintenanceSchema.ts';
@@ -55,13 +47,17 @@ function plannedWindow(form: OrderForm) {
   };
 }
 
+export const DEFAULT_ORDER_FIELDS = {
+  maintenanceType: 'CORRECTIVE', priority: 'MEDIUM', reason: 'SCHEDULED',
+} as const;
+
 export function parseCreateOrder(form: OrderForm): ParsedPayload<CreateMaintenanceOrderPayload> {
   return parseWith(createMaintenanceOrderSchema, {
     vehicleId: toNumber(form.vehicleId),
     // Los selects muestran estos valores por defecto aunque el gestor no los toque.
-    maintenanceType: form.maintenanceType || 'PREVENTIVE',
-    priority: form.priority || 'MEDIUM',
-    reason: form.reason || 'SCHEDULED',
+    maintenanceType: form.maintenanceType || DEFAULT_ORDER_FIELDS.maintenanceType,
+    priority: form.priority || DEFAULT_ORDER_FIELDS.priority,
+    reason: form.reason || DEFAULT_ORDER_FIELDS.reason,
     ...plannedWindow(form),
     technicianId: toNumber(form.technicianId),
   });
@@ -87,20 +83,4 @@ export function parseCompleteOrder(form: OrderForm): ParsedPayload<CompleteMaint
 
 export function parseCancelOrder(form: OrderForm): ParsedPayload<CancelMaintenanceOrderPayload> {
   return parseWith(cancelMaintenanceOrderSchema, { reasonCode: form.reasonCode, reason: form.reason?.trim() || (form.reasonCode === 'OTHER' ? '' : undefined) });
-}
-
-export function parseRegisterJob(form: OrderForm): ParsedPayload<RegisterJobPayload> {
-  return parseWith(registerJobSchema, { description: form.description ?? '', completed: form.completed === 'true' });
-}
-
-export function parseRequestParts(form: OrderForm): ParsedPayload<RequestPartsPayload> {
-  return parseWith(requestPartsSchema, { partName: form.partName ?? '', quantity: toNumber(form.quantity) });
-}
-
-export function parseReceiveParts(form: OrderForm): ParsedPayload<ReceivePartsPayload> {
-  return parseWith(receivePartsSchema, { partsRequestId: toNumber(form.partsRequestId) });
-}
-
-export function parseRegisterCost(form: OrderForm): ParsedPayload<RegisterCostPayload> {
-  return parseWith(registerCostSchema, { amount: toNumber(form.amount), currency: (form.currency ?? '').trim() || 'PEN' });
 }

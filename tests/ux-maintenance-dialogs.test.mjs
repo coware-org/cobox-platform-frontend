@@ -11,7 +11,6 @@ import { vite } from './helpers/vite.mjs';
 // FormField, y el vehículo y el técnico elegidos por su nombre, no tecleando su ID.
 
 const { WorkOrderDialog } = await vite.ssrLoadModule('/src/features/maintenance/components/WorkOrderDialog.tsx');
-const { MaintenancePlanDialog } = await vite.ssrLoadModule('/src/features/maintenance/components/MaintenancePlanDialog.tsx');
 const { parseCreateOrder, parseScheduleOrder, parseStartOrder, parseCancelOrder } = await vite.ssrLoadModule('/src/features/maintenance/services/orderDialogPayloads.ts');
 const { ENTITY_QUERY_KEYS } = await vite.ssrLoadModule('/src/lib/domain/useEntityName.ts');
 const { toVehicle } = await vite.ssrLoadModule('/src/features/vehicles/services/vehicleMapper.ts');
@@ -20,7 +19,6 @@ const { toUserSources } = await vite.ssrLoadModule('/src/lib/domain/entities.ts'
 const noop = () => {};
 const handlers = {
   onClose: noop, onCreate: noop, onSchedule: noop, onStart: noop, onCloseCosts: noop, onComplete: noop, onCancel: noop,
-  onJob: noop, onParts: noop, onReceiveParts: noop, onCost: noop, onRules: noop,
 };
 
 function render(element) {
@@ -62,9 +60,9 @@ test('crear OT: vehículo y técnico son combobox por nombre, sin "Vehículo ID"
   assertEveryControlLabelled(html);
 });
 
-test('crear OT: tipo, prioridad y motivo con las etiquetas del glosario y los valores por defecto de siempre', () => {
+test('crear OT: Correctivo seleccionado para una OT manual con las opciones del glosario', () => {
   const html = workOrderDialog('create-order');
-  assert.match(html, /<option value="PREVENTIVE" selected="">Preventivo<\/option>/);
+  assert.match(html, /<option value="CORRECTIVE" selected="">Correctivo<\/option>/);
   assert.match(html, /<option value="MEDIUM" selected="">Media<\/option>/);
   assert.match(html, /<option value="SCHEDULED" selected="">Programado<\/option>/);
   for (const label of ['Crítica', 'Avería', 'Inspección']) assert.match(html, new RegExp(`>${label}</option>`), label);
@@ -72,7 +70,7 @@ test('crear OT: tipo, prioridad y motivo con las etiquetas del glosario y los va
 });
 
 test('cada diálogo de la OT nombra todos sus campos y no ofrece "Cancelar" junto a "Cancelar OT"', () => {
-  for (const type of ['schedule', 'complete', 'cancel', 'job', 'parts', 'receive-parts', 'cost']) {
+  for (const type of ['schedule', 'start', 'complete', 'close', 'cancel']) {
     const html = workOrderDialog(type, { order: order(1) });
     assertEveryControlLabelled(html);
     assert.match(html, />Volver</, type);
@@ -80,11 +78,8 @@ test('cada diálogo de la OT nombra todos sus campos y no ofrece "Cancelar" junt
   }
 });
 
-test('completar avisa del odómetro inicial; recibir repuesto solo ofrece los solicitados', () => {
+test('completar avisa del odómetro inicial', () => {
   assert.match(workOrderDialog('complete', { order: order(1) }), /No puede ser menor que el inicial: 120,500 km/);
-  const receive = workOrderDialog('receive-parts', { order: order(1) });
-  assert.match(receive, /<option value="22">Disco de freno × 1<\/option>/);
-  assert.doesNotMatch(receive, /Pastillas de freno/);
 });
 
 test('las ventanas de la OT se envían en UTC desde hora de Lima y validan ambos extremos', () => {
@@ -117,17 +112,4 @@ test('completar enumera los impedimentos y cancelar por otro motivo exige una no
   assert.match(html, /<button[^>]*type="submit"[^>]*disabled/);
   assert.equal(parseCancelOrder({ reasonCode: 'OTHER', reason: ' ' }).ok, false);
   assert.deepEqual(parseCancelOrder({ reasonCode: 'DUPLICATE' }).payload, { reasonCode: 'DUPLICATE', reason: undefined });
-});
-
-test('plan de mantenimiento: el vehículo por su placa y cada umbral con su etiqueta', () => {
-  const html = render(createElement(MaintenancePlanDialog, { type: 'create-plan', plan: null, isSubmitting: false, ...handlers }));
-  assert.match(html, /Crear plan de mantenimiento/);
-  assert.match(html, /role="combobox"/);
-  for (const label of ['Nombre de la regla 1', 'Cada cuántos km', 'Cada cuántos días']) assert.match(html, new RegExp(`<label[^>]*>${label}`), label);
-  assert.doesNotMatch(html, /Vehiculo ID|Vehículo ID|programaci/i);
-  assertEveryControlLabelled(html);
-  const rules = render(createElement(MaintenancePlanDialog, { type: 'rules', plan: fixture.schedules[0], isSubmitting: false, ...handlers }));
-  assert.match(rules, /value="Cambio de aceite"/);
-  assert.match(rules, /Nombre de la regla 2/);
-  assert.doesNotMatch(rules, /role="combobox"/, 'el vehículo de un plan no se cambia');
 });
