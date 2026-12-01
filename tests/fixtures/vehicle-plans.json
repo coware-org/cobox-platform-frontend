@@ -1,0 +1,11 @@
+[
+  { "id": 51, "vehicleId": 10, "planCode": "PM-A", "planName": "Cambio de aceite", "active": true,
+    "dueStatus": "OVERDUE", "dueTrigger": "KM", "beyondTolerance": true,
+    "nextDueOdometerKm": 120000, "nextDueEngineHours": 850, "nextDueAt": "2026-11-20T15:00:00Z", "version": 2 },
+  { "id": 52, "vehicleId": 13, "planCode": "PM-B", "planName": "Revisar frenos", "active": true,
+    "dueStatus": "DUE_SOON", "dueTrigger": "DATE", "nextDueAt": "2026-12-05T15:00:00Z", "version": 2 },
+  { "id": 53, "vehicleId": 12, "planCode": "PM-C", "planName": "Revisar filtros", "active": true,
+    "dueStatus": "DUE_SOON", "dueTrigger": "KM", "nextDueOdometerKm": 82000, "version": 2 },
+  { "id": 54, "vehicleId": 11, "planCode": "PM-D", "planName": "Inspección de luces", "active": true,
+    "dueStatus": "IN_WORK_ORDER", "dueTrigger": null, "version": 2 }
+]

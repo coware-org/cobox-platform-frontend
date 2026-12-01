@@ -30,7 +30,7 @@ import type {
   ScheduleMaintenanceOrderPayload,
   StartMaintenanceOrderPayload,
 } from '../types';
-import { maintenanceCatalogService } from '../services/maintenanceCatalogService';
+import { useVehicleHourmeter } from '../hooks/useVehicleHourmeter';
 import { maintenancePlanService } from '../services/maintenancePlanService';
 import type { WorkOrderAction } from './WorkOrderDrawer';
 
@@ -136,13 +136,7 @@ export function WorkOrderDialog({
     queryFn: () => maintenancePlanService.meterReadings(vehicleId),
     enabled: vehicleId > 0 && type === 'start',
   });
-  const models = useQuery({
-    queryKey: ['maintenance-catalog', 'models'],
-    queryFn: maintenanceCatalogService.vehicleModels,
-    enabled: vehicleId > 0 && needsMeter,
-  });
-  const engineSource = models.data?.find((model) => model.vehicleIds.includes(vehicleId))?.engineHoursSource;
-  const hasHourmeter = engineSource === 'DASH_HOURMETER';
+  const hasHourmeter = useVehicleHourmeter(vehicleId, needsMeter);
   const validReadings = readings.data?.filter((reading) => !reading.voidedAt);
   const latestKm = validReadings?.find((reading) => reading.odometerKm != null);
   const latestHours = validReadings?.find((reading) => reading.engineHours != null);

@@ -160,12 +160,18 @@ function WorkOrderActions({ order, busy, blockers, onAction }: WorkOrderActionsP
       Cancelar OT
     </Button>
   );
+  const start = (
+    <Button className="flex-auto whitespace-nowrap" disabled={busy} onClick={() => onAction('start')}>
+      Iniciar mantenimiento
+    </Button>
+  );
   if (order.status === 'OPEN') {
     return (
       <div className="flex flex-wrap gap-2">
         <Button className="flex-auto whitespace-nowrap" disabled={busy} onClick={() => onAction('schedule')}>
           Programar
         </Button>
+        {start}
         {cancel}
       </div>
     );
@@ -173,9 +179,7 @@ function WorkOrderActions({ order, busy, blockers, onAction }: WorkOrderActionsP
   if (order.status === 'SCHEDULED') {
     return (
       <div className="flex flex-wrap gap-2">
-        <Button className="flex-auto whitespace-nowrap" disabled={busy} onClick={() => onAction('start')}>
-          Iniciar mantenimiento
-        </Button>
+        {start}
         {cancel}
       </div>
     );

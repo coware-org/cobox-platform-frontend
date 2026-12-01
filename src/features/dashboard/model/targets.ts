@@ -20,8 +20,7 @@ export const ATTENTION_TARGETS: Record<AttentionKpiId, AttentionTarget | null> =
   K2: { screen: 'incidents', href: '/incidents?status=OPEN,IN_PROGRESS,ESCALATED&severity=CRITICAL,HIGH&sort=reportedAt:asc' },
   K9: { screen: 'routes', href: '/routes?status=PLANNED,IN_PROGRESS&conflict=vehicleUnavailable&sort=scheduledStart:asc' },
   K8: { screen: 'routes', href: '/routes?status=IN_PROGRESS&late=true&sort=estimatedEnd:asc' },
-  // Sin enlace hasta el paso 5: no hay lista de planes (U22). Sus filas enlazan al vehículo.
-  K4: null,
+  K4: { screen: 'maintenance', href: '/maintenance?tab=plans&planStatus=due' },
   K3: { screen: 'incidents', href: '/incidents?status=OPEN,IN_PROGRESS,ESCALATED&responsible=none&sort=severity:desc,reportedAt:asc' },
   K5: {
     screen: 'maintenance',

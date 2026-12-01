@@ -117,31 +117,42 @@ test('un enlace de OT inválido o sin conexión no deja el Drawer cargando', asy
   assert.doesNotMatch(offline, /aria-busy="true"/);
 });
 
-test('planes de mantenimiento: la pestaña y el plan consultado viven en la URL (R10)', async () => {
-  const html = await renderPage('/maintenance?tab=plans&planId=1', 200);
+test('planes de mantenimiento: planStatus filtra y se lee el próximo vencimiento', async () => {
+  const html = await renderPage('/maintenance?tab=plans&planStatus=OVERDUE', 200);
   assert.match(html, /aria-selected="true"[^>]*>Planes de mantenimiento</);
+  assert.match(html, /<option value="OVERDUE" selected="">Vencido<\/option>/);
+  assert.deepEqual(rowIds(html), ['51']);
   assert.match(html, /Cambio de aceite/);
-  assert.match(html, /10,000\skm o 180 días, lo que ocurra primero/);
-  assert.match(html, /data-status="ACTIVE"[^>]*>[\s\S]*?Activo</);
+  assert.match(html, /120,000\skm · 850\sh/);
+  assert.match(html, /nov/);
+  assert.match(html, /data-status="OVERDUE"/);
   assert.match(html, />DMW-219</);
-  assert.doesNotMatch(html, /Programaci[oó]n|Vehiculo #|backend/);
+  assert.match(html, /Añadir a la OT abierta/);
+  assert.doesNotMatch(html, /Revisar frenos|Número del plan|Crear OT|backend/);
 });
 
-test('planes de mantenimiento: un número que no existe lo dice, en español y sin Reintentar', async () => {
-  const html = await renderPage('/maintenance?tab=plans&planId=9', 200);
-  assert.match(html, /No existe el plan 9/);
-  assert.match(html, /Revisa el número o crea un plan nuevo/);
-  assert.doesNotMatch(html, /not found|Reintentar/);
-  assert.match(html, /Crear plan/);
+test('los planes por vencer permiten crear una OT y los planes ligados abren la existente', async () => {
+  const html = await renderPage('/maintenance?tab=plans&planStatus=due', 200);
+  assert.deepEqual(rowIds(html), ['51', '52', '53']);
+  assert.match(html, /Planes vencidos/);
+  assert.match(html, /Planes por vencer/);
+  assert.match(html, /Crear OT/);
+  const inOrder = await renderPage('/maintenance?tab=plans&planStatus=IN_WORK_ORDER', 200);
+  assert.deepEqual(rowIds(inOrder), ['54']);
+  assert.match(inOrder, /Ver OT/);
+  assert.doesNotMatch(inOrder, /Crear OT|Añadir a la OT abierta/);
 });
 
-test('planes de mantenimiento: sin red o con un 503 se puede reintentar', async () => {
-  const url = '/maintenance?tab=plans&planId=1';
+test('planes de mantenimiento: vacío filtrado, caída y modo sin conexión', async () => {
+  const url = '/maintenance?tab=plans&planStatus=NO_READING';
+  const empty = await renderPage(url, 200);
+  assert.match(empty, /Sin planes en este estado/);
+  assert.doesNotMatch(empty, /Reintentar/);
   const offline = await renderPage(url, 'offline');
   assert.match(offline, /Sin conexión/);
   assert.match(offline, /Reintentar/);
   const unavailable = await renderPage(url, 503);
-  assert.match(unavailable, /No pudimos cargar el plan/);
+  assert.match(unavailable, /No pudimos cargar los planes/);
   assert.match(unavailable, /Reintentar/);
   assert.doesNotMatch(unavailable, JARGON);
 });

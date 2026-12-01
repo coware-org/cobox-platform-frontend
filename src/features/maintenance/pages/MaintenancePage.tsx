@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { createColumnHelper } from '@tanstack/react-table';
 import { Plus, RefreshCw, Search } from 'lucide-react';
 import {
@@ -25,32 +26,23 @@ import { enumValue, int, text, useUrlDetail, useUrlState } from '@/lib/urlState'
 import { cn } from '@/utils';
 import { apiErrorMessage } from '@/lib/errors';
 import {
-  MaintenancePlanDialog,
-  MaintenancePlansView,
   WorkOrderDialog,
   WorkOrderDrawer,
-  type MaintenancePlanDialogType,
   type WorkOrderDialogType,
 } from '../components';
 import {
-  useActivateMaintenanceSchedule,
   useCancelMaintenanceOrder,
   useCloseMaintenanceOrder,
   useCompleteMaintenanceOrder,
   useCreateMaintenanceOrder,
-  useCreateMaintenanceSchedule,
-  useDeactivateMaintenanceSchedule,
-  useEvaluateMaintenanceSchedule,
   useMaintenanceOrderById,
   useMaintenanceOrders,
-  useMaintenanceScheduleById,
   useReceiveParts,
   useRegisterCost,
   useRegisterJob,
   useRequestParts,
   useScheduleMaintenanceOrder,
   useStartMaintenanceOrder,
-  useUpdateMaintenanceRules,
 } from '../hooks';
 import {
   compareByStatusOrder,
@@ -70,10 +62,10 @@ import {
   type WorkOrderTypeFilter,
 } from '../model/workOrders';
 import type { MaintenanceOrder } from '../types';
+import { VehiclePlansView } from '../components/VehiclePlansView';
 import { MaintenanceCatalogView } from '../components/MaintenanceCatalogView';
 
 type OrderDialog = WorkOrderDialogType | null;
-type ScheduleDialogType = MaintenancePlanDialogType | null;
 
 const PAGE_SIZES = [10, 20, 50] as const;
 
@@ -91,10 +83,8 @@ const WORK_ORDERS_URL = {
   size: int({ default: 20, min: 5, max: 100 }),
 };
 
-/** La pestaña y el plan consultado, también en la URL (R10). */
 const VIEW_URL = {
   tab: enumValue(['orders', 'plans', 'catalog'], { default: 'orders' }),
-  planId: int({ default: 0, min: 1 }),
 };
 
 const STATUS_LABELS: Record<WorkOrderStatusFilter, string> = {
@@ -271,18 +261,17 @@ const PRIORITY_FILTER_LABELS: Record<WorkOrderPriorityFilter, string> = { all: '
  * servicio caído, "No disponible", nunca 0 (U02). El modelo de la OT no cambia: es del paso 5.
  */
 export function MaintenancePage() {
-  const [{ tab, planId }, setView] = useUrlState(VIEW_URL);
+  const [{ tab }, setView] = useUrlState(VIEW_URL);
+  const navigate = useNavigate();
   const [filters, setFilters] = useUrlState(WORK_ORDERS_URL);
   const detail = useUrlDetail('maintenanceOrderId');
   const [orderDialog, setOrderDialog] = useState<OrderDialog>(null);
-  const [scheduleDialog, setScheduleDialog] = useState<ScheduleDialogType>(null);
 
   const { toast } = useToast();
   const ordersQuery = useMaintenanceOrders();
   const detailNumber = detail.id && /^\d+$/.test(detail.id) ? Number(detail.id) : 0;
   const detailId = Number.isSafeInteger(detailNumber) && detailNumber > 0 ? detailNumber : undefined;
   const orderDetailQuery = useMaintenanceOrderById(detailId);
-  const planQuery = useMaintenanceScheduleById(planId || undefined);
   const vehicleOptions = useEntityOptions('vehicle');
 
   const createOrder = useCreateMaintenanceOrder();
@@ -295,11 +284,6 @@ export function MaintenancePage() {
   const requestParts = useRequestParts();
   const receiveParts = useReceiveParts();
   const registerCost = useRegisterCost();
-  const createSchedule = useCreateMaintenanceSchedule();
-  const activateSchedule = useActivateMaintenanceSchedule();
-  const deactivateSchedule = useDeactivateMaintenanceSchedule();
-  const evaluateSchedule = useEvaluateMaintenanceSchedule();
-  const updateRules = useUpdateMaintenanceRules();
 
   const plates = new Map(vehicleOptions.options.map((option) => [option.id, option.name]));
   const vehicleName = (vehicleId: number) => plates.get(String(vehicleId)) ?? String(vehicleId);
@@ -309,7 +293,6 @@ export function MaintenancePage() {
 
   const selectedOrder =
     orderDetailQuery.data ?? (detailId ? ((ordersQuery.data ?? []).find((order) => order.id === detailId) ?? null) : null);
-  const plan = planId ? (planQuery.data ?? null) : null;
   const filtered = hasExtraFilters(filters);
   const emptyProps = emptyFor(filters.status, filtered, () => setFilters({ type: 'all', priority: 'all', q: '' }));
   const orderMutationPending =
@@ -326,20 +309,6 @@ export function MaintenancePage() {
       toast({ title, type: 'success' });
     },
   });
-
-  const planMutationPending =
-    createSchedule.isPending || updateRules.isPending || activateSchedule.isPending || deactivateSchedule.isPending || evaluateSchedule.isPending;
-
-  const handlePlanMutation = (
-    mutation: { mutate: (id: number, options: { onSuccess: () => void; onError: (error: unknown) => void }) => void },
-    successTitle: string,
-  ) => {
-    if (!plan) return;
-    mutation.mutate(plan.id, {
-      onSuccess: () => toast({ title: successTitle, type: 'success' }),
-      onError: (error) => handleError(error, 'No se pudo actualizar el plan'),
-    });
-  };
 
   const statusKpi = (id: string, title: string, pick: (counts: ReturnType<typeof workOrderCounts>) => number, href: string, tone: 'warning' | 'info' | 'neutral') => (
     <KpiCard
@@ -437,18 +406,8 @@ export function MaintenancePage() {
           </section>
         </>
       ) : tab === 'plans' ? (
-        <MaintenancePlansView
-          planId={planId || null}
-          view={queryView(planQuery)}
-          busy={planMutationPending}
-          onSearch={(id) => setView({ planId: id })}
-          onCreate={() => setScheduleDialog('create-plan')}
-          onActivate={() => handlePlanMutation(activateSchedule, 'Plan activado')}
-          onDeactivate={() => handlePlanMutation(deactivateSchedule, 'Plan desactivado')}
-          onEvaluate={() => handlePlanMutation(evaluateSchedule, 'Plan evaluado')}
-          onEditRules={() => setScheduleDialog('rules')}
-          onRetry={() => void planQuery.refetch()}
-        />
+        <VehiclePlansView orders={ordersQuery.data}
+          onOpenOrder={(id) => navigate(`/maintenance?maintenanceOrderId=${id}`, { state: { fromList: true } })} />
       ) : <MaintenanceCatalogView />}
 
       {tab === 'orders' && detail.id ? (
@@ -518,27 +477,6 @@ export function MaintenancePage() {
         })}
       />
 
-      <MaintenancePlanDialog
-        type={scheduleDialog}
-        plan={plan}
-        isSubmitting={planMutationPending}
-        onClose={() => setScheduleDialog(null)}
-        onCreate={(payload) => createSchedule.mutate(payload, {
-          onSuccess: (created) => {
-            setScheduleDialog(null);
-            setView({ planId: created.id });
-            toast({ title: `Plan ${created.id} creado`, type: 'success' });
-          },
-          onError: (error) => handleError(error, 'No se pudo crear el plan'),
-        })}
-        onRules={(payload) => plan && updateRules.mutate({ scheduleId: plan.id, payload }, {
-          onSuccess: () => {
-            setScheduleDialog(null);
-            toast({ title: 'Reglas actualizadas', type: 'success' });
-          },
-          onError: (error) => handleError(error, 'No se pudieron actualizar las reglas'),
-        })}
-      />
     </section>
   );
 }
