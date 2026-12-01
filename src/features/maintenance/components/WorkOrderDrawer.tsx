@@ -8,8 +8,7 @@ import { REASON_LABELS } from '../model/workOrders';
 import type { MaintenanceOrder } from '../types';
 import { WorkOrderSections } from './WorkOrderSections';
 
-/** Las acciones del pie que abren un diálogo; "Iniciar" no pide datos y va aparte. */
-export type WorkOrderAction = 'schedule' | 'complete' | 'cancel' | 'job' | 'parts' | 'receive-parts' | 'cost';
+export type WorkOrderAction = 'schedule' | 'start' | 'close' | 'complete' | 'cancel' | 'job' | 'parts' | 'receive-parts' | 'cost';
 
 type WorkOrderDrawerProps = {
   orderId: string;
@@ -21,7 +20,6 @@ type WorkOrderDrawerProps = {
   busy: boolean;
   onClose: () => void;
   onAction: (action: WorkOrderAction) => void;
-  onStart: () => void;
 };
 
 const days = (value: number | null | undefined) =>
@@ -29,10 +27,9 @@ const days = (value: number | null | undefined) =>
 
 /**
  * Detalle de una orden de trabajo en el panel lateral único (ux-foundations R8.2). Se titula con el
- * número de la OT y la placa del vehículo, nunca "Detalle de orden #1". Las acciones son las de
- * siempre, según el estado: el ciclo de vida de la OT no cambia en este paso.
+ * número de la OT y la placa del vehículo.
  */
-export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose, onAction, onStart }: WorkOrderDrawerProps) {
+export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose, onAction }: WorkOrderDrawerProps) {
   const vehicle = useEntityName('vehicle', order?.vehicleId);
   const title = order ? `${order.workOrderNumber ?? TERMS.workOrder.short + ' ' + order.id} · ${vehicle.name}` : `${TERMS.workOrder.short} ${orderId}`;
   const jobs = order?.jobs ?? [];
@@ -44,10 +41,9 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
     <WorkOrderActions
       order={order}
       busy={busy}
-      blockers={order.closeBlockers?.map((blocker) => blocker.message).join(' ')
+      blockers={order.closeBlockers?.map((blocker) => blocker.message)
         ?? completionBlockers(pendingJobs.length, requested.length)}
       onAction={onAction}
-      onStart={onStart}
     />
   ) : null;
 
@@ -142,25 +138,23 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
  * Lo que impide completar la OT, con las mismas reglas que maintenance-service
  * (`MaintenanceOrder.complete`): se avisa antes de pulsar, no después de un error.
  */
-function completionBlockers(pendingJobs: number, requestedParts: number): string | null {
+function completionBlockers(pendingJobs: number, requestedParts: number): string[] {
   const parts = [
     pendingJobs ? `${formatNumber(pendingJobs)} ${pendingJobs === 1 ? 'trabajo pendiente' : 'trabajos pendientes'}` : null,
     requestedParts ? `${formatNumber(requestedParts)} ${requestedParts === 1 ? 'repuesto sin recibir' : 'repuestos sin recibir'}` : null,
   ].filter(Boolean);
-  return parts.length ? `Para completar no puede quedar nada pendiente: hay ${parts.join(' y ')}.` : null;
+  return parts.length ? [`Para completar no puede quedar nada pendiente: hay ${parts.join(' y ')}.`] : [];
 }
 
 type WorkOrderActionsProps = {
   order: MaintenanceOrder;
   busy: boolean;
   /** Por qué "Completar" va a fallar, si se sabe. */
-  blockers: string | null;
+  blockers: string[];
   onAction: (action: WorkOrderAction) => void;
-  onStart: () => void;
 };
 
-/** Las mismas acciones que antes, por estado. Una OT completada o cancelada no tiene ninguna. */
-function WorkOrderActions({ order, busy, blockers, onAction, onStart }: WorkOrderActionsProps) {
+function WorkOrderActions({ order, busy, blockers, onAction }: WorkOrderActionsProps) {
   const cancel = (
     <Button variant="secondary" className="flex-auto whitespace-nowrap" disabled={busy} onClick={() => onAction('cancel')}>
       Cancelar OT
@@ -179,20 +173,27 @@ function WorkOrderActions({ order, busy, blockers, onAction, onStart }: WorkOrde
   if (order.status === 'SCHEDULED') {
     return (
       <div className="flex flex-wrap gap-2">
-        <Button className="flex-auto whitespace-nowrap" disabled={busy} onClick={onStart}>
+        <Button className="flex-auto whitespace-nowrap" disabled={busy} onClick={() => onAction('start')}>
           Iniciar mantenimiento
         </Button>
         {cancel}
       </div>
     );
   }
+  if (order.status === 'COMPLETED') {
+    return <Button disabled={busy} onClick={() => onAction('close')}>Cerrar costos</Button>;
+  }
   if (order.status === 'IN_PROGRESS' || order.status === 'AWAITING_PARTS') {
     return (
       <div className="space-y-2">
-        {blockers ? <p className="text-xs text-text-muted" aria-live="polite">{blockers}</p> : null}
+        {blockers.length ? (
+          <ul className="list-disc space-y-1 pl-5 text-xs text-text-muted" aria-live="polite">
+            {blockers.map((message) => <li key={message}>{message}</li>)}
+          </ul>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           {cancel}
-          <Button className="flex-auto whitespace-nowrap" disabled={busy || !!blockers || order.status === 'AWAITING_PARTS'} onClick={() => onAction('complete')}>
+          <Button className="flex-auto whitespace-nowrap" disabled={busy || blockers.length > 0 || order.status === 'AWAITING_PARTS'} onClick={() => onAction('complete')}>
             Completar
           </Button>
         </div>

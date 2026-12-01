@@ -12,14 +12,14 @@ import { vite } from './helpers/vite.mjs';
 
 const { WorkOrderDialog } = await vite.ssrLoadModule('/src/features/maintenance/components/WorkOrderDialog.tsx');
 const { MaintenancePlanDialog } = await vite.ssrLoadModule('/src/features/maintenance/components/MaintenancePlanDialog.tsx');
-const { parseCreateOrder } = await vite.ssrLoadModule('/src/features/maintenance/services/orderDialogPayloads.ts');
+const { parseCreateOrder, parseScheduleOrder, parseStartOrder, parseCancelOrder } = await vite.ssrLoadModule('/src/features/maintenance/services/orderDialogPayloads.ts');
 const { ENTITY_QUERY_KEYS } = await vite.ssrLoadModule('/src/lib/domain/useEntityName.ts');
 const { toVehicle } = await vite.ssrLoadModule('/src/features/vehicles/services/vehicleMapper.ts');
 const { toUserSources } = await vite.ssrLoadModule('/src/lib/domain/entities.ts');
 
 const noop = () => {};
 const handlers = {
-  onClose: noop, onCreate: noop, onSchedule: noop, onComplete: noop, onCancel: noop,
+  onClose: noop, onCreate: noop, onSchedule: noop, onStart: noop, onCloseCosts: noop, onComplete: noop, onCancel: noop,
   onJob: noop, onParts: noop, onReceiveParts: noop, onCost: noop, onRules: noop,
 };
 
@@ -27,6 +27,11 @@ function render(element) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(ENTITY_QUERY_KEYS.vehicles, fixture.vehicles.map(toVehicle));
   client.setQueryData(ENTITY_QUERY_KEYS.users, toUserSources(fixture.users));
+  client.setQueryData(['maintenance-catalog', 'models'], [{ engineHoursSource: 'DASH_HOURMETER', vehicleIds: [order(1).vehicleId] }]);
+  client.setQueryData(['maintenance-readings', order(1).vehicleId], [
+    { odometerKm: 130000, voidedAt: '2026-12-01T17:00:00Z' },
+    { odometerKm: 125000, engineHours: 150, readAt: '2026-12-01T16:00:00Z' },
+  ]);
   const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(QueryClientProvider, { client }, element)));
   client.clear();
   return html;
@@ -82,13 +87,36 @@ test('completar avisa del odómetro inicial; recibir repuesto solo ofrece los so
   assert.doesNotMatch(receive, /Pastillas de freno/);
 });
 
-test('un campo vacío se reporta bajo su control, en español, y no viaja como 0', () => {
-  const parsed = parseCreateOrder({});
-  assert.equal(parsed.ok, false);
-  assert.equal(parsed.fields.vehicleId, 'Elige el vehículo de la lista');
-  assert.equal(parsed.fields.openingOdometer, 'Indica el odómetro inicial');
-  assert.equal(parsed.fields.scheduledTimelapseDays, 'Indica los días programados');
-  assert.equal(parseCreateOrder({ vehicleId: '10', openingOdometer: '1', scheduledTimelapseDays: '1', technicianId: 'x' }).fields.technicianId, 'Elige al técnico de la lista');
+test('las ventanas de la OT se envían en UTC desde hora de Lima y validan ambos extremos', () => {
+  assert.equal(parseCreateOrder({}).fields.vehicleId, 'Elige el vehículo de la lista');
+  assert.equal(parseCreateOrder({ vehicleId: '10' }).ok, true);
+  assert.equal(parseCreateOrder({ vehicleId: '10', technicianId: 'x' }).fields.technicianId, 'Elige al técnico de la lista');
+  const plannedStart = '2026-12-01T23:00';
+  const plannedEnd = '2026-12-02T01:00';
+  assert.equal(parseCreateOrder({ vehicleId: '10', plannedStart }).ok, false);
+  assert.equal(parseScheduleOrder({ plannedStart, plannedEnd: plannedStart }).ok, false);
+  assert.deepEqual(parseScheduleOrder({ plannedStart, plannedEnd }).payload, {
+    plannedStart: '2026-12-02T04:00:00.000Z', plannedEnd: '2026-12-02T06:00:00.000Z',
+  });
+  assert.doesNotMatch(workOrderDialog('create-order'), /Días programados|Odómetro inicial/);
+});
+
+test('arrancar usa una lectura vigente y solo pide horas para un modelo con horómetro', () => {
+  const html = workOrderDialog('start', { order: order(1) });
+  assert.match(html, /value="125000"/);
+  assert.match(html, /Última lectura/);
+  assert.match(html, /Horas de motor/);
+  assert.doesNotMatch(workOrderDialog('start', { order: { ...order(1), vehicleId: 999 } }), /Horas de motor/);
+  assert.equal(parseStartOrder({}).fields.openingOdometer, 'Indica el odómetro inicial');
+  assert.equal(parseStartOrder({ openingOdometer: '0', openingEngineHours: '151.2' }).payload.openingEngineHours, 151.2);
+});
+
+test('completar enumera los impedimentos y cancelar por otro motivo exige una nota', () => {
+  const html = workOrderDialog('complete', { order: { ...order(1), closeBlockers: [{ code: 'LABOR_PENDING', message: 'Falta completar mano de obra.' }] } });
+  assert.match(html, /<ul aria-live="polite"[^>]*><li>Falta completar mano de obra/);
+  assert.match(html, /<button[^>]*type="submit"[^>]*disabled/);
+  assert.equal(parseCancelOrder({ reasonCode: 'OTHER', reason: ' ' }).ok, false);
+  assert.deepEqual(parseCancelOrder({ reasonCode: 'DUPLICATE' }).payload, { reasonCode: 'DUPLICATE', reason: undefined });
 });
 
 test('plan de mantenimiento: el vehículo por su placa y cada umbral con su etiqueta', () => {
