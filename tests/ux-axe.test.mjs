@@ -42,7 +42,7 @@ const SCREENS = {
   Mantenimiento: {
     datos: () => maintenance('/maintenance', 200),
     detalle: () => maintenance('/maintenance?maintenanceOrderId=1', 200),
-    planes: () => maintenance('/maintenance?tab=plans&planId=1', 200),
+    planes: () => maintenance('/maintenance?tab=plans&planStatus=due', 200),
     'sin red': () => maintenance('/maintenance', 'offline'),
     'con 503': () => maintenance('/maintenance', 503),
   },

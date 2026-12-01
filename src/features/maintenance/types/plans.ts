@@ -47,6 +47,7 @@ export type MeterReading = {
   source: MeterReadingSource;
   readAt: string;
   maintenanceOrderId: number | null;
+  note: string | null;
   voidedAt: string | null;
   voidedBy: string | null;
   voidReason: string | null;

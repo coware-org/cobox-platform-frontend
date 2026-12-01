@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import incidentsFixture from './fixtures/incidents.json' with { type: 'json' };
 import maintenanceFixture from './fixtures/maintenance.json' with { type: 'json' };
+import planFixture from './fixtures/vehicle-plans.json' with { type: 'json' };
 import routesFixture from './fixtures/attention-routes.json' with { type: 'json' };
 import inbox from './fixtures/smartvision-inbox.json' with { type: 'json' };
 import { vite } from './helpers/vite.mjs';
@@ -33,7 +34,7 @@ const URLS = {
   K2: '/incidents?status=OPEN,IN_PROGRESS,ESCALATED&severity=CRITICAL,HIGH&sort=reportedAt:asc',
   K9: '/routes?status=PLANNED,IN_PROGRESS&conflict=vehicleUnavailable&sort=scheduledStart:asc',
   K8: '/routes?status=IN_PROGRESS&late=true&sort=estimatedEnd:asc',
-  K4: null,
+  K4: '/maintenance?tab=plans&planStatus=due',
   K3: '/incidents?status=OPEN,IN_PROGRESS,ESCALATED&responsible=none&sort=severity:desc,reportedAt:asc',
   K5: '/maintenance?status=OPEN,SCHEDULED,IN_PROGRESS&priority=CRITICAL,HIGH&sort=priority:desc,createdAt:asc',
   K6: '/smartvision?status=OPEN&sort=severity:desc,createdAt:asc',
@@ -47,14 +48,9 @@ test('la URL de cada KPI es la de la tabla de destinos del Design, en el orden f
   }
 });
 
-test('K4 no enlaza hasta el paso 5: no hay lista de planes (U22)', () => {
-  assert.equal(ATTENTION_TARGETS.K4, null);
-  assert.equal(attentionHref('K4'), undefined);
-});
-
 test('un destino que aún no lee sus filtros se pinta sin href, nunca a la lista sin filtrar', () => {
   const ready = new Set(['incidents', 'smartvision']);
-  for (const id of ['K1', 'K8', 'K9', 'K5']) assert.equal(attentionHref(id, ready), undefined, id);
+  for (const id of ['K1', 'K8', 'K9', 'K4', 'K5']) assert.equal(attentionHref(id, ready), undefined, id);
   assert.equal(attentionHref('K2', ready), URLS.K2);
   assert.equal(attentionHref('K6', ready), URLS.K6);
   assert.equal(attentionHref('K2', new Set()), undefined);
@@ -80,6 +76,7 @@ const TOTALS = {
   K9: routesFixture.expected[AS_OF].K9.length,
   K2: incidentsFixture.incidents.filter((i) => ACTIVE_INCIDENT.includes(i.status) && ['CRITICAL', 'HIGH'].includes(i.severity)).length,
   K3: incidentsFixture.incidents.filter((i) => ACTIVE_INCIDENT.includes(i.status) && i.responsibleUserId == null).length,
+  K4: 3,
   K5: maintenanceFixture.orders.filter((o) => ['OPEN', 'SCHEDULED', 'IN_PROGRESS'].includes(o.status) && ['CRITICAL', 'HIGH'].includes(o.priority)).length,
   K6: inbox.alerts.filter((item) => item.alert.status === 'OPEN').length,
 };
@@ -96,6 +93,12 @@ async function seed(client, screen) {
     client.setQueryData(['incidents'], incidentsFixture.incidents.map(toIncident));
   } else if (screen === 'maintenance') {
     client.setQueryData(['maintenance-orders'], maintenanceFixture.orders);
+    for (const status of ['OVERDUE', 'DUE_SOON']) {
+      client.setQueryData(['maintenance-vehicle-plans', status], {
+        pages: [{ items: planFixture.filter((plan) => plan.dueStatus === status), nextCursor: null }],
+        pageParams: [undefined],
+      });
+    }
   } else {
     // El BFF filtra por `?status=`, como `GET /api/v1/desktop/smartvision/alerts`.
     const previous = fleetApi.defaults.adapter;

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import fixture from '../../fixtures/maintenance.json' with { type: 'json' };
+import planFixture from '../../fixtures/vehicle-plans.json' with { type: 'json' };
 import { vite } from '../vite.mjs';
 
 // Arnés SSR de la página contra la red simulada, compartido por `ux-maintenance-states` y `ux-axe`.
@@ -10,6 +11,7 @@ import { vite } from '../vite.mjs';
 const { MaintenancePage } = await vite.ssrLoadModule('/src/features/maintenance/pages/MaintenancePage.tsx');
 const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
 const { fleetApi } = await vite.ssrLoadModule('/src/services/api.ts');
+const { maintenancePlanService } = await vite.ssrLoadModule('/src/features/maintenance/services/maintenancePlanService.ts');
 const { maintenanceService } = await vite.ssrLoadModule('/src/features/maintenance/services/maintenanceService.ts');
 const { ENTITY_QUERY_KEYS, usersDirectoryService } = await vite.ssrLoadModule('/src/lib/domain/useEntityName.ts');
 const { vehiclesService } = await vite.ssrLoadModule('/src/features/vehicles/services/vehiclesService.ts');
@@ -27,10 +29,9 @@ const network = (status) => async (config) => {
   const url = config.url ?? '';
   const order = url.match(/^\/api\/v1\/maintenance-orders\/(\d+)$/);
   if (order) return ok(config, fixture.orders.find((item) => item.id === Number(order[1])));
-  const plan = url.match(/^\/api\/v1\/maintenance-schedules\/(\d+)$/);
-  if (plan) {
-    const found = fixture.schedules.find((item) => item.id === Number(plan[1]));
-    return found ? ok(config, found) : failure(config, 404, `Maintenance schedule ${plan[1]} not found`);
+  if (url === '/api/v1/maintenance/vehicle-plans') {
+    const due = config.params?.dueStatus;
+    return ok(config, { items: planFixture.filter((plan) => !due || plan.dueStatus === due), nextCursor: null });
   }
   if (url === '/api/v1/maintenance-orders') return ok(config, fixture.orders);
   if (url === '/api/v1/vehicles') return ok(config, fixture.vehicles);
@@ -41,15 +42,22 @@ const network = (status) => async (config) => {
 async function prefetch(client, path) {
   const params = new URL(path, 'http://x').searchParams;
   const orderId = Number(params.get('maintenanceOrderId'));
-  const planId = Number(params.get('planId'));
+  const planStatus = params.get('planStatus') ?? 'all';
   await client.prefetchQuery({ queryKey: ['maintenance-orders'], queryFn: () => maintenanceService.getMaintenanceOrders() });
   await client.prefetchQuery({ queryKey: ENTITY_QUERY_KEYS.vehicles, queryFn: vehiclesService.getVehicles });
   await client.prefetchQuery({ queryKey: ENTITY_QUERY_KEYS.users, queryFn: usersDirectoryService.getUsers });
   if (orderId) {
     await client.prefetchQuery({ queryKey: ['maintenance-orders', orderId], queryFn: () => maintenanceService.getMaintenanceOrderById(orderId) });
   }
-  if (planId) {
-    await client.prefetchQuery({ queryKey: ['maintenance-schedules', planId], queryFn: () => maintenanceService.getMaintenanceScheduleById(planId) });
+  if (params.get('tab') === 'plans') {
+    const statuses = planStatus === 'due' ? ['OVERDUE', 'DUE_SOON'] : [planStatus];
+    for (const status of statuses) {
+      await client.prefetchInfiniteQuery({
+        queryKey: ['maintenance-vehicle-plans', status],
+        initialPageParam: undefined,
+        queryFn: () => maintenancePlanService.vehiclePlans({ dueStatus: status === 'all' ? undefined : status }),
+      });
+    }
   }
 }
 
