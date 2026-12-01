@@ -4,6 +4,7 @@ import {
   Button, Card, ConfirmDialog, DataBoundary, EmptyState, EntityLink, FormField, Input, PageHeader, Skeleton, StatusBadge, useToast,
 } from '@/components/ui';
 import { CreateRouteDialog, useCreateRoute, useRoute, type CreateRoutePayload } from '@/features/routes';
+import { AdministrativeCloseDialog } from '@/features/orders/components/AdministrativeCloseDialog';
 import { apiErrorMessage } from '@/lib/errors';
 import { formatDateTime, formatWeight } from '@/lib/format';
 import { queryView } from '@/lib/queryView';
@@ -96,10 +97,13 @@ export function DispatchPage() {
   const [today] = useState(() => toLimaDateTimeInput(new Date()).slice(0, 10));
   const [creating, setCreating] = useState(false);
   const [confirming, setConfirming] = useState<DispatchAction | null>(null);
+  const [closingOrder, setClosingOrder] = useState<{ routeId: string; orderId: string } | null>(null);
+  const [awaitingByRoute, setAwaitingByRoute] = useState<Record<string, string[]>>({});
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const routeId = isFleetId(filters.routeId) ? filters.routeId : undefined;
-  const selectedRoute = useRoute(routeId);
+  const awaitingDelivery = routeId ? awaitingByRoute[routeId] ?? [] : [];
+  const selectedRoute = useRoute(routeId, awaitingDelivery);
   const route = selectedRoute.data;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(filters.date) && parseLimaDateTimeInput(`${filters.date}T08:00`)
     ? filters.date : today;
@@ -218,6 +222,17 @@ export function DispatchPage() {
                       label={item.currentRouteId === request.routeId ? 'En esta ruta' : `Ruta ${item.currentRouteId}`} /></> : null}
                   </p>
                   <Reasons reasons={item.reasons} />
+                  {awaitingDelivery.includes(String(item.id)) && !route?.finishedOrderIds.includes(String(item.id)) ? (
+                    <p className="text-xs text-text-muted">Sincronizando entrega</p>
+                  ) : route?.status === 'IN_PROGRESS' && item.currentRouteId === Number(route.id)
+                      && (item.status === 'READY_FOR_DISPATCH' || item.status === 'IN_TRANSIT')
+                      && !route.finishedOrderIds.includes(String(item.id)) ? (
+                    <Button variant="secondary"
+                      aria-label={`Marcar entregada la orden ${item.id}`}
+                      onClick={() => setClosingOrder({ routeId: route.id, orderId: String(item.id) })}>
+                      Marcar entregada
+                    </Button>
+                  ) : null}
                   {planning && item.assignable && item.currentRouteId == null ? (
                     item.status === 'READY_FOR_DISPATCH' ? (
                       <Button variant="secondary" disabled={!canModify} onClick={() => execute({ kind: 'order', id: item.id, label: `Orden ${item.id}` })}>
@@ -298,6 +313,16 @@ export function DispatchPage() {
           body={`La ruta quedará asignada a ${confirming.label}.`} confirmLabel="Confirmar reemplazo"
           pending={assign.isPending} onClose={() => { if (!assign.isPending) setConfirming(null); }}
           onConfirm={() => execute(confirming)} />
+      ) : null}
+      {closingOrder ? (
+        <AdministrativeCloseDialog key={closingOrder.orderId} orderId={closingOrder.orderId}
+          onClose={() => setClosingOrder(null)}
+          onAccepted={(orderId) => {
+            setAwaitingByRoute((previous) => ({
+              ...previous, [closingOrder.routeId]: [...(previous[closingOrder.routeId] ?? []), orderId],
+            }));
+            setClosingOrder(null);
+          }} />
       ) : null}
     </section>
   );

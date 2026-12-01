@@ -14,6 +14,8 @@ const { validateCreateRoute } = await vite.ssrLoadModule('/src/features/routes/v
 const { parseLimaDateTimeInput } = await vite.ssrLoadModule('/src/utils/dates.ts');
 const { routesService } = await vite.ssrLoadModule('/src/features/routes/services/routesService.ts');
 const { ToastContext } = await vite.ssrLoadModule('/src/components/ui/toast-context.ts');
+const { AdministrativeCloseDialog } = await vite.ssrLoadModule('/src/features/orders/components/AdministrativeCloseDialog.tsx');
+const { ordersService } = await vite.ssrLoadModule('/src/features/orders/services/ordersService.ts');
 const { apiClient, fleetApi } = await vite.ssrLoadModule('/src/services/index.ts');
 const noop = () => {};
 const window = { from: '2030-01-01T13:00:00.000Z', to: '2030-01-01T23:00:00.000Z' };
@@ -85,6 +87,7 @@ test('la consulta pagina por sección y las escrituras envían ventana y versió
     await routesService.createRoute({ title: '  Ruta Centro  ', scheduledStart: window.from, estimatedEnd: window.to });
     await applyDispatchAction('12', 7, { kind: 'driver', id: 4, label: 'Ana Pérez' });
     await applyDispatchAction('12', 8, { kind: 'order', id: 15, label: 'Orden 15' });
+    await ordersService.closeAdministratively('15', '  Confirmado por almacén  ');
   } finally {
     [apiClient.defaults.adapter, fleetApi.defaults.adapter] = previous;
   }
@@ -96,5 +99,34 @@ test('la consulta pagina por sección y las escrituras envían ventana y versió
       data: { title: 'Ruta Centro', scheduledStart: window.from, estimatedEnd: window.to } },
     { path: '/api/v1/routes/12/driver', method: 'put', data: { driverId: 4, expectedVersion: 7 } },
     { path: '/api/v1/routes/12/orders', method: 'post', data: { orderId: 15, expectedVersion: 8 } },
+    { path: '/api/v1/orders/15/administrative-close', method: 'patch', data: { reason: 'Confirmado por almacén' } },
   ]);
+});
+
+test('el cierre administrativo pide un motivo y confirma la orden afectada', async () => {
+  const html = render(createElement(AdministrativeCloseDialog, { orderId: '15', onClose: noop, onAccepted: noop }));
+  assert.match(html, /role="alertdialog"/);
+  assert.match(html, /Marcar entregada la orden 15/);
+  assert.match(html, /Motivo del cierre/);
+  assert.match(html, /maxlength="500"/i);
+  assert.match(html, /aria-required="true"/);
+  assert.deepEqual(await axeBlockingViolations(html), []);
+});
+
+test('despacho ofrece el cierre solo para la orden pendiente de la ruta en curso seleccionada', () => {
+  const html = render(createElement(DispatchPage), (client) => {
+    client.setQueryData(['routes', 'fleet', '12'], {
+      id: '12', title: 'Ruta Centro', status: 'IN_PROGRESS', version: 7,
+      startedAt: window.from, estimatedEnd: window.to, finishedOrderIds: ['16'],
+    });
+    client.setQueryData([...dispatchAvailabilityKey, { window, routeId: 12, onlyAvailable: false, limit: 12 }], {
+      asOf: window.from, routes: null, drivers: null, vehicles: null, degradedSections: [],
+      orders: { nextCursor: null, items: [
+        { id: 15, currentRouteId: 12, status: 'IN_TRANSIT', reasons: [] },
+        { id: 16, currentRouteId: 12, status: 'DELIVERED', reasons: [] },
+        { id: 17, currentRouteId: 13, status: 'IN_TRANSIT', reasons: [] },
+      ] },
+    });
+  }, '/dispatch?date=2030-01-01&routeId=12');
+  assert.deepEqual([...html.matchAll(/aria-label="Marcar entregada la orden (\d+)"/g)].map((match) => match[1]), ['15']);
 });

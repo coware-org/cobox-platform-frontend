@@ -52,6 +52,7 @@ test('Rutas: ?routeId= abre el detalle en el panel lateral, con sus órdenes enl
   assert.match(drawer, /Salir por la Vía de Evitamiento/);
   assert.match(drawer, /href="\/orders\?orderId=61"[^>]*>Av\. Perú 1200<\/a>/);
   assert.match(drawer, /0\/2 órdenes entregadas/);
+  assert.doesNotMatch(drawer, /Marcar entregada/);
   assert.match(drawer, /<button[^>]*>(?:<svg[\s\S]*?<\/svg>)?Iniciar ruta<\/button>/);
   assert.doesNotMatch(drawer, /<button[^>]*disabled=""[^>]*>(?:<svg[\s\S]*?<\/svg>)?Iniciar ruta/);
 });
