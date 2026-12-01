@@ -4,6 +4,8 @@ import type {
   MaintenanceOrder,
   CreateMaintenanceOrderPayload,
   ScheduleMaintenanceOrderPayload,
+  StartMaintenanceOrderPayload,
+  WorkOrderVersion,
   CompleteMaintenanceOrderPayload,
   CancelMaintenanceOrderPayload,
   RegisterJobPayload,
@@ -99,8 +101,8 @@ export function useStartMaintenanceOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (orderId: number) =>
-      maintenanceService.startMaintenanceOrder(orderId),
+    mutationFn: ({ orderId, payload }: { orderId: number; payload: StartMaintenanceOrderPayload }) =>
+      maintenanceService.startMaintenanceOrder(orderId, payload),
     onSuccess: (updated) => {
       queryClient.setQueryData<MaintenanceOrder[]>(
         ["maintenance-orders"],
@@ -111,6 +113,16 @@ export function useStartMaintenanceOrder() {
       );
       void queryClient.invalidateQueries({ queryKey: ["maintenance-orders"] });
     },
+  });
+}
+
+export function useCloseMaintenanceOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orderId, payload }: { orderId: number; payload: WorkOrderVersion }) =>
+      maintenanceService.closeMaintenanceOrder(orderId, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['maintenance-orders'] }),
   });
 }
 

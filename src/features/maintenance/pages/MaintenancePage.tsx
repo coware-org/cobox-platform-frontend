@@ -35,6 +35,7 @@ import {
 import {
   useActivateMaintenanceSchedule,
   useCancelMaintenanceOrder,
+  useCloseMaintenanceOrder,
   useCompleteMaintenanceOrder,
   useCreateMaintenanceOrder,
   useCreateMaintenanceSchedule,
@@ -288,6 +289,7 @@ export function MaintenancePage() {
   const scheduleOrder = useScheduleMaintenanceOrder();
   const startOrder = useStartMaintenanceOrder();
   const completeOrder = useCompleteMaintenanceOrder();
+  const closeOrder = useCloseMaintenanceOrder();
   const cancelOrder = useCancelMaintenanceOrder();
   const registerJob = useRegisterJob();
   const requestParts = useRequestParts();
@@ -311,7 +313,7 @@ export function MaintenancePage() {
   const filtered = hasExtraFilters(filters);
   const emptyProps = emptyFor(filters.status, filtered, () => setFilters({ type: 'all', priority: 'all', q: '' }));
   const orderMutationPending =
-    createOrder.isPending || scheduleOrder.isPending || startOrder.isPending || completeOrder.isPending || cancelOrder.isPending ||
+    createOrder.isPending || scheduleOrder.isPending || startOrder.isPending || completeOrder.isPending || closeOrder.isPending || cancelOrder.isPending ||
     registerJob.isPending || requestParts.isPending || receiveParts.isPending || registerCost.isPending;
 
   // Los mensajes del backend en inglés ("Cannot transition…") caen en el genérico (R9.4, U16).
@@ -458,13 +460,6 @@ export function MaintenancePage() {
           busy={orderMutationPending}
           onClose={detail.close}
           onAction={setOrderDialog}
-          onStart={() =>
-            selectedOrder &&
-            startOrder.mutate(selectedOrder.id, {
-              onSuccess: () => toast({ title: 'Mantenimiento iniciado', type: 'success' }),
-              onError: (error) => handleError(error, 'No se pudo iniciar el mantenimiento'),
-            })
-          }
         />
       ) : null}
 
@@ -481,15 +476,27 @@ export function MaintenancePage() {
           },
           onError: (error) => handleError(error, 'No se pudo crear la OT'),
         })}
-        onSchedule={(payload) => selectedOrder && scheduleOrder.mutate({ orderId: selectedOrder.id, payload }, {
+        onSchedule={(payload) => selectedOrder && scheduleOrder.mutate({ orderId: selectedOrder.id, payload: { ...payload, expectedVersion: selectedOrder.version } }, {
           ...afterOrderMutation('OT programada'),
           onError: (error) => handleError(error, 'No se pudo programar la OT'),
         })}
-        onComplete={(payload) => selectedOrder && completeOrder.mutate({ orderId: selectedOrder.id, payload }, {
+        onStart={(payload) => selectedOrder && startOrder.mutate({
+          orderId: selectedOrder.id, payload: { ...payload, expectedVersion: selectedOrder.version },
+        }, {
+          ...afterOrderMutation('Mantenimiento iniciado'),
+          onError: (error) => handleError(error, 'No se pudo iniciar el mantenimiento'),
+        })}
+        onCloseCosts={() => selectedOrder && closeOrder.mutate({
+          orderId: selectedOrder.id, payload: { expectedVersion: selectedOrder.version },
+        }, {
+          ...afterOrderMutation('Costos cerrados'),
+          onError: (error) => handleError(error, 'No se pudieron cerrar los costos'),
+        })}
+        onComplete={(payload) => selectedOrder && completeOrder.mutate({ orderId: selectedOrder.id, payload: { ...payload, expectedVersion: selectedOrder.version } }, {
           ...afterOrderMutation('OT completada'),
           onError: (error) => handleError(error, 'No se pudo completar la OT'),
         })}
-        onCancel={(payload) => selectedOrder && cancelOrder.mutate({ orderId: selectedOrder.id, payload }, {
+        onCancel={(payload) => selectedOrder && cancelOrder.mutate({ orderId: selectedOrder.id, payload: { ...payload, expectedVersion: selectedOrder.version } }, {
           ...afterOrderMutation('OT cancelada'),
           onError: (error) => handleError(error, 'No se pudo cancelar la OT'),
         })}

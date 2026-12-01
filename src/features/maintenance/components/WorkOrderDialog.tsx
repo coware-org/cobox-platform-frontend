@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { Button, Dialog, EntitySelect, FormField, Input, Select } from '@/components/ui';
 import { useResetWhen } from '@/hooks';
 import { statusSpec } from '@/lib/domain/statuses';
-import { formatNumber } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { REASON_LABELS, WORK_ORDER_PRIORITIES, WORK_ORDER_TYPES } from '../model/workOrders';
 import {
   parseCancelOrder,
@@ -13,6 +14,7 @@ import {
   parseRegisterJob,
   parseRequestParts,
   parseScheduleOrder,
+  parseStartOrder,
   type OrderForm,
   type ParsedPayload,
 } from '../services/orderDialogPayloads';
@@ -26,7 +28,10 @@ import type {
   RegisterJobPayload,
   RequestPartsPayload,
   ScheduleMaintenanceOrderPayload,
+  StartMaintenanceOrderPayload,
 } from '../types';
+import { maintenanceCatalogService } from '../services/maintenanceCatalogService';
+import { maintenancePlanService } from '../services/maintenancePlanService';
 import type { WorkOrderAction } from './WorkOrderDrawer';
 
 export type WorkOrderDialogType = 'create-order' | WorkOrderAction;
@@ -38,6 +43,8 @@ export type WorkOrderDialogProps = {
   onClose: () => void;
   onCreate: (payload: CreateMaintenanceOrderPayload) => void;
   onSchedule: (payload: ScheduleMaintenanceOrderPayload) => void;
+  onStart: (payload: StartMaintenanceOrderPayload) => void;
+  onCloseCosts: () => void;
   onComplete: (payload: CompleteMaintenanceOrderPayload) => void;
   onCancel: (payload: CancelMaintenanceOrderPayload) => void;
   onJob: (payload: RegisterJobPayload) => void;
@@ -49,6 +56,8 @@ export type WorkOrderDialogProps = {
 const TITLES: Record<WorkOrderDialogType, string> = {
   'create-order': 'Crear orden de trabajo (OT)',
   schedule: 'Programar OT',
+  start: 'Iniciar mantenimiento',
+  close: 'Cerrar costos',
   complete: 'Completar OT',
   cancel: 'Cancelar OT',
   job: 'Registrar trabajo',
@@ -60,6 +69,8 @@ const TITLES: Record<WorkOrderDialogType, string> = {
 const SUBMIT_LABELS: Record<WorkOrderDialogType, string> = {
   'create-order': 'Crear OT',
   schedule: 'Programar',
+  start: 'Iniciar mantenimiento',
+  close: 'Cerrar costos',
   complete: 'Completar OT',
   cancel: 'Cancelar OT',
   job: 'Registrar trabajo',
@@ -77,17 +88,20 @@ const options = (domain: 'maintenance.type' | 'maintenance.priority', values: re
 const TYPE_OPTIONS = options('maintenance.type', WORK_ORDER_TYPES);
 const PRIORITY_OPTIONS = options('maintenance.priority', WORK_ORDER_PRIORITIES);
 const REASON_OPTIONS = Object.entries(REASON_LABELS).map(([value, label]) => ({ value, label }));
+const CANCEL_OPTIONS = [
+  { value: 'NOT_NEEDED', label: 'Ya no es necesario' },
+  { value: 'DUPLICATE', label: 'Orden duplicada' },
+  { value: 'RESCHEDULED', label: 'Reprogramación' },
+  { value: 'EXTERNAL_WORKSHOP', label: 'Taller externo' },
+  { value: 'VEHICLE_RETIRED', label: 'Vehículo retirado' },
+  { value: 'OTHER', label: 'Otro motivo' },
+];
+
 const JOB_OPTIONS = [
   { value: 'false', label: 'Pendiente' },
   { value: 'true', label: 'Hecho' },
 ];
 
-/**
- * Los diálogos de una orden de trabajo (ux-foundations R8.4, R11.4): cada campo con su etiqueta, su
- * ayuda y su error debajo (`FormField`), y el vehículo y el técnico elegidos por su nombre, no
- * tecleando su ID (U13). Los payloads y las validaciones son los de siempre: el modelo de la OT
- * (catálogo, costo calculado) llega con el paso 5.
- */
 export function WorkOrderDialog({
   type,
   order,
@@ -95,6 +109,8 @@ export function WorkOrderDialog({
   onClose,
   onCreate,
   onSchedule,
+  onStart,
+  onCloseCosts,
   onComplete,
   onCancel,
   onJob,
@@ -113,9 +129,33 @@ export function WorkOrderDialog({
     setGeneral([]);
   });
 
+  const vehicleId = order?.vehicleId ?? 0;
+  const needsMeter = type === 'start' || type === 'complete';
+  const readings = useQuery({
+    queryKey: ['maintenance-readings', vehicleId],
+    queryFn: () => maintenancePlanService.meterReadings(vehicleId),
+    enabled: vehicleId > 0 && type === 'start',
+  });
+  const models = useQuery({
+    queryKey: ['maintenance-catalog', 'models'],
+    queryFn: maintenanceCatalogService.vehicleModels,
+    enabled: vehicleId > 0 && needsMeter,
+  });
+  const engineSource = models.data?.find((model) => model.vehicleIds.includes(vehicleId))?.engineHoursSource;
+  const hasHourmeter = engineSource === 'DASH_HOURMETER';
+  const validReadings = readings.data?.filter((reading) => !reading.voidedAt);
+  const latestKm = validReadings?.find((reading) => reading.odometerKm != null);
+  const latestHours = validReadings?.find((reading) => reading.engineHours != null);
+  const startKm = latestKm?.odometerKm ?? order?.openingOdometer;
+  const defaults: OrderForm = {
+    openingOdometer: startKm == null ? undefined : String(startKm),
+    openingEngineHours: latestHours?.engineHours == null ? undefined : String(latestHours.engineHours),
+  };
+  const blockers = type === 'complete' ? order?.closeBlockers ?? [] : [];
+
   if (!type) return null;
 
-  const value = (key: string) => form[key] ?? '';
+  const value = (key: string) => form[key] ?? defaults[key] ?? '';
   const set = (key: string, next: string | null) => {
     setForm((current) => ({ ...current, [key]: next ?? '' }));
     setErrors((current) => {
@@ -141,12 +181,20 @@ export function WorkOrderDialog({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (isSubmitting || (type === 'start' && readings.isFetching)) return;
     if (type === 'create-order') {
-      send(parseCreateOrder(form), onCreate, ['vehicleId', 'openingOdometer', 'maintenanceType', 'priority', 'reason', 'scheduledTimelapseDays', 'technicianId']);
+      send(parseCreateOrder(form), onCreate, ['vehicleId', 'maintenanceType', 'priority', 'reason', 'plannedStart', 'plannedEnd', 'technicianId']);
     }
-    if (type === 'schedule') send(parseScheduleOrder(form), onSchedule, ['scheduledTimelapseDays']);
-    if (type === 'complete') send(parseCompleteOrder(form), onComplete, ['closingOdometer']);
-    if (type === 'cancel') send(parseCancelOrder(form), onCancel, ['reason']);
+    if (type === 'schedule') send(parseScheduleOrder(form), onSchedule, ['plannedStart', 'plannedEnd']);
+    if (type === 'start') send(parseStartOrder({
+      openingOdometer: value('openingOdometer'),
+      openingEngineHours: hasHourmeter ? value('openingEngineHours') : undefined,
+    }), onStart, ['openingOdometer', 'openingEngineHours']);
+    if (type === 'close') onCloseCosts();
+    if (type === 'complete' && !blockers.length) send(parseCompleteOrder({
+      ...form, closingEngineHours: hasHourmeter ? form.closingEngineHours : undefined,
+    }), onComplete, ['closingOdometer', 'closingEngineHours']);
+    if (type === 'cancel') send(parseCancelOrder(form), onCancel, ['reasonCode', 'reason']);
     if (type === 'job') send(parseRegisterJob(form), onJob, ['description', 'completed']);
     if (type === 'parts') send(parseRequestParts(form), onParts, ['partName', 'quantity']);
     if (type === 'receive-parts') send(parseReceiveParts(form), onReceiveParts, ['partsRequestId']);
@@ -199,6 +247,14 @@ export function WorkOrderDialog({
     </FormField>
   );
 
+  const dates = (['plannedStart', 'plannedEnd'] as const).map((key) => (
+    <FormField key={key} label={key === 'plannedStart' ? 'Inicio previsto' : 'Fin previsto'}
+      help="Hora de Lima." required={type === 'schedule'} error={errors[key]}>
+      {(field) => <Input {...field} type="datetime-local" value={value(key)} disabled={isSubmitting}
+        onChange={(event) => set(key, event.target.value)} />}
+    </FormField>
+  ));
+
   const requestedParts = (order?.partsRequests ?? []).filter((part) => part.status === 'REQUESTED');
 
   return (
@@ -212,7 +268,7 @@ export function WorkOrderDialog({
           <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Volver
           </Button>
-          <Button type="submit" form={formId} disabled={isSubmitting}>
+          <Button type="submit" form={formId} disabled={isSubmitting || blockers.length > 0 || (type === 'start' && readings.isFetching)}>
             {isSubmitting ? 'Guardando…' : SUBMIT_LABELS[type]}
           </Button>
         </>
@@ -226,11 +282,10 @@ export function WorkOrderDialog({
                 <EntitySelect {...field} kind="vehicle" value={form.vehicleId || null} onChange={(next) => set('vehicleId', next)} disabled={isSubmitting} />
               )}
             </FormField>
-            {number('openingOdometer', 'Odómetro inicial (km)')}
             {select('maintenanceType', 'Tipo', TYPE_OPTIONS)}
             {select('priority', 'Prioridad', PRIORITY_OPTIONS)}
             {select('reason', 'Motivo', REASON_OPTIONS)}
-            {number('scheduledTimelapseDays', 'Días programados', { help: 'Cuántos días estará el vehículo en el taller.' })}
+            {dates}
             <FormField label="Técnico" help="Opcional. Busca por nombre o correo." error={errors.technicianId} className="sm:col-span-2">
               {(field) => (
                 <EntitySelect {...field} kind="user" value={form.technicianId || null} onChange={(next) => set('technicianId', next)} disabled={isSubmitting} />
@@ -238,13 +293,35 @@ export function WorkOrderDialog({
             </FormField>
           </>
         ) : null}
-        {type === 'schedule' ? number('scheduledTimelapseDays', 'Días programados', { help: 'Cuántos días estará el vehículo en el taller.' }) : null}
+        {type === 'schedule' ? dates : null}
+        {type === 'start' ? <>
+          {number('openingOdometer', 'Odómetro inicial (km)', {
+            help: latestKm ? 'Última lectura: ' + formatDateTime(latestKm.readAt)
+              : readings.isFetching ? 'Consultando la última lectura…'
+              : readings.isError ? 'No se pudo consultar la última lectura.' : undefined,
+          })}
+          {hasHourmeter ? number('openingEngineHours', 'Horas de motor', { required: false, step: '0.1' }) : null}
+        </> : null}
+        {type === 'close' ? <p className="text-sm text-text sm:col-span-2">Confirma que los costos registrados están listos para cerrar la OT.</p> : null}
+        {blockers.length > 0 ? (
+          <ul aria-live="polite" className="list-disc space-y-1 pl-5 text-sm text-text sm:col-span-2">
+            {blockers.map((blocker) => <li key={blocker.code}>{blocker.message}</li>)}
+          </ul>
+        ) : null}
         {type === 'complete'
           ? number('closingOdometer', 'Odómetro final (km)', {
               help: order?.openingOdometer != null ? `No puede ser menor que el inicial: ${formatNumber(order.openingOdometer)} km.` : undefined,
             })
           : null}
-        {type === 'cancel' ? textField('reason', 'Motivo de la cancelación', { maxLength: 500 }) : null}
+        {type === 'complete' && hasHourmeter
+          ? number('closingEngineHours', 'Horas de motor', { required: false, step: '0.1' }) : null}
+        {type === 'cancel' ? <>
+          {select('reasonCode', 'Motivo de la cancelación', CANCEL_OPTIONS, { placeholder: 'Elige un motivo' })}
+          <FormField label="Nota" required={value('reasonCode') === 'OTHER'} error={errors.reason}>
+            {(field) => <Input {...field} value={value('reason')} maxLength={500} disabled={isSubmitting}
+              onChange={(event) => set('reason', event.target.value)} />}
+          </FormField>
+        </> : null}
         {type === 'job' ? (
           <>
             {textField('description', 'Descripción del trabajo', { maxLength: 2000 })}
