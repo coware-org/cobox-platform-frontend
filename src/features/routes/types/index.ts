@@ -21,6 +21,7 @@ export type BackendRouteResource = {
   notes?: string | null;
   cancelledAt?: string | null;
   cancelReason?: string | null;
+  version?: number | null;
 };
 
 export type Route = {
@@ -38,10 +39,13 @@ export type Route = {
   notes: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  version?: number | null;
 };
 
 export type CreateRoutePayload = {
   title: string;
+  scheduledStart: string;
+  estimatedEnd: string;
 };
 
 export type RouteOrderPayload = {

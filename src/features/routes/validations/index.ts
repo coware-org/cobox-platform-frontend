@@ -1,9 +1,14 @@
 import type { CreateRoutePayload } from '../types';
+import { parseApiDate } from '../../../utils/dates.ts';
 
 export function validateCreateRoute(payload: CreateRoutePayload): string | null {
   const title = payload.title.trim();
-  if (!title) return 'El titulo de la ruta es obligatorio.';
-  if (title.length < 2 || title.length > 50) return 'El titulo debe tener entre 2 y 50 caracteres.';
+  if (!title) return 'El título de la ruta es obligatorio.';
+  if (title.length < 2 || title.length > 50) return 'El título debe tener entre 2 y 50 caracteres.';
+  const start = parseApiDate(payload.scheduledStart);
+  const end = parseApiDate(payload.estimatedEnd);
+  if (!start || !end) return 'Indica el inicio y el fin estimado de la ruta.';
+  if (end <= start) return 'El fin estimado debe ser posterior al inicio.';
   return null;
 }
 

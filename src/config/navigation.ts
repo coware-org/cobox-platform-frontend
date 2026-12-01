@@ -1,13 +1,13 @@
 /**
  * Menú del gestor agrupado por trabajos (ux-foundations R12.1, [D4]; `05-auditoria-ux.md` §6).
  *
- * Las rutas no cambian: solo el nombre y el grupo. "Despacho" entra en "Planificar y despachar"
- * en el paso 3, cuando exista `/dispatch`, y "Dashboard" pasa a "Atención" en el paso 4 (R12.2).
+ * Despacho agrupa la planificación y Rutas conserva su acceso al historial.
  */
 import {
   AlertTriangle,
   BarChart3,
   BrainCircuit,
+  CalendarClock,
   LayoutDashboard,
   LifeBuoy,
   Map,
@@ -51,6 +51,7 @@ export const navGroups: NavGroup[] = [
     id: 'plan',
     label: 'Planificar y despachar',
     items: [
+      { label: 'Despacho', path: '/dispatch', icon: CalendarClock },
       { label: 'Rutas', path: '/routes', icon: Map },
       { label: 'Órdenes', path: '/orders', icon: Package },
     ],
