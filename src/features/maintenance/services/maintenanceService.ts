@@ -6,6 +6,9 @@ import type {
   MaintenanceSchedule,
   CreateMaintenanceOrderPayload,
   ScheduleMaintenanceOrderPayload,
+  StartMaintenanceOrderPayload,
+  WorkOrderStatusChange,
+  WorkOrderVersion,
   CompleteMaintenanceOrderPayload,
   CancelMaintenanceOrderPayload,
   RegisterJobPayload,
@@ -130,10 +133,13 @@ export const maintenanceService = {
   /**
    * Inicia una orden de mantenimiento
    */
-  async startMaintenanceOrder(orderId: number): Promise<MaintenanceOrder> {
+  async startMaintenanceOrder(
+    orderId: number,
+    payload: StartMaintenanceOrderPayload = {},
+  ): Promise<MaintenanceOrder> {
     const { data } = await fleetApi.post<BackendMaintenanceOrderResource>(
       `/api/v1/maintenance-orders/${orderId}/start`,
-      {},
+      payload,
     );
     return toMaintenanceOrder(data);
   },
@@ -220,6 +226,26 @@ export const maintenanceService = {
       payload,
     );
     return toMaintenanceOrder(data);
+  },
+
+  async closeMaintenanceOrder(orderId: number, payload?: WorkOrderVersion) {
+    const { data } = await fleetApi.post<MaintenanceOrder>(`/api/v1/maintenance-orders/${orderId}/close`, payload);
+    return data;
+  },
+
+  async getMaintenanceOrderStatusHistory(orderId: number) {
+    const { data } = await fleetApi.get<WorkOrderStatusChange[]>(`/api/v1/maintenance-orders/${orderId}/status-history`);
+    return data;
+  },
+
+  async completeJob(orderId: number, jobId: number, payload?: WorkOrderVersion) {
+    const { data } = await fleetApi.patch<MaintenanceOrder>(`/api/v1/maintenance-orders/${orderId}/jobs/${jobId}/complete`, payload);
+    return data;
+  },
+
+  async addVehiclePlan(orderId: number, payload: WorkOrderVersion & { vehiclePlanId: number }) {
+    const { data } = await fleetApi.post<MaintenanceOrder>(`/api/v1/maintenance-orders/${orderId}/plans`, payload);
+    return data;
   },
 
   // ========== MAINTENANCE SCHEDULES ==========

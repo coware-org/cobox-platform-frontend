@@ -13,6 +13,9 @@ import type { EvidenceAnalysisStatus } from '../../features/evidence-analyses/ty
 import type { IncidentSeverity, IncidentSourceType, IncidentStatus } from '../../features/incidents/types/index.ts';
 import type {
   MaintenanceOrderStatus,
+  PartLineStatus,
+  PlanDueStatus,
+  PriceStatus,
   MaintenancePriority,
   MaintenanceType,
   MaintenanceScheduleStatus,
@@ -109,7 +112,9 @@ const STATUS_MAPS = {
     OPEN: e('Abierta', 'warning'),
     SCHEDULED: e('Programada', 'info'),
     IN_PROGRESS: e('En curso', 'info'),
+    AWAITING_PARTS: e('Esperando repuestos', 'warning'),
     COMPLETED: e('Completada', 'ok'),
+    CLOSED: e('Cerrada', 'neutral'),
     CANCELLED: e('Cancelada', 'neutral'),
   } satisfies Record<MaintenanceOrderStatus, Entry>,
   'maintenance.priority': SEVERITY,
@@ -124,6 +129,26 @@ const STATUS_MAPS = {
     REQUESTED: e('Solicitado', 'warning'),
     RECEIVED: e('Recibido', 'ok'),
   } satisfies Record<PartsRequestStatus, Entry>,
+  'maintenance.partLine': {
+    PLANNED: e('Planificado', 'neutral'),
+    PENDING_STOCK: e('Pendiente de stock', 'warning'),
+    ISSUED: e('Entregado', 'ok'),
+    RETURNED: e('Devuelto', 'neutral'),
+    CANCELLED: e('Cancelado', 'neutral'),
+  } satisfies Record<PartLineStatus, Entry>,
+  'maintenance.planDue': {
+    OVERDUE: e('Vencido', 'critical'),
+    DUE_SOON: e('Por vencer', 'warning'),
+    OK: e('Al día', 'ok'),
+    NO_BASELINE: e('Sin línea base', 'neutral'),
+    NO_READING: e('Sin lectura', 'neutral'),
+    IN_WORK_ORDER: e('En OT', 'info'),
+  } satisfies Record<PlanDueStatus, Entry>,
+  'maintenance.priceStatus': {
+    SIMULADO: e('Precio simulado', 'neutral', 'Precio de referencia del catálogo simulado'),
+    PENDIENTE: e('Pendiente de verificar', 'warning'),
+    VERIFICADO: e('Verificado', 'ok'),
+  } satisfies Record<PriceStatus, Entry>,
   // El plan de mantenimiento: masculino. Inactivo no es una alarma.
   'maintenance.plan': {
     ACTIVE: e('Activo', 'ok'),

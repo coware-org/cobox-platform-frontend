@@ -14,6 +14,8 @@ const {
   formatDate,
   formatDateTime,
   formatDistance,
+  formatHours,
+  formatQuantity,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -99,4 +101,11 @@ test('las unidades van con espacio fino sin salto (U+202F)', () => {
   assert.equal(formatDistance(14000), `14,000${NARROW_NBSP}km`);
   assert.equal(formatPercent(0.83), `83${NARROW_NBSP}%`);
   assert.equal(formatPercent(0.8349, 1), `83.5${NARROW_NBSP}%`);
+});
+
+test('las cantidades y horas de taller usan es-PE y conservan sus fracciones', () => {
+  assert.equal(formatQuantity(1.125, 'GAL'), '1.125' + NARROW_NBSP + 'gal');
+  assert.equal(formatQuantity(2, 'EA'), '2' + NARROW_NBSP + 'unid.');
+  assert.equal(formatQuantity(null, 'EA'), '—');
+  assert.equal(formatHours(2.75), '2.75' + NARROW_NBSP + 'h');
 });
