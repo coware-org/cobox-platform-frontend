@@ -97,11 +97,13 @@ test('?maintenanceOrderId= marca la fila y abre el panel con un título humano (
   assert.match(drawer, /120,500\skm/);
 });
 
-test('el panel de una OT en curso conserva sus acciones', async () => {
+test('el panel de una OT en curso muestra los registros legados en solo lectura', async () => {
   const drawer = drawerOf(await renderPage('/maintenance?maintenanceOrderId=1', 200));
-  for (const action of ['Registrar trabajo', 'Solicitar repuesto', 'Recibir repuesto', 'Registrar costo', 'Completar', 'Cancelar OT']) {
-    assert.match(drawer, new RegExp(`>${action}<`), action);
+  for (const action of ['Registrar trabajo', 'Solicitar repuesto', 'Recibir repuesto', 'Registrar costo']) {
+    assert.doesNotMatch(drawer, new RegExp('>' + action + '<'), action);
   }
+  assert.match(drawer, /Completar/);
+  assert.match(drawer, /Cancelar OT/);
   assert.match(drawer, /Revisar discos de freno/);
   assert.match(drawer, /Disco de freno × 1/);
   assert.match(drawer, /Para completar no puede quedar nada pendiente: hay 1 trabajo pendiente y 1 repuesto sin recibir\./);

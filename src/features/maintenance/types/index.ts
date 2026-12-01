@@ -92,6 +92,7 @@ export type BackendMaintenanceOrderResource = {
   otherCharges?: WorkOrderOtherCharge[];
   warnings?: WorkOrderNotice[];
   closeBlockers?: WorkOrderNotice[];
+  plans?: { vehiclePlanId: number; planCode: string; planName: string; dueCycle: number; releasedAt: string | null }[];
 };
 
 export type BackendMaintenanceScheduleResource = {
