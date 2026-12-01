@@ -11,6 +11,7 @@ import { queryView } from '@/lib/queryView';
 import { apiErrorMessage } from '@/lib/errors';
 import { useDriver, useDriverRoutes } from '../hooks';
 import type { DriverRoute } from '../types';
+import { DriverInvitationActions } from './DriverInvitationActions';
 
 function DriverRoutesList({ routes }: { routes: DriverRoute[] }) {
   return (
@@ -84,7 +85,12 @@ export function DriverDrawer({ driverId, users, onClose }: {
       <Drawer
         open
         title={identity?.name ?? (notFound ? 'Conductor no encontrado' : 'Detalle del conductor')}
-        subtitle={driver ? <StatusBadge domain="driver.status" value={driver.status} size="sm" /> : null}
+        subtitle={driver ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge domain="driver.status" value={driver.status} size="sm" />
+            {driver.accountStatus ? <StatusBadge domain="driver.account" value={driver.accountStatus} size="sm" /> : null}
+          </div>
+        ) : null}
         onClose={onClose}
       >
         <DataBoundary
@@ -101,6 +107,10 @@ export function DriverDrawer({ driverId, users, onClose }: {
             ]} />
           )}
         </DataBoundary>
+
+        {driver?.invitation ? (
+          <DriverInvitationActions driverId={driverId} invitation={driver.invitation} onCancelled={onClose} />
+        ) : null}
 
         {driver ? (
           <DrawerSection

@@ -8,7 +8,7 @@
  * sin etiqueta no compila, y `tests/ux-statuses.test.ts` fija los valores y su orden.
  */
 import type { AlertSeverity, AlertStatus } from '../../features/alerts/types/index.ts';
-import type { DriverStatus } from '../../features/drivers/types/index.ts';
+import type { DriverAccountStatus, DriverStatus } from '../../features/drivers/types/index.ts';
 import type { EvidenceAnalysisStatus } from '../../features/evidence-analyses/types/index.ts';
 import type { IncidentSeverity, IncidentSourceType, IncidentStatus } from '../../features/incidents/types/index.ts';
 import type {
@@ -107,6 +107,10 @@ const STATUS_MAPS = {
     ON_ROUTE: e('En ruta', 'info'),
     AVAILABLE: e('Disponible', 'ok'),
   } satisfies Record<Exclude<DriverStatus, 'ASSIGNED' | 'OFFLINE'>, Entry>,
+  'driver.account': {
+    PENDING_ACTIVATION: e('Pendiente de activación', 'warning'),
+    ACTIVE: e('Activo', 'ok'),
+  } satisfies Record<DriverAccountStatus, Entry>,
   // La orden de trabajo (OT): femenino.
   'maintenance.status': {
     OPEN: e('Abierta', 'warning'),
