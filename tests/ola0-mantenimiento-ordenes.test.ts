@@ -4,8 +4,6 @@ import {
   parseCancelOrder,
   parseCompleteOrder,
   parseCreateOrder,
-  parseRegisterCost,
-  parseRequestParts,
   parseScheduleOrder,
   parseStartOrder,
 } from '../src/features/maintenance/services/orderDialogPayloads.ts';
@@ -59,18 +57,10 @@ test('crear orden: tecnico vacio se omite; tecnico invalido se rechaza', () => {
   assert.equal(withTech.ok && withTech.payload.technicianId, 4);
 });
 
-test('programar, completar, repuestos y costo rechazan vacios', () => {
+test('programar y completar exigen los campos de la operación', () => {
   assert.equal(parseScheduleOrder({}).ok, false);
   assert.equal(parseCompleteOrder({ closingOdometer: '' }).ok, false);
-  assert.equal(parseRequestParts({ partName: 'Filtro', quantity: '' }).ok, false);
-  assert.equal(parseRequestParts({ partName: '', quantity: '2' }).ok, false);
-  assert.equal(parseRegisterCost({ amount: '' }).ok, false);
-});
-
-test('costo: moneda por defecto PEN y monto positivo', () => {
-  const result = parseRegisterCost({ amount: '150.50' });
-  assert.deepEqual(result.ok && result.payload, { amount: 150.5, currency: 'PEN' });
-  assert.equal(parseRegisterCost({ amount: '0' }).ok, false);
+  assert.equal(parseCompleteOrder({ closingOdometer: '120510' }).ok, true);
 });
 
 test('cancelar exige motivo', () => {

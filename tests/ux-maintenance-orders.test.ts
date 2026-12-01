@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import {
   compareByStatusOrder,
   filterWorkOrders,
-  formatRuleThresholds,
   hasExtraFilters,
   WORK_ORDER_PRIORITY_PARAM,
   WORK_ORDER_SORT_PARAM,
@@ -55,14 +54,6 @@ test('busca por placa, número de OT, tipo o motivo, sin tildes ni mayúsculas',
   assert.equal(hasExtraFilters(ALL), false);
   assert.equal(hasExtraFilters({ ...ALL, status: 'OPEN' }), false, 'el estado no es un filtro extra');
   assert.equal(hasExtraFilters({ ...ALL, q: 'x' }), true);
-});
-
-test('umbrales de una regla: km y días con formato, null no aplica (nunca 0)', () => {
-  // `formatDistance` separa la unidad con un espacio fino que no se parte.
-  const plain = (text: string) => text.replace(/\s/g, ' ');
-  assert.equal(plain(formatRuleThresholds({ name: 'Aceite', thresholdKm: 10000, thresholdDays: 180 })), '10,000 km o 180 días, lo que ocurra primero');
-  assert.equal(formatRuleThresholds({ name: 'Frenos', thresholdKm: null, thresholdDays: 1 }), '1 día, lo que ocurra primero');
-  assert.equal(formatRuleThresholds({ name: 'Nada', thresholdKm: null, thresholdDays: null }), 'Sin umbral definido');
 });
 
 // attention-dashboard W2, tarea 28: el destino de K5 en la URL.

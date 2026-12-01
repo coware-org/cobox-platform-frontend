@@ -39,7 +39,7 @@ test('detalle de OT muestra las líneas, los totales del servidor y el historial
   client.setQueryData(['maintenance-orders', 1, 'status-history'], [
     { toStatus: 'AWAITING_PARTS', changedAt: '2026-11-30T18:00:00Z', changedBy: 'seed' },
   ]);
-  const html = render(WorkOrderDrawer, { orderId: '1', order, onClose() {}, onAction() {}, onStart() {} }, client);
+  const html = render(WorkOrderDrawer, { orderId: '1', order, onClose() {}, onAction() {} }, client);
   for (const text of ['OT-2026-000001', 'Rodaje de empuje', 'Mano de obra', 'Precio simulado', 'Otros cargos',
     'Desglose de IGV', 'Historial', 'Esperando repuestos', 'Falta recibir 1 repuesto', 'Completar tarea']) {
     assert.ok(html.includes(text), text);
@@ -58,6 +58,38 @@ test('el selector de repuestos usa una lista de opciones con stock, precio y uni
   }] });
   const html = render(PartPickerDialog, { vehicleId: 10, onClose() {}, onSave() {} }, client);
   assert.match(html, /<select[^>]*size="6"/);
+  assert.equal((html.match(/<input\b/g) ?? []).length, 1);
+  assert.match(html, /<input[^>]*type="search"/);
   assert.match(html, /SIM-001 · Aceite · S\/\s84\.96 · Stock 4\sgal · Compatible · Precio simulado/);
   client.clear();
+});
+
+test('un catálogo caído avisa de la falla y permite reintentar', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } });
+  await assert.rejects(client.fetchQuery({
+    queryKey: ['maintenance-catalog', 'parts', 10, ''],
+    queryFn: async () => { throw new Error('Service unavailable'); },
+  }));
+  try {
+    const html = render(PartPickerDialog, { vehicleId: 10, onClose() {}, onSave() {} }, client);
+    assert.match(html, /No pudimos cargar los repuestos/);
+    assert.match(html, /Reintentar/);
+    assert.doesNotMatch(html, /Sin repuestos para esta búsqueda/);
+    assert.match(html, /<button[^>]*type="submit"[^>]*disabled/);
+  } finally {
+    client.clear();
+  }
+});
+
+test('una OT cerrada muestra el total del servidor con céntimos y carece de acciones de edición', () => {
+  const client = new QueryClient();
+  try {
+    const closed = { ...order, status: 'CLOSED', totals: { ...order.totals, grandTotal: 410.94 }, closeBlockers: [] };
+    const html = render(WorkOrderDrawer, { orderId: '1', order: closed, onClose() {}, onAction() {} }, client);
+    assert.match(html, /data-status="CLOSED"[^>]*>[\s\S]*?Cerrada/);
+    assert.match(html, /S\/\s410\.94/);
+    assert.doesNotMatch(html, />Añadir repuesto<|>Completar tarea<|>Cerrar costos</);
+  } finally {
+    client.clear();
+  }
 });

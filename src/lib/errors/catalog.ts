@@ -108,7 +108,6 @@ export const ERROR_CODES: Record<ErrorService, Record<string, CodeMessage>> = {
 export const CODE_MESSAGES: Record<string, CodeMessage> = Object.assign({}, ...Object.values(ERROR_CODES));
 
 const incidentStatus = (status: string) => statusSpec('incident.status', status).label;
-const workOrderStatus = (status: string) => statusSpec('maintenance.status', status).label;
 
 /** Mensajes sin código que ya conocemos (excepciones de transición y de "no encontrado"). */
 export const KNOWN_MESSAGES: Record<ErrorService, KnownMessage[]> = {
@@ -144,23 +143,5 @@ export const KNOWN_MESSAGES: Record<ErrorService, KnownMessage[]> = {
       message: () => 'Los datos del incidente no son válidos. Revisa el formulario.',
     },
   ],
-  maintenance: [
-    {
-      // maintenance-service lanza la misma excepción si quedan trabajos o repuestos pendientes, o si
-      // el odómetro final es menor que el inicial (`MaintenanceOrder.complete`). Hasta que dé
-      // códigos (BE-p), se nombran las tres causas en lugar de culpar a la transición.
-      pattern: /^Cannot transition maintenance order status from IN_PROGRESS to COMPLETED/i,
-      message: () =>
-        'No se pudo completar la OT: revisa que no queden trabajos pendientes ni repuestos sin recibir, y que el odómetro final no sea menor que el inicial.',
-    },
-    {
-      pattern: /^Cannot transition maintenance order status from (\w+) to (\w+)/i,
-      message: ([, from, to]) =>
-        `La OT ya no admite este cambio: pasar de "${workOrderStatus(from)}" a "${workOrderStatus(to)}". Actualiza la vista e inténtalo de nuevo.`,
-    },
-    {
-      pattern: /^Cannot register maintenance cost in currency \S+ because current currency is (\S+)/i,
-      message: ([, current]) => `Esta OT ya tiene costos en ${current}: registra el costo en esa moneda.`,
-    },
-  ],
+  maintenance: [],
 };

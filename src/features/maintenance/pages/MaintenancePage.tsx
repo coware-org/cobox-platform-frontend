@@ -37,10 +37,6 @@ import {
   useCreateMaintenanceOrder,
   useMaintenanceOrderById,
   useMaintenanceOrders,
-  useReceiveParts,
-  useRegisterCost,
-  useRegisterJob,
-  useRequestParts,
   useScheduleMaintenanceOrder,
   useStartMaintenanceOrder,
 } from '../hooks';
@@ -280,10 +276,6 @@ export function MaintenancePage() {
   const completeOrder = useCompleteMaintenanceOrder();
   const closeOrder = useCloseMaintenanceOrder();
   const cancelOrder = useCancelMaintenanceOrder();
-  const registerJob = useRegisterJob();
-  const requestParts = useRequestParts();
-  const receiveParts = useReceiveParts();
-  const registerCost = useRegisterCost();
 
   const plates = new Map(vehicleOptions.options.map((option) => [option.id, option.name]));
   const vehicleName = (vehicleId: number) => plates.get(String(vehicleId)) ?? String(vehicleId);
@@ -296,10 +288,8 @@ export function MaintenancePage() {
   const filtered = hasExtraFilters(filters);
   const emptyProps = emptyFor(filters.status, filtered, () => setFilters({ type: 'all', priority: 'all', q: '' }));
   const orderMutationPending =
-    createOrder.isPending || scheduleOrder.isPending || startOrder.isPending || completeOrder.isPending || closeOrder.isPending || cancelOrder.isPending ||
-    registerJob.isPending || requestParts.isPending || receiveParts.isPending || registerCost.isPending;
+    createOrder.isPending || scheduleOrder.isPending || startOrder.isPending || completeOrder.isPending || closeOrder.isPending || cancelOrder.isPending;
 
-  // Los mensajes del backend en inglés ("Cannot transition…") caen en el genérico (R9.4, U16).
   const handleError = (error: unknown, fallback: string) => toast({ title: apiErrorMessage(error, fallback), type: 'error' });
 
   /** Tras una acción, el diálogo se cierra y el panel sigue en la OT, ya actualizada. */
@@ -458,22 +448,6 @@ export function MaintenancePage() {
         onCancel={(payload) => selectedOrder && cancelOrder.mutate({ orderId: selectedOrder.id, payload: { ...payload, expectedVersion: selectedOrder.version } }, {
           ...afterOrderMutation('OT cancelada'),
           onError: (error) => handleError(error, 'No se pudo cancelar la OT'),
-        })}
-        onJob={(payload) => selectedOrder && registerJob.mutate({ orderId: selectedOrder.id, payload }, {
-          ...afterOrderMutation('Trabajo registrado'),
-          onError: (error) => handleError(error, 'No se pudo registrar el trabajo'),
-        })}
-        onParts={(payload) => selectedOrder && requestParts.mutate({ orderId: selectedOrder.id, payload }, {
-          ...afterOrderMutation('Repuesto solicitado'),
-          onError: (error) => handleError(error, 'No se pudo solicitar el repuesto'),
-        })}
-        onReceiveParts={(payload) => selectedOrder && receiveParts.mutate({ orderId: selectedOrder.id, payload }, {
-          ...afterOrderMutation('Repuesto recibido'),
-          onError: (error) => handleError(error, 'No se pudo recibir el repuesto'),
-        })}
-        onCost={(payload) => selectedOrder && registerCost.mutate({ orderId: selectedOrder.id, payload }, {
-          ...afterOrderMutation('Costo registrado'),
-          onError: (error) => handleError(error, 'No se pudo registrar el costo'),
         })}
       />
 

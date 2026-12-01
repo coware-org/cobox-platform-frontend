@@ -9,10 +9,6 @@ import {
   parseCancelOrder,
   parseCompleteOrder,
   parseCreateOrder,
-  parseReceiveParts,
-  parseRegisterCost,
-  parseRegisterJob,
-  parseRequestParts,
   parseScheduleOrder,
   parseStartOrder,
   type OrderForm,
@@ -23,10 +19,6 @@ import type {
   CompleteMaintenanceOrderPayload,
   CreateMaintenanceOrderPayload,
   MaintenanceOrder,
-  ReceivePartsPayload,
-  RegisterCostPayload,
-  RegisterJobPayload,
-  RequestPartsPayload,
   ScheduleMaintenanceOrderPayload,
   StartMaintenanceOrderPayload,
 } from '../types';
@@ -47,10 +39,6 @@ export type WorkOrderDialogProps = {
   onCloseCosts: () => void;
   onComplete: (payload: CompleteMaintenanceOrderPayload) => void;
   onCancel: (payload: CancelMaintenanceOrderPayload) => void;
-  onJob: (payload: RegisterJobPayload) => void;
-  onParts: (payload: RequestPartsPayload) => void;
-  onReceiveParts: (payload: ReceivePartsPayload) => void;
-  onCost: (payload: RegisterCostPayload) => void;
 };
 
 const TITLES: Record<WorkOrderDialogType, string> = {
@@ -60,10 +48,6 @@ const TITLES: Record<WorkOrderDialogType, string> = {
   close: 'Cerrar costos',
   complete: 'Completar OT',
   cancel: 'Cancelar OT',
-  job: 'Registrar trabajo',
-  parts: 'Solicitar repuesto',
-  'receive-parts': 'Recibir repuesto',
-  cost: 'Registrar costo',
 };
 
 const SUBMIT_LABELS: Record<WorkOrderDialogType, string> = {
@@ -73,14 +57,10 @@ const SUBMIT_LABELS: Record<WorkOrderDialogType, string> = {
   close: 'Cerrar costos',
   complete: 'Completar OT',
   cancel: 'Cancelar OT',
-  job: 'Registrar trabajo',
-  parts: 'Solicitar repuesto',
-  'receive-parts': 'Recibir repuesto',
-  cost: 'Registrar costo',
 };
 
 /** Los mismos valores por defecto que antes: los selects los muestran aunque no se toquen. */
-const DEFAULTS: OrderForm = { maintenanceType: 'PREVENTIVE', priority: 'MEDIUM', reason: 'SCHEDULED', completed: 'false', currency: 'PEN' };
+const DEFAULTS: OrderForm = { maintenanceType: 'PREVENTIVE', priority: 'MEDIUM', reason: 'SCHEDULED' };
 
 const options = (domain: 'maintenance.type' | 'maintenance.priority', values: readonly string[]) =>
   values.map((value) => ({ value, label: statusSpec(domain, value).label }));
@@ -97,11 +77,6 @@ const CANCEL_OPTIONS = [
   { value: 'OTHER', label: 'Otro motivo' },
 ];
 
-const JOB_OPTIONS = [
-  { value: 'false', label: 'Pendiente' },
-  { value: 'true', label: 'Hecho' },
-];
-
 export function WorkOrderDialog({
   type,
   order,
@@ -113,10 +88,6 @@ export function WorkOrderDialog({
   onCloseCosts,
   onComplete,
   onCancel,
-  onJob,
-  onParts,
-  onReceiveParts,
-  onCost,
 }: WorkOrderDialogProps) {
   const formId = useId();
   const [form, setForm] = useState<OrderForm>(DEFAULTS);
@@ -189,10 +160,6 @@ export function WorkOrderDialog({
       ...form, closingEngineHours: hasHourmeter ? form.closingEngineHours : undefined,
     }), onComplete, ['closingOdometer', 'closingEngineHours']);
     if (type === 'cancel') send(parseCancelOrder(form), onCancel, ['reasonCode', 'reason']);
-    if (type === 'job') send(parseRegisterJob(form), onJob, ['description', 'completed']);
-    if (type === 'parts') send(parseRequestParts(form), onParts, ['partName', 'quantity']);
-    if (type === 'receive-parts') send(parseReceiveParts(form), onReceiveParts, ['partsRequestId']);
-    if (type === 'cost') send(parseRegisterCost(form), onCost, ['amount', 'currency']);
   };
 
   const number = (key: string, label: string, opts: { help?: string; required?: boolean; step?: string } = {}) => (
@@ -205,20 +172,6 @@ export function WorkOrderDialog({
           min={0}
           step={opts.step ?? '1'}
           value={value(key)}
-          onChange={(event) => set(key, event.target.value)}
-          disabled={isSubmitting}
-        />
-      )}
-    </FormField>
-  );
-
-  const textField = (key: string, label: string, opts: { help?: string; maxLength?: number } = {}) => (
-    <FormField label={label} help={opts.help} required error={errors[key]} className="sm:col-span-2">
-      {(field) => (
-        <Input
-          {...field}
-          value={value(key)}
-          maxLength={opts.maxLength}
           onChange={(event) => set(key, event.target.value)}
           disabled={isSubmitting}
         />
@@ -249,7 +202,6 @@ export function WorkOrderDialog({
     </FormField>
   ));
 
-  const requestedParts = (order?.partsRequests ?? []).filter((part) => part.status === 'REQUESTED');
 
   return (
     <Dialog
@@ -316,36 +268,6 @@ export function WorkOrderDialog({
               onChange={(event) => set('reason', event.target.value)} />}
           </FormField>
         </> : null}
-        {type === 'job' ? (
-          <>
-            {textField('description', 'Descripción del trabajo', { maxLength: 2000 })}
-            {select('completed', 'Estado del trabajo', JOB_OPTIONS, { className: 'sm:col-span-2' })}
-          </>
-        ) : null}
-        {type === 'parts' ? (
-          <>
-            {textField('partName', 'Repuesto', { maxLength: 255 })}
-            {number('quantity', 'Cantidad')}
-          </>
-        ) : null}
-        {type === 'receive-parts'
-          ? select(
-              'partsRequestId',
-              'Solicitud',
-              requestedParts.map((part) => ({ value: String(part.id), label: `${part.partName} × ${formatNumber(part.quantity)}` })),
-              { placeholder: 'Elige la solicitud', className: 'sm:col-span-2' },
-            )
-          : null}
-        {type === 'cost' ? (
-          <>
-            {number('amount', 'Monto', { step: '0.01' })}
-            <FormField label="Moneda" required help="Código ISO, por ejemplo PEN." error={errors.currency}>
-              {(field) => (
-                <Input {...field} value={value('currency')} maxLength={10} onChange={(event) => set('currency', event.target.value)} disabled={isSubmitting} />
-              )}
-            </FormField>
-          </>
-        ) : null}
         {general.length ? (
           <ul role="alert" className="space-y-1 text-sm font-medium text-status-critical-fg sm:col-span-2">
             {general.map((message) => (
