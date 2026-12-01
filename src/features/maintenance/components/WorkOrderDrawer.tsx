@@ -3,9 +3,10 @@ import { Button, DetailList, Drawer, DrawerSection, EmptyState, EntityLink, Enti
 import { FOCUS_RING } from '@/components/ui/tone';
 import { TERMS } from '@/lib/domain/glossary';
 import { useEntityName } from '@/lib/domain/useEntityName';
-import { formatDistance, formatMoney, formatNumber } from '@/lib/format';
+import { formatDateTime, formatDistance, formatNumber } from '@/lib/format';
 import { REASON_LABELS } from '../model/workOrders';
 import type { MaintenanceOrder } from '../types';
+import { WorkOrderSections } from './WorkOrderSections';
 
 /** Las acciones del pie que abren un diálogo; "Iniciar" no pide datos y va aparte. */
 export type WorkOrderAction = 'schedule' | 'complete' | 'cancel' | 'job' | 'parts' | 'receive-parts' | 'cost';
@@ -33,7 +34,7 @@ const days = (value: number | null | undefined) =>
  */
 export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose, onAction, onStart }: WorkOrderDrawerProps) {
   const vehicle = useEntityName('vehicle', order?.vehicleId);
-  const title = order ? `${TERMS.workOrder.short} ${order.id} · ${vehicle.name}` : `${TERMS.workOrder.short} ${orderId}`;
+  const title = order ? `${order.workOrderNumber ?? TERMS.workOrder.short + ' ' + order.id} · ${vehicle.name}` : `${TERMS.workOrder.short} ${orderId}`;
   const jobs = order?.jobs ?? [];
   const parts = order?.partsRequests ?? [];
   const requested = parts.filter((part) => part.status === 'REQUESTED');
@@ -43,8 +44,8 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
     <WorkOrderActions
       order={order}
       busy={busy}
-      hasRequestedParts={requested.length > 0}
-      blockers={completionBlockers(pendingJobs.length, requested.length)}
+      blockers={order.closeBlockers?.map((blocker) => blocker.message).join(' ')
+        ?? completionBlockers(pendingJobs.length, requested.length)}
       onAction={onAction}
       onStart={onStart}
     />
@@ -89,20 +90,20 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
                 { label: 'Motivo', value: REASON_LABELS[order.reason] ?? order.reason },
                 { label: 'Odómetro inicial', value: formatDistance(order.openingOdometer) },
                 { label: 'Odómetro final', value: formatDistance(order.closingOdometer) },
-                { label: 'Días programados', value: days(order.scheduledTimelapseDays) },
+                ...(order.plannedStart ? [
+                  { label: 'Inicio previsto', value: formatDateTime(order.plannedStart) },
+                  { label: 'Fin previsto', value: formatDateTime(order.plannedEnd) },
+                ] : [{ label: 'Días programados', value: days(order.scheduledTimelapseDays) }]),
+                ...(order.plans?.length ? [{ label: 'Planes', value: order.plans.map((plan) => plan.planName).join(', ') }] : []),
                 {
                   label: 'Técnico',
                   value: order.technicianId ? <EntityName kind="user" id={order.technicianId} /> : <span className="text-text-muted">Sin técnico</span>,
                 },
-                { label: 'Costo total', value: formatMoney(order.totalCostAmount, order.totalCostCurrency) },
               ]}
             />
           </DrawerSection>
 
-          <DrawerSection title="Trabajos">
-            {jobs.length === 0 ? (
-              <p className="text-sm text-text-muted">Sin trabajos registrados.</p>
-            ) : (
+          {jobs.length > 0 ? <DrawerSection title="Trabajos registrados">
               <ul className="space-y-2">
                 {jobs.map((job) => (
                   <li key={job.id} className="flex items-start justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-text">
@@ -118,13 +119,9 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
                   </li>
                 ))}
               </ul>
-            )}
-          </DrawerSection>
+          </DrawerSection> : null}
 
-          <DrawerSection title="Repuestos">
-            {parts.length === 0 ? (
-              <p className="text-sm text-text-muted">Sin repuestos solicitados.</p>
-            ) : (
+          {parts.length > 0 ? <DrawerSection title="Solicitudes de repuestos">
               <ul className="space-y-2">
                 {parts.map((part) => (
                   <li key={part.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-text">
@@ -133,8 +130,8 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
                   </li>
                 ))}
               </ul>
-            )}
-          </DrawerSection>
+          </DrawerSection> : null}
+          <WorkOrderSections key={order.id} order={order} busy={busy} />
         </div>
       )}
     </Drawer>
@@ -156,7 +153,6 @@ function completionBlockers(pendingJobs: number, requestedParts: number): string
 type WorkOrderActionsProps = {
   order: MaintenanceOrder;
   busy: boolean;
-  hasRequestedParts: boolean;
   /** Por qué "Completar" va a fallar, si se sabe. */
   blockers: string | null;
   onAction: (action: WorkOrderAction) => void;
@@ -164,7 +160,7 @@ type WorkOrderActionsProps = {
 };
 
 /** Las mismas acciones que antes, por estado. Una OT completada o cancelada no tiene ninguna. */
-function WorkOrderActions({ order, busy, hasRequestedParts, blockers, onAction, onStart }: WorkOrderActionsProps) {
+function WorkOrderActions({ order, busy, blockers, onAction, onStart }: WorkOrderActionsProps) {
   const cancel = (
     <Button variant="secondary" className="flex-auto whitespace-nowrap" disabled={busy} onClick={() => onAction('cancel')}>
       Cancelar OT
@@ -190,30 +186,18 @@ function WorkOrderActions({ order, busy, hasRequestedParts, blockers, onAction, 
       </div>
     );
   }
-  if (order.status === 'IN_PROGRESS') {
+  if (order.status === 'IN_PROGRESS' || order.status === 'AWAITING_PARTS') {
     return (
       <div className="space-y-2">
-        {blockers ? <p className="text-xs text-text-muted">{blockers}</p> : null}
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" disabled={busy} onClick={() => onAction('job')}>
-            Registrar trabajo
-          </Button>
-          <Button variant="secondary" disabled={busy} onClick={() => onAction('parts')}>
-            Solicitar repuesto
-          </Button>
-          <Button variant="secondary" disabled={busy || !hasRequestedParts} onClick={() => onAction('receive-parts')}>
-            Recibir repuesto
-          </Button>
-          <Button variant="secondary" disabled={busy} onClick={() => onAction('cost')}>
-            Registrar costo
-          </Button>
+        {blockers ? <p className="text-xs text-text-muted" aria-live="polite">{blockers}</p> : null}
+        <div className="flex flex-wrap gap-2">
           {cancel}
-          <Button className="whitespace-nowrap" disabled={busy} onClick={() => onAction('complete')}>
+          <Button className="flex-auto whitespace-nowrap" disabled={busy || !!blockers || order.status === 'AWAITING_PARTS'} onClick={() => onAction('complete')}>
             Completar
           </Button>
         </div>
       </div>
     );
   }
-  return <p className="text-xs text-text-muted">Esta OT está cerrada: ya no admite cambios.</p>;
+  return null;
 }
