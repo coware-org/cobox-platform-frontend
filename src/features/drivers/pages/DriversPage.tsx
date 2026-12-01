@@ -77,7 +77,7 @@ export function DriversPage() {
   const [filters, setFilters] = useUrlState(DRIVERS_URL);
   const detail = useUrlDetail('driverId');
   const driverId = isFleetId(detail.id) ? detail.id : null;
-  const driversQuery = useDrivers();
+  const driversQuery = useDrivers({ watchActivation: true });
   const users = useUsersDirectory(Boolean(driversQuery.data?.length || driverId)).data;
   const term = searchKey(filters.q);
   const view = mapView(queryView(driversQuery), (drivers) => drivers

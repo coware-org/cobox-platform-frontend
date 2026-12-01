@@ -49,7 +49,9 @@ export function DriverInvitationActions({ driverId, invitation, onCancelled }: {
   return (
     <DrawerSection title="Invitación">
       <p className="text-sm text-text-muted">
-        {invitation.status === 'SENT' ? 'Correo enviado. Esperando el primer inicio de sesión.' : 'Invitación sin enviar.'}
+        {invitation.status === 'SENT'
+          ? 'Correo enviado. La cuenta se activa en unos minutos después del primer inicio de sesión.'
+          : 'Invitación sin enviar.'}
       </p>
       {waiting ? (
         <p className="mt-1 text-xs text-text-muted">Podrás reenviar desde {formatDateTime(invitation.resendAvailableAt)}.</p>
