@@ -69,6 +69,7 @@ import {
   type WorkOrderTypeFilter,
 } from '../model/workOrders';
 import type { MaintenanceOrder } from '../types';
+import { MaintenanceCatalogView } from '../components/MaintenanceCatalogView';
 
 type OrderDialog = WorkOrderDialogType | null;
 type ScheduleDialogType = MaintenancePlanDialogType | null;
@@ -91,7 +92,7 @@ const WORK_ORDERS_URL = {
 
 /** La pestaña y el plan consultado, también en la URL (R10). */
 const VIEW_URL = {
-  tab: enumValue(['orders', 'plans'], { default: 'orders' }),
+  tab: enumValue(['orders', 'plans', 'catalog'], { default: 'orders' }),
   planId: int({ default: 0, min: 1 }),
 };
 
@@ -361,6 +362,9 @@ export function MaintenancePage() {
             <Button role="tab" aria-selected={tab === 'plans'} variant={tab === 'plans' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'plans' })}>
               {TERMS.maintenancePlan.many}
             </Button>
+            <Button role="tab" aria-selected={tab === 'catalog'} variant={tab === 'catalog' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'catalog' })}>
+              Catálogo
+            </Button>
           </div>
         }
       />
@@ -430,7 +434,7 @@ export function MaintenancePage() {
             />
           </section>
         </>
-      ) : (
+      ) : tab === 'plans' ? (
         <MaintenancePlansView
           planId={planId || null}
           view={queryView(planQuery)}
@@ -443,9 +447,9 @@ export function MaintenancePage() {
           onEditRules={() => setScheduleDialog('rules')}
           onRetry={() => void planQuery.refetch()}
         />
-      )}
+      ) : <MaintenanceCatalogView />}
 
-      {detail.id ? (
+      {tab === 'orders' && detail.id ? (
         <WorkOrderDrawer
           orderId={detail.id}
           order={selectedOrder}
