@@ -81,7 +81,7 @@ export const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-
 export const SECONDARY_ACTION = `inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border-control bg-surface px-3 text-sm font-medium text-text hover:bg-surface-muted ${FOCUS_RING}`;
 
 /** Acción en línea dentro de un aviso. */
-export const INLINE_ACTION = `inline-flex items-center gap-1 rounded font-medium text-brand underline underline-offset-2 hover:text-brand-hover ${FOCUS_RING}`;
+export const INLINE_ACTION = `inline-flex min-h-6 items-center gap-1 rounded font-medium text-brand underline underline-offset-2 hover:text-brand-hover ${FOCUS_RING}`;
 
 /** "Cerrar" se etiqueta siempre igual en diálogos y paneles (R8.1); hoy hay tres textos. */
 export const CLOSE_LABEL = 'Cerrar';
@@ -90,4 +90,4 @@ export const CLOSE_LABEL = 'Cerrar';
 export const CLOSE_BUTTON = `inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text ${FOCUS_RING}`;
 
 /** Campo de formulario (`Input`, `Select`, la nota de `ConfirmDialog`): borde de control 3:1 y error en rojo. */
-export const CONTROL = 'h-10 rounded-lg border border-border-control bg-surface px-3 text-sm text-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-subtle aria-[invalid=true]:border-status-critical-fill disabled:cursor-not-allowed disabled:bg-surface-muted';
+export const CONTROL = `h-10 min-w-0 rounded-lg border border-border-control bg-surface px-3 text-sm text-text transition-colors focus:border-brand aria-[invalid=true]:border-status-critical-fill disabled:cursor-not-allowed disabled:bg-surface-muted ${FOCUS_RING}`;

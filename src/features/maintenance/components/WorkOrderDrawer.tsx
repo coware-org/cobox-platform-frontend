@@ -57,7 +57,7 @@ export function WorkOrderDrawer({ orderId, order, loading, failed, busy, onClose
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge domain="maintenance.status" value={order.status} size="sm" />
             <StatusBadge domain="maintenance.priority" value={order.priority} size="sm" />
-            <StatusBadge domain="maintenance.type" value={order.maintenanceType} size="sm" withIcon={false} />
+            <StatusBadge domain="maintenance.type" value={order.maintenanceType} variant="inline" withIcon={false} />
           </span>
         ) : null
       }

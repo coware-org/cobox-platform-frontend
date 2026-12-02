@@ -174,7 +174,7 @@ export function AlertDetailDrawer({ alertId, fallbackAlert, onClose }: AlertDeta
         subtitle={
           alert ? (
             <span className="flex flex-wrap items-center gap-2">
-              <StatusBadge domain="alert.status" value={alert.status} size="sm" />
+              <StatusBadge domain="alert.status" value={alert.status} size="sm" variant="inline" />
               <StatusBadge domain="alert.severity" value={alert.severity} size="sm" />
               <span>Recibida el {formatDateTime(alert.createdAt)}</span>
             </span>

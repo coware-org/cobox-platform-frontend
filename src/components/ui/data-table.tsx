@@ -77,6 +77,8 @@ export type DataTableProps<T> = {
   sectionLabels?: Record<string, string>;
   density?: 'comfortable' | 'compact';
   skeletonRows?: number;
+  /** Las listas largas pueden mantener el desplazamiento vertical del panel. */
+  scrollVertically?: boolean;
   className?: string;
 };
 
@@ -118,6 +120,7 @@ export function DataTable<T>({
   sectionLabels,
   density = 'comfortable',
   skeletonRows = 5,
+  scrollVertically = true,
   className,
 }: DataTableProps<T>) {
   const rows = view.status === 'loading' ? [] : (view.data ?? []);
@@ -176,7 +179,7 @@ export function DataTable<T>({
   const tableShell = (body: ReactNode) => (
     <div className={cn('@container min-w-0 overflow-hidden rounded-lg border border-border bg-surface', className)}>
       {/* `relative`: los textos `sr-only` (absolutos) se quedan dentro y no alargan la página. */}
-      <div className="relative max-h-[70vh] overflow-auto">
+      <div className={cn('relative overflow-auto scroll-pt-12', scrollVertically && 'max-h-[70vh]')}>
         <table className="w-full border-collapse text-sm text-text">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -248,7 +251,7 @@ export function DataTable<T>({
 
   return (
     <DataBoundary view={view} what={what} skeleton={skeleton} empty={empty} onRetry={onRetry} sectionLabels={sectionLabels}>
-      {() => (
+      {() => rows.length === 0 ? empty : (
         <div className="flex min-w-0 flex-col gap-0">
           {tableShell(
             <tbody>
@@ -316,7 +319,7 @@ export function DataTable<T>({
                   </label>
                 ) : null}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="whitespace-nowrap">
                   Página {pageIndex + 1} de {pageCount}
                 </span>

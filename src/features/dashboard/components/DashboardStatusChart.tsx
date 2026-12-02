@@ -20,7 +20,6 @@ type DashboardStatusChartProps = {
   pending?: boolean;
   /** Seccion degradada: se dice "No disponible" con el motivo, nunca el mensaje de vacio. */
   unavailableReason?: string | null;
-  color?: string;
   /** Cada barra con el relleno de su tono (por severidad). Las etiquetas del eje siguen llevando el texto. */
   colorByTone?: boolean;
 };
@@ -33,43 +32,39 @@ export function DashboardStatusChart({
   emptyMessage,
   pending = false,
   unavailableReason,
-  color = COLOR_TOKENS.brand,
   colorByTone = false,
 }: DashboardStatusChartProps) {
   const chartData = statusChartRows(data, order, domain ? (status) => statusSpec(domain, status).label : undefined);
+  const color = STATUS_TONES.neutral.fill;
   const barColor = (status: string) => (domain && colorByTone ? STATUS_TONES[statusSpec(domain, status).tone].fill : color);
   const total = chartData.reduce((sum, row) => sum + row.value, 0);
 
   return (
     <Card className="p-4">
-      <div className="mb-4">
-        <h2 className="text-sm font-semibold text-text">{title}</h2>
-      </div>
+      <h2 className="mb-2 text-base font-semibold text-text">{title}</h2>
       {unavailableReason ? (
         <EmptyState variant="unavailable" compact reason={unavailableReason} />
       ) : total === 0 ? (
         <EmptyState variant={pending ? 'clear' : 'no-data'} compact title={emptyMessage} />
       ) : (
-        <div className="h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_TOKENS.border} vertical={false} />
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: COLOR_TOKENS['text-muted'] }} />
-              <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: COLOR_TOKENS['text-muted'] }} />
-              <Tooltip
-                cursor={{ fill: COLOR_TOKENS['surface-muted'] }}
-                contentStyle={{ border: `1px solid ${COLOR_TOKENS.border}`, borderRadius: 8, fontSize: 12 }}
-                formatter={(value) => [formatNumber(Number(value)), 'Total']}
-                labelFormatter={(_, payload) => String(payload?.[0]?.payload?.label ?? '')}
-              />
-              <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} maxBarSize={STATUS_BAR_MAX_SIZE}>
-                {chartData.map((row) => (
-                  <Cell key={row.status} fill={barColor(row.status)} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <ResponsiveContainer width="100%" height={chartData.length * 25 + 26}>
+          <BarChart layout="vertical" data={chartData} margin={{ top: 2, right: 12, left: 0, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={COLOR_TOKENS.border} horizontal={false} />
+            <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} height={24} tick={{ fontSize: 12, fill: COLOR_TOKENS['text-muted'] }} />
+            <YAxis type="category" dataKey="label" width="auto" interval={0} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: COLOR_TOKENS['text-muted'] }} />
+            <Tooltip
+              cursor={{ fill: COLOR_TOKENS['surface-muted'] }}
+              contentStyle={{ border: `1px solid ${COLOR_TOKENS.border}`, borderRadius: 8, fontSize: 12 }}
+              formatter={(value) => [formatNumber(Number(value)), 'Total']}
+              labelFormatter={(_, payload) => String(payload?.[0]?.payload?.label ?? '')}
+            />
+            <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} maxBarSize={STATUS_BAR_MAX_SIZE}>
+              {chartData.map((row) => (
+                <Cell key={row.status} fill={barColor(row.status)} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
       )}
     </Card>
   );

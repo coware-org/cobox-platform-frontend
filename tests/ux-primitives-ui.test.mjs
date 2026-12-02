@@ -113,6 +113,13 @@ test('StatusBadge: todos los valores de todos los dominios se pintan con texto e
   assert.match(plain, />Operativo</);
 });
 
+test('StatusBadge en línea conserva la etiqueta y el icono sin rellenar el estado', () => {
+  const html = render(StatusBadge, { domain: 'alert.status', value: 'OPEN', variant: 'inline' });
+  assert.match(html, /Abierta/);
+  assert.match(html, /<svg/);
+  assert.doesNotMatch(html, /rounded-full|bg-status-/);
+});
+
 test('StatusBadge: la descripción del estado va en title', () => {
   const html = render(StatusBadge, { domain: 'analysis.status', value: 'DEGRADED' });
   assert.match(html, /title="Validación incompleta: sin datos de recorrido de la ruta"/);
@@ -127,7 +134,7 @@ test('PageHeader: un solo h1 de un tamaño, descripción, meta y acciones (R6.1)
   });
   assert.equal(count(html, '<h1'), 1);
   assert.match(html, /^<header/);
-  assert.match(html, /<h1 class="text-2xl font-semibold text-text">Incidentes<\/h1>/);
+  assert.match(html, /<h1 class="text-2xl leading-8 font-semibold wrap-anywhere text-text">Incidentes<\/h1>/);
   assert.match(html, /Lo que pasó en ruta\./);
   assert.match(html, /Datos de hace 12 s/);
   assert.match(html, /<button type="button">Nuevo incidente<\/button>/);
@@ -633,9 +640,10 @@ test('FormField: ayuda y error enlazados con aria-describedby; el error va debaj
 test('Input y Select: controles con tokens, borde de control y estado inválido', () => {
   const input = render(Input, { 'aria-label': 'Buscar alertas', placeholder: 'Buscar…' });
   assert.match(input, /^<input class="[^"]*border-border-control[^"]*w-full" aria-label="Buscar alertas" placeholder="Buscar…"\/>$/);
+  assert.match(input, /focus-visible:outline-focus/);
   assert.match(input, /aria-\[invalid=true\]:border-status-critical-fill/);
   const select = render(Select, { 'aria-label': 'Filtrar por estado', className: 'w-48' }, createElement('option', { value: 'all' }, 'Todos'));
-  assert.match(select, /^<select class="[^"]*focus:ring-brand-subtle[^"]*w-48" aria-label="Filtrar por estado"><option value="all">Todos<\/option><\/select>$/);
+  assert.match(select, /^<select class="[^"]*focus-visible:outline-focus[^"]*w-48" aria-label="Filtrar por estado"><option value="all">Todos<\/option><\/select>$/);
 });
 
 test('Input y Select exigen nombre accesible por tipo (R8.5): lo comprueba tsc', () => {
@@ -852,7 +860,7 @@ test('DataTable con datos: caption, cabeceras sin vacíos y una fila por dato', 
   for (const th of html.match(/<th[^>]*>[\s\S]*?<\/th>/g)) assert.doesNotMatch(th, /<th[^>]*><\/th>/);
   assert.match(html, /<th[^>]*sticky top-0/, 'cabecera fija');
   assert.match(html, /@container/, 'las prioridades dependen del contenedor, no de la ventana');
-  assert.match(html, /<div class="relative max-h-\[70vh\] overflow-auto"><table/, 'los sr-only absolutos no alargan la página');
+  assert.match(html, /<div class="relative overflow-auto scroll-pt-12 max-h-\[70vh\]"><table/, 'los sr-only absolutos no alargan la página');
 });
 
 test('DataTable: la prioridad oculta columnas según el contenedor y lo dice en data-priority (R7.2)', () => {

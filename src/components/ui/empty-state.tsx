@@ -96,7 +96,7 @@ export function EmptyState({ variant, title, description, action, reason, compac
     <div
       data-empty={variant}
       className={cn(
-        'flex flex-col items-center gap-2 rounded-lg border p-8 text-center',
+        'flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border p-4 text-center sm:p-6',
         variant === 'unavailable' ? cn(TONE_CLASSES.unavailable.border, TONE_CLASSES.unavailable.bg) : 'border-dashed border-border bg-surface',
         className,
       )}

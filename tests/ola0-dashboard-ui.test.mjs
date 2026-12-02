@@ -85,7 +85,7 @@ test('la grafica distingue vacio de no disponible y no ocupa 224 px para decirlo
     title: 'Mantenimiento por estado', data: { OPEN: 0 }, order: ['OPEN', 'SCHEDULED'], emptyMessage: 'No hay trabajos de mantenimiento abiertos.',
   }));
   assert.match(empty, /No hay trabajos de mantenimiento abiertos/);
-  assert.doesNotMatch(empty, /h-56|No disponible/);
+  assert.doesNotMatch(empty, /recharts|No disponible/);
 
   const unavailable = renderToStaticMarkup(createElement(DashboardStatusChart, {
     title: 'Mantenimiento por estado', data: {}, order: ['OPEN'], emptyMessage: 'No hay trabajos.', unavailableReason: 'caido',
@@ -113,9 +113,13 @@ test('HIGH y CRITICAL se distinguen por color, texto e icono; CANCELLED es neutr
   }
 });
 
-test('el skeleton tiene la misma geometria que el dashboard: 7 KPIs y 5 graficas', () => {
+test('el skeleton y el contenido mantienen KPI, listas y gráficas en el mismo orden', () => {
   const html = renderToStaticMarkup(createElement(DashboardSkeleton));
-  assert.match(html, /grid-cols-\[repeat\(auto-fit,/);
+  assert.match(html, /lg:grid-cols-4/);
   assert.equal(count(html, 'h-32'), 7);
-  assert.equal(count(html, 'h-72'), 5);
+  assert.equal(count(html, 'h-36'), 5);
+  assert.equal(count(html, 'h-52'), 5);
+  const populated = renderPage(dashboard());
+  assert.match(populated, /lg:grid-cols-4/);
+  assert.ok(populated.indexOf('Rutas activas</h2>') < populated.indexOf('Vehículos por estado</h2>'));
 });
