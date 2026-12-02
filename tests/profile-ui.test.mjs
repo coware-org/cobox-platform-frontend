@@ -190,7 +190,7 @@ test('el servicio guarda y vuelve a leer el perfil con JWT y el contrato existen
 test('perfil usa la cabecera única y, sin red, conserva la identidad y lo dice en vez de fallar', async () => {
   const { onlineManager } = await import('@tanstack/react-query');
   const html = renderAccount(ProfilePage);
-  assert.match(html, /<h1 class="text-2xl font-semibold text-text">Perfil de usuario<\/h1>/);
+  assert.match(html, /<h1 class="text-2xl leading-8 font-semibold wrap-anywhere text-text">Perfil de usuario<\/h1>/);
   assert.doesNotMatch(html, /px-4 md:px-8/);
   onlineManager.setOnline(false);
   try {

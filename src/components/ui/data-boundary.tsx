@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { DegradedSection, QueryView } from '@/lib/queryView';
 import { loadErrorReason } from '@/lib/errors/apiError';
 import { QUERY_REASONS } from '@/lib/queryView';
@@ -46,7 +46,7 @@ export function DataBoundary<T>({
 }: DataBoundaryProps<T>) {
   const retry = onRetry ? { onClick: onRetry } : undefined;
   const wrap = (content: ReactNode, busy = false) => (
-    <div data-view={view.status} aria-busy={busy || undefined} className={cn('flex min-w-0 flex-col gap-4', className)}>
+    <div data-view={view.status} aria-busy={busy || undefined} className={cn('relative flex min-w-0 flex-col gap-4', className)}>
       {content}
     </div>
   );
@@ -73,10 +73,11 @@ export function DataBoundary<T>({
         />,
       );
     }
+    // La clave conserva el contenido y el foco cuando aparece el aviso.
     return wrap(
       <>
         <StaleNotice offline={offline} updatedAt={view.updatedAt} onRetry={onRetry} now={now} />
-        {children(view.data, { stale: true, refreshing: false, degraded: [] })}
+        <Fragment key="data">{children(view.data, { stale: true, refreshing: false, degraded: [] })}</Fragment>
       </>,
     );
   }
@@ -86,7 +87,7 @@ export function DataBoundary<T>({
   const others = down ? view.degraded.filter((item) => item !== down) : view.degraded;
   return wrap(
     <>
-      {view.refreshing ? <div aria-hidden="true" className="h-0.5 w-full animate-pulse rounded-full bg-brand" /> : null}
+      {view.refreshing ? <div aria-hidden="true" className="absolute inset-x-0 -top-1 h-0.5 animate-pulse rounded-full bg-brand" /> : null}
       {view.stale ? <StaleNotice offline updatedAt={view.updatedAt} onRetry={onRetry} now={now} /> : null}
       <DegradedNotice sections={others} labels={sectionLabels} />
       {down ? (
@@ -99,7 +100,7 @@ export function DataBoundary<T>({
       ) : view.status === 'empty' ? (
         empty
       ) : (
-        children(view.data, meta)
+        <Fragment key="data">{children(view.data, meta)}</Fragment>
       )}
     </>,
     view.refreshing,

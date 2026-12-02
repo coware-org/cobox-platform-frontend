@@ -4,7 +4,7 @@ import { cn } from '@/utils';
 export type PageHeaderProps = {
   title: string;
   description?: string;
-  /** Botones de la página: a la derecha, y debajo del título por debajo de 1024 px. */
+  /** Acciones de página alineadas al título, con envoltura en contenedores angostos. */
   actions?: ReactNode;
   /** En línea con la descripción, por ejemplo "Datos de hace 12 s". */
   meta?: ReactNode;
@@ -17,9 +17,9 @@ export type PageHeaderProps = {
  */
 export function PageHeader({ title, description, actions, meta, className }: PageHeaderProps) {
   return (
-    <header className={cn('flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between', className)}>
-      <div className="min-w-0">
-        <h1 className="text-2xl font-semibold text-text">{title}</h1>
+    <header className={cn('flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-3', className)}>
+      <div className="min-w-0 flex-[1_1_20rem]">
+        <h1 className="text-2xl leading-8 font-semibold wrap-anywhere text-text">{title}</h1>
         {description || meta ? (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
             {description ? <span>{description}</span> : null}
@@ -28,7 +28,7 @@ export function PageHeader({ title, description, actions, meta, className }: Pag
           </p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }

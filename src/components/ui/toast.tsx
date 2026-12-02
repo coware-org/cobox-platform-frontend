@@ -4,7 +4,7 @@ import { CircleCheck, OctagonAlert, TriangleAlert, X, type LucideIcon } from 'lu
 import { cn } from '@/utils';
 import { ToastContext, toastDuration } from './toast-context';
 import type { Toast, ToastType } from './toast-context';
-import { FOCUS_RING, TONE_CLASSES } from './tone';
+import { CLOSE_BUTTON, TONE_CLASSES } from './tone';
 
 const APPEARANCE: Record<ToastType, { Icon: LucideIcon; className: string }> = {
   success: { Icon: CircleCheck, className: TONE_CLASSES.ok.fg },
@@ -60,7 +60,7 @@ function ToastItem({ item, onDismiss }: ToastItemProps) {
         type="button"
         onClick={() => onDismiss(item.id)}
         aria-label="Cerrar"
-        className={cn('-m-1 shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-muted hover:text-text', FOCUS_RING)}
+        className={cn(CLOSE_BUTTON, '-m-1')}
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

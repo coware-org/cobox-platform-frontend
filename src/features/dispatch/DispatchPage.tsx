@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react';
+import { CircleCheck, Info, OctagonAlert } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Button, Card, ConfirmDialog, DataBoundary, EmptyState, EntityLink, FormField, Input, PageHeader, Skeleton, StatusBadge, useToast,
 } from '@/components/ui';
 import { CreateRouteDialog, useCreateRoute, useRoute, type CreateRoutePayload } from '@/features/routes';
+import { FOCUS_RING } from '@/components/ui/tone';
+import { LimaDateTimeField } from '@/features/routes/components/LimaDateTimeField';
+import { cn } from '@/utils';
 import { AdministrativeCloseDialog } from '@/features/orders/components/AdministrativeCloseDialog';
 import { apiErrorMessage } from '@/lib/errors';
 import { formatDateTime, formatWeight } from '@/lib/format';
@@ -35,9 +39,17 @@ function validWindow(from: string, to: string) {
 
 function Reasons({ reasons }: { reasons: Reason[] }) {
   return reasons.length > 0 ? (
-    <ul className="space-y-1 border-l border-border pl-2 text-xs text-text-muted">
-      {reasons.map((reason, index) => <li key={reason.code + '-' + index}
-        className={reason.blocking ? 'text-status-critical-fg' : undefined}>{reason.message}</li>)}
+    <ul className="space-y-1 text-xs text-text-muted">
+      {reasons.map((reason, index) => {
+        const blocking = reason.blocking && reason.code !== 'TERMINAL';
+        const Icon = blocking ? OctagonAlert : Info;
+        return (
+          <li key={reason.code + '-' + index} className={cn('flex gap-1.5', blocking && 'font-medium text-status-critical-fg')}>
+            <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+            <span>{blocking ? <span className="sr-only">Restricción. </span> : null}{reason.message}</span>
+          </li>
+        );
+      })}
     </ul>
   ) : null;
 }
@@ -70,22 +82,19 @@ function DispatchFilters({ from, to, q, onlyAvailable, onApply }: {
   }
   return (
     <Card className="p-4">
-      <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <FormField label="Desde (hora de Lima)" required>
-          {(field) => <Input {...field} name="from" type="datetime-local" defaultValue={from} required />}
-        </FormField>
-        <FormField label="Hasta (hora de Lima)" required error={error ? 'El fin debe ser posterior al inicio.' : undefined}>
-          {(field) => <Input {...field} name="to" type="datetime-local" defaultValue={to} required />}
-        </FormField>
+      <form onSubmit={submit} className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <LimaDateTimeField label="Desde (hora de Lima)" name="from" defaultValue={from} />
+        <LimaDateTimeField label="Hasta (hora de Lima)" name="to" defaultValue={to}
+          error={error ? 'El fin debe ser posterior al inicio.' : undefined} />
         <FormField label="Buscar">
           {(field) => <Input {...field} name="q" defaultValue={q} maxLength={200} />}
         </FormField>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex items-center gap-2 text-sm text-text">
-            <input type="checkbox" name="available" defaultChecked={onlyAvailable} className="accent-brand" />
+        <div className="flex flex-wrap items-center gap-3 sm:mt-6">
+          <label className="inline-flex min-h-6 items-center gap-2 text-sm text-text">
+            <input type="checkbox" name="available" defaultChecked={onlyAvailable} className={cn('accent-brand', FOCUS_RING)} />
             Solo disponibles
           </label>
-          <Button type="submit">Consultar</Button>
+          <Button type="submit" variant="secondary">Consultar</Button>
         </div>
       </form>
     </Card>
@@ -187,13 +196,13 @@ export function DispatchPage() {
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-5">
+    <section className="flex min-w-0 flex-col gap-6">
       <PageHeader title="Despacho" description="Planifica rutas y consulta los recursos de cada franja."
         actions={<Button onClick={() => setCreating(true)}>Crear ruta</Button>} />
       <DispatchFilters key={[from, to, filters.q, filters.available].join('|')} from={from} to={to}
         q={filters.q} onlyAvailable={request.onlyAvailable} onApply={setFilters} />
       {routeId ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 p-3">
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-brand bg-brand-subtle p-3">
           <p className="text-sm text-text">
             {selectedRoute.isLoading ? 'Cargando ruta seleccionada…'
               : route ? <>Planificando <EntityLink kind="route" id={route.id} label={route.title} /></>
@@ -209,11 +218,11 @@ export function DispatchPage() {
         empty={<EmptyState variant="no-data" title="Sin datos de despacho" />}
         onRetry={() => void availability.refetch()}>
         {(data) => (
-          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-3">
+          <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <DispatchSectionPanel key={`orders-${requestKey}`} title="Órdenes" section="ORDERS"
               request={request} firstPage={data.orders} getPage={(response) => response.orders} renderItem={(item) => (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
                     <EntityLink kind="order" id={String(item.id)} label={`Orden ${item.id}`} />
                     <StatusBadge domain="order.status" value={item.status} size="sm" />
                   </div>
@@ -247,31 +256,42 @@ export function DispatchPage() {
                 </>
               )} />
             <DispatchSectionPanel key={`routes-${requestKey}`} title="Rutas" section="ROUTES"
-              request={request} firstPage={data.routes} getPage={(response) => response.routes} renderItem={(item) => (
+              selectedId={routeId ? Number(routeId) : undefined} request={request} firstPage={data.routes} getPage={(response) => response.routes} renderItem={(item) => (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
                     <EntityLink kind="route" id={String(item.id)} label={item.title ?? `Ruta ${item.id}`} />
                     <StatusBadge domain="route.status" value={item.status} size="sm" />
                   </div>
-                  <p className="text-xs text-text-muted">{formatDateTime(item.window.from)} a {formatDateTime(item.window.to)}</p>
-                  <p className="text-xs text-text-muted">Carga {formatWeight(item.loadKg)} · Capacidad libre {formatWeight(item.remainingKg)}</p>
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs tabular-nums">
+                    <dt className="text-text-muted">Inicio</dt>
+                    <dd>{formatDateTime(item.window.from)}</dd>
+                    <dt className="text-text-muted">Fin</dt>
+                    <dd>{formatDateTime(item.window.to)}</dd>
+                    <dt className="text-text-muted">Carga</dt>
+                    <dd className="font-medium">{formatWeight(item.loadKg)}</dd>
+                    <dt className="text-text-muted">Capacidad libre</dt>
+                    <dd className="font-medium">{formatWeight(item.remainingKg)}</dd>
+                  </dl>
                   <div className="flex flex-wrap gap-2 text-xs text-text-muted">
                     {item.vehicleId == null ? 'Sin vehículo' : <EntityLink kind="vehicle" id={String(item.vehicleId)} />}
                     {item.driverId == null ? 'Sin conductor' : <EntityLink kind="driver" id={String(item.driverId)} />}
                   </div>
                   <Reasons reasons={item.reasons} />
-                  {String(item.id) === routeId ? <p className="text-xs font-semibold text-text">Ruta seleccionada</p> :
+                  {String(item.id) === routeId ? <p className="flex items-center gap-1.5 text-xs font-semibold text-brand">
+                    <CircleCheck className="size-3.5" aria-hidden="true" />
+                    Ruta seleccionada
+                  </p> :
                     item.status === 'PLANNED' || item.status === 'IN_PROGRESS' ? (
                       <Button variant="secondary" onClick={() => selectRoute(item)} disabled={assign.isPending}
                         aria-label={`Planificar ${item.title ?? `ruta ${item.id}`}`}>Planificar</Button>
                     ) : null}
                 </>
               )} />
-            <div className="grid min-w-0 gap-4">
+            <div className="grid min-w-0 gap-4 md:col-span-2 md:grid-cols-2 lg:col-span-1 lg:grid-cols-1 xl:contents">
               <DispatchSectionPanel key={`vehicles-${requestKey}`} title="Vehículos" section="VEHICLES"
                 request={request} firstPage={data.vehicles} getPage={(response) => response.vehicles} renderItem={(item) => (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
                       <EntityLink kind="vehicle" id={String(item.id)} label={item.plateNumber ?? `Vehículo ${item.id}`} />
                       <Availability available={item.available} />
                     </div>
@@ -289,7 +309,7 @@ export function DispatchPage() {
                 request={request} firstPage={data.drivers} getPage={(response) => response.drivers} renderItem={(item) => {
                   const name = item.fullName || item.email || `Conductor ${item.id}`;
                   return <>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
                       <EntityLink kind="driver" id={String(item.id)} label={name} />
                       <Availability available={item.available} />
                     </div>

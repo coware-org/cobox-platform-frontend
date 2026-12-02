@@ -21,6 +21,7 @@ import { formatRelative } from '@/lib/format';
 import { mapView, measuredFrom, queryView, type QueryView } from '@/lib/queryView';
 import { enumList, enumValue, int, sort, useUrlDetail, useUrlState } from '@/lib/urlState';
 import { cn } from '@/utils';
+import { FOCUS_RING } from '@/components/ui/tone';
 import { alertTypeLabel } from '@/utils/smartvisionLabels';
 import { CategoryProgress } from '../components';
 import {
@@ -100,7 +101,7 @@ const columns = [
   }),
   columnHelper.accessor('status', {
     header: 'Estado',
-    cell: (info) => <StatusBadge domain="alert.status" value={info.getValue()} size="sm" />,
+    cell: (info) => <StatusBadge domain="alert.status" value={info.getValue()} size="sm" variant="inline" />,
     sortingFn: (left, right) => compareByStatusOrder('alert.status', left.original.status, right.original.status),
     sortDescFirst: true,
     meta: { priority: 1, minWidth: '7.5rem' },
@@ -185,7 +186,7 @@ function SeverityFilter({ value, onChange }: { value: AlertSeverity[]; onChange:
             onClick={() => onChange(pressed ? value.filter((item) => item !== severity) : [...value, severity])}
             className={cn(
               'inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium',
-              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+              FOCUS_RING,
               pressed ? 'border-brand bg-brand-subtle text-brand' : 'border-border-control bg-surface text-text hover:bg-surface-muted',
             )}
           >
@@ -302,11 +303,11 @@ export function SmartVisionPage() {
           distribución va debajo; al lado dejaría la tabla sin sus columnas secundarias incluso a 1920 px. */}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
         <section aria-labelledby="inbox-title" className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <h2 id="inbox-title" className="text-base font-semibold text-text">
               Bandeja
             </h2>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
               <div className="flex items-center gap-2">
                 <label htmlFor="inbox-status" className="text-sm font-medium text-text-muted">
                   Estado

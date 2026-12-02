@@ -81,7 +81,7 @@ export function RouteDrawer({ routeId, isStarting, onClose, onStartRoute }: Rout
       ) : null}
       onClose={onClose}
       footer={route ? (
-        <Button className="w-full" disabled={route.status !== 'PLANNED' || isStarting} onClick={() => onStartRoute(route.id)}>
+        <Button variant={route.status === 'PLANNED' ? 'primary' : 'secondary'} className="w-full" disabled={route.status !== 'PLANNED' || isStarting} onClick={() => onStartRoute(route.id)}>
           <Play className="h-4 w-4" aria-hidden="true" />
           Iniciar ruta
         </Button>

@@ -127,7 +127,7 @@ const columns = [
   columnHelper.accessor('maintenanceType', {
     id: 'type',
     header: 'Tipo',
-    cell: (info) => <StatusBadge domain="maintenance.type" value={info.getValue()} size="sm" withIcon={false} />,
+    cell: (info) => <StatusBadge domain="maintenance.type" value={info.getValue()} variant="inline" withIcon={false} />,
     enableSorting: false,
     meta: { priority: 1, minWidth: '7rem' },
   }),
@@ -313,23 +313,30 @@ export function MaintenancePage() {
   return (
     <section className="flex min-w-0 flex-col gap-6">
       <PageHeader
-        className="lg:flex-col xl:flex-row"
         title="Mantenimiento"
         description="Órdenes de trabajo (OT) del taller y planes de mantenimiento de la flota"
-        actions={
-          <div role="tablist" aria-label="Vista" className="flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1">
-            <Button role="tab" aria-selected={tab === 'orders'} variant={tab === 'orders' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'orders' })}>
-              {TERMS.workOrder.many}
-            </Button>
-            <Button role="tab" aria-selected={tab === 'plans'} variant={tab === 'plans' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'plans' })}>
-              {TERMS.maintenancePlan.many}
-            </Button>
-            <Button role="tab" aria-selected={tab === 'catalog'} variant={tab === 'catalog' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'catalog' })}>
-              Catálogo
-            </Button>
-          </div>
-        }
+        actions={tab === 'orders' ? <>
+          <Button variant="secondary" onClick={() => void ordersQuery.refetch()} disabled={ordersQuery.isFetching}>
+            <RefreshCw className={cn('h-4 w-4', ordersQuery.isFetching && 'animate-spin')} aria-hidden="true" />
+            Refrescar
+          </Button>
+          <Button onClick={() => setOrderDialog('create-order')}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Crear OT
+          </Button>
+        </> : undefined}
       />
+      <div role="tablist" aria-label="Vista" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-border bg-surface p-1">
+        <Button role="tab" aria-selected={tab === 'orders'} variant={tab === 'orders' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'orders' })}>
+          {TERMS.workOrder.many}
+        </Button>
+        <Button role="tab" aria-selected={tab === 'plans'} variant={tab === 'plans' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'plans' })}>
+          {TERMS.maintenancePlan.many}
+        </Button>
+        <Button role="tab" aria-selected={tab === 'catalog'} variant={tab === 'catalog' ? 'primary' : 'ghost'} onClick={() => setView({ tab: 'catalog' })}>
+          Catálogo
+        </Button>
+      </div>
 
       {tab === 'orders' ? (
         <>
@@ -349,25 +356,15 @@ export function MaintenancePage() {
           </KpiGrid>
 
           <section aria-labelledby="work-orders-title" className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <h2 id="work-orders-title" className="text-base font-semibold text-text">
                 Lista
               </h2>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                 <SearchBox value={filters.q} onChange={(q) => setFilters({ q })} />
                 <FilterSelect id="work-orders-status" label="Estado" value={filters.status} labels={STATUS_LABELS} onChange={(status) => setFilters({ status })} />
                 <FilterSelect id="work-orders-type" label="Tipo" value={filters.type} labels={TYPE_FILTER_LABELS} onChange={(type) => setFilters({ type })} />
                 <FilterSelect id="work-orders-priority" label="Prioridad" value={filters.priority} labels={PRIORITY_FILTER_LABELS} onChange={(priority) => setFilters({ priority })} />
-                <div className="flex gap-2">
-                  <Button variant="secondary" onClick={() => void ordersQuery.refetch()} disabled={ordersQuery.isFetching}>
-                    <RefreshCw className={cn('h-4 w-4', ordersQuery.isFetching && 'animate-spin')} aria-hidden="true" />
-                    Refrescar
-                  </Button>
-                  <Button onClick={() => setOrderDialog('create-order')}>
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    Crear OT
-                  </Button>
-                </div>
               </div>
             </div>
 
@@ -393,6 +390,7 @@ export function MaintenancePage() {
               empty={<EmptyState {...emptyProps} />}
               onRetry={() => void ordersQuery.refetch()}
               density="compact"
+              scrollVertically={false}
             />
           </section>
         </>

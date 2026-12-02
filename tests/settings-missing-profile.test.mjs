@@ -120,6 +120,6 @@ test('configuración usa la cabecera única de página', () => {
   const client = new QueryClient();
   client.setQueryData(profileKey, stored);
   const html = render(SettingsPage, { client });
-  assert.match(html, /<header[^>]*><div[^>]*><h1 class="text-2xl font-semibold text-text">Configuración<\/h1>/);
+  assert.match(html, /<header[^>]*><div[^>]*><h1 class="text-2xl leading-8 font-semibold wrap-anywhere text-text">Configuración<\/h1>/);
   assert.doesNotMatch(html, /px-4 md:px-8/);
 });

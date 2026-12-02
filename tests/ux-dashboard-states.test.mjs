@@ -34,8 +34,8 @@ test('Dashboard: cada KPI muestra su conteo y enlaza a su lista', async () => {
 
 test('Dashboard: los títulos de los KPI no se recortan (U19)', async () => {
   const html = await renderPage();
-  const grid = html.slice(html.indexOf('--kpi-min'), html.indexOf('data-kpi="open-maintenance"') + 2000);
-  assert.match(html, /grid-cols-\[repeat\(auto-fit,/);
+  const grid = html.slice(html.indexOf('lg:grid-cols-4'), html.indexOf('data-kpi="open-maintenance"') + 2000);
+  assert.match(html, /lg:grid-cols-4/);
   assert.doesNotMatch(html, /xl:grid-cols-7/);
   assert.doesNotMatch(grid, /\btruncate\b/);
   for (const title of ['Vehículos', 'Conductores', 'Rutas activas', 'Rutas sin asignar', 'Órdenes', 'Incidentes abiertos', 'Mantenimiento abierto']) {

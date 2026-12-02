@@ -4,7 +4,7 @@ export function LoginPage() {
   return (
     <section className="space-y-6">
       <div className="text-center">
-        <h1 className="text-2xl font-bold text-text">CoBox SmartVision</h1>
+        <h1 className="text-2xl font-bold text-text">Iniciar sesión</h1>
         <p className="mt-2 text-sm text-text-muted">Acceso para gestores y conductores.</p>
       </div>
       <LoginForm />

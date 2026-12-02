@@ -98,14 +98,15 @@ test('menú solo con tokens y sin palabras sin tilde (R1.5, R3.5)', () => {
 
 // R12.4 — de 1024 a 1920 px sin scroll horizontal de página.
 
-test('el layout es una rejilla 16rem + minmax(0,1fr) y main puede encogerse (R12.4)', () => {
+test('el layout usa una columna compacta y main puede encogerse (R12.4)', () => {
   const html = renderToStaticMarkup(
     createElement(DashboardShell, { sidebar: createElement('aside', null, 'menú'), header: createElement('header', null, 'barra') },
       createElement('p', null, 'contenido')),
   );
   const root = html.match(/^<div class="([^"]+)"/)?.[1] ?? '';
   assert.match(root, /\bgrid\b/);
-  assert.match(root, /grid-cols-\[16rem_minmax\(0,1fr\)\]/);
+  assert.match(root, /md:grid-cols-\[12rem_minmax\(0,1fr\)\]/);
+  assert.match(root, /xl:grid-cols-\[16rem_minmax\(0,1fr\)\]/);
   assert.match(root, /\bbg-canvas\b/);
   assert.match(html, /^<div[^>]*><aside>menú<\/aside><div class="[^"]*\bmin-w-0\b[^"]*"><header>barra<\/header><main class="[^"]*\bmin-w-0\b[^"]*"><p>contenido<\/p><\/main>/);
 });

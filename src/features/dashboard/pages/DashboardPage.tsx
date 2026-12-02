@@ -1,13 +1,14 @@
 import { AlertCircle, ClipboardList, RefreshCw, Route, Truck, UserX, Users, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button, Card, DataBoundary, EmptyState, EntityLink, KpiCard, KpiGrid, PageHeader, Skeleton, StatusBadge } from '@/components/ui';
+import { Button, Card, DataBoundary, EmptyState, EntityLink, KpiCard, PageHeader, Skeleton, StatusBadge } from '@/components/ui';
 import { TERMS, incidentTypeLabel } from '@/lib/domain/glossary';
 import { formatDateTime, formatMoney, formatNumber, formatWeight } from '@/lib/format';
 import { notMeasured, value, type Measured } from '@/lib/measured';
 import { queryView } from '@/lib/queryView';
 import { isFleetId, useUrlDetail } from '@/lib/urlState';
-import { STATUS_TONES, type Tone } from '@/lib/tokens';
+import type { Tone } from '@/lib/tokens';
 import { cn } from '@/utils';
+import { FOCUS_RING } from '@/components/ui/tone';
 import { DashboardStatusChart, RouteOverviewPanel, VehicleHealthPanel } from '../components';
 import { useDashboardOperations } from '../hooks';
 import type { IncidentSummary, MaintenanceOrderSummary, OperationsDashboard, OrderSummary, RouteSummary } from '../types';
@@ -29,11 +30,8 @@ const SECTION_LABELS: Record<string, string> = {
 const degradedOf = (data: OperationsDashboard) =>
   Object.entries(dashboardKpis(data).unavailableSections).map(([section, reason]) => ({ section, reason }));
 
-/**
- * Ancho mínimo de cada KPI: 4 + 3 a 1280 y a 1440 px, y los 7 en una fila a 1920. Con 11 rem
- * quedaban 5 + 2 y 6 + 1; ningún título se recorta en ningún caso (U19).
- */
-const KPI_MIN_WIDTH = '13.25rem';
+const KPI_GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4';
+const OPERATIONS_GRID = 'grid gap-4 lg:grid-cols-2';
 
 /** Lo que falta hacer: con 0, "Nada pendiente". */
 const pendingTone = (n: number): Tone => (n > 0 ? 'warning' : 'ok');
@@ -49,7 +47,7 @@ const totalOf = (count: number | null, noun: string) => `${count === null ? '—
 /** Cada KPI enlaza a su lista, filtrada cuando la lista tiene ese filtro (R6.2, R10). */
 function KpiRow({ kpis }: { kpis: DashboardKpis }) {
   return (
-    <KpiGrid minItemWidth={KPI_MIN_WIDTH}>
+    <div className={KPI_GRID}>
       <KpiCard id="vehicles" title="Vehículos" value={measuredKpi(kpis, 'totalVehicles')} detail="Unidades registradas" icon={Truck} href="/vehicles" />
       <KpiCard id="drivers" title="Conductores" value={measuredKpi(kpis, 'totalDrivers')} detail="Conductores registrados" icon={Users} href="/drivers" />
       <KpiCard
@@ -90,22 +88,25 @@ function KpiRow({ kpis }: { kpis: DashboardKpis }) {
         icon={Wrench}
         href="/maintenance"
       />
-    </KpiGrid>
+    </div>
   );
 }
 
-/** Misma geometría que el dashboard cargado, bajo la cabecera: 7 KPI y 5 gráficas. */
+/** Mismo orden que la vista cargada: KPI, listas operativas y gráficos. */
 export function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <KpiGrid minItemWidth={KPI_MIN_WIDTH}>
+      <div className={KPI_GRID}>
         {Array.from({ length: 7 }).map((_, index) => (
           <Skeleton key={index} className="h-32" />
         ))}
-      </KpiGrid>
-      <div className="grid gap-4 xl:grid-cols-2">
+      </div>
+      <div className={OPERATIONS_GRID}>
+        {Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-36" />)}
+      </div>
+      <div className={OPERATIONS_GRID}>
         {Array.from({ length: 5 }).map((_, index) => (
-          <Skeleton key={index} className="h-72" />
+          <Skeleton key={index} className="h-52" />
         ))}
       </div>
     </div>
@@ -135,7 +136,7 @@ function SectionCard({
 }) {
   return (
     <Card className="p-4">
-      <h2 className="mb-4 text-sm font-semibold text-text">{title}</h2>
+      <h2 className="mb-3 text-base font-semibold text-text">{title}</h2>
       {unavailableReason ? (
         <EmptyState variant="unavailable" compact reason={unavailableReason} />
       ) : count === 0 ? (
@@ -163,7 +164,7 @@ function RoutesList({
         <button
           key={route.id}
           type="button"
-          className="flex w-full gap-3 py-3 text-left transition-colors first:pt-0 last:pb-0 hover:bg-canvas"
+          className={cn('flex w-full gap-3 rounded-sm py-3 text-left transition-colors first:pt-0 last:pb-0 hover:bg-canvas', FOCUS_RING)}
           onClick={() => onSelectRoute(route.id)}
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-status-info-bg text-status-info-fg">
@@ -274,20 +275,20 @@ function DashboardContent({ data, onSelectRoute }: { data: OperationsDashboard; 
     <>
       <KpiRow kpis={kpis} />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <DashboardStatusChart title="Vehículos por estado" domain="vehicle.status" data={data.fleet.vehiclesByStatus} order={STATUS_ORDER.vehicles} unavailableReason={sections.fleet} emptyMessage="No hay vehículos registrados." />
-        <DashboardStatusChart title="Rutas por estado" domain="route.status" data={data.fleet.routesByStatus} order={STATUS_ORDER.routes} unavailableReason={sections.fleet} emptyMessage="No hay rutas registradas." color={STATUS_TONES.info.fill} />
-        <DashboardStatusChart title="Órdenes por estado" domain="order.status" data={data.deliveries.ordersByStatus} order={STATUS_ORDER.orders} unavailableReason={sections.deliveries} emptyMessage="No hay órdenes registradas." />
-        <DashboardStatusChart title="Incidentes por severidad" domain="incident.severity" data={data.incidents.incidentsBySeverity} order={STATUS_ORDER.incidentSeverity} unavailableReason={sections.incidents} emptyMessage="No hay incidentes registrados." colorByTone />
-        <DashboardStatusChart title="Mantenimiento por estado" domain="maintenance.status" data={data.maintenance.ordersByStatus} order={STATUS_ORDER.openMaintenance} unavailableReason={sections.maintenance} emptyMessage={OPEN_MAINTENANCE_EMPTY} pending color={STATUS_TONES.warning.fill} />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className={OPERATIONS_GRID}>
         <RoutesList title="Rutas activas" routes={data.fleet.activeRoutes} onSelectRoute={onSelectRoute} emptyMessage="No hay rutas en curso." unavailableReason={sections.fleet} />
         <RoutesList title="Rutas sin asignar" routes={kpis.unassignedRouteList} onSelectRoute={onSelectRoute} emptyMessage="No hay rutas sin asignar." pending unavailableReason={reasons.unassignedRoutes} />
         <RecentOrdersList orders={data.deliveries.recentOrders} unavailableReason={sections.deliveries} />
         <OpenIncidentsList incidents={data.incidents.openIncidents} unavailableReason={sections.incidents} />
         <OpenMaintenanceList orders={data.maintenance.openOrders} unavailableReason={sections.maintenance} />
+      </div>
+
+      <div className={OPERATIONS_GRID}>
+        <DashboardStatusChart title="Vehículos por estado" domain="vehicle.status" data={data.fleet.vehiclesByStatus} order={STATUS_ORDER.vehicles} unavailableReason={sections.fleet} emptyMessage="No hay vehículos registrados." />
+        <DashboardStatusChart title="Rutas por estado" domain="route.status" data={data.fleet.routesByStatus} order={STATUS_ORDER.routes} unavailableReason={sections.fleet} emptyMessage="No hay rutas registradas." />
+        <DashboardStatusChart title="Órdenes por estado" domain="order.status" data={data.deliveries.ordersByStatus} order={STATUS_ORDER.orders} unavailableReason={sections.deliveries} emptyMessage="No hay órdenes registradas." />
+        <DashboardStatusChart title="Incidentes por severidad" domain="incident.severity" data={data.incidents.incidentsBySeverity} order={STATUS_ORDER.incidentSeverity} unavailableReason={sections.incidents} emptyMessage="No hay incidentes registrados." colorByTone />
+        <DashboardStatusChart title="Mantenimiento por estado" domain="maintenance.status" data={data.maintenance.ordersByStatus} order={STATUS_ORDER.openMaintenance} unavailableReason={sections.maintenance} emptyMessage={OPEN_MAINTENANCE_EMPTY} pending />
       </div>
     </>
   );
@@ -318,7 +319,7 @@ export function DashboardPage() {
         title="Dashboard operacional"
         meta={data ? `Generado ${formatDateTime(data.generatedAt)}${dashboardQuery.isFetching ? ' · Actualizando…' : ''}` : undefined}
         actions={
-          <Button variant="secondary" onClick={refetch} disabled={dashboardQuery.isFetching} className="w-full md:w-auto">
+          <Button variant="secondary" onClick={refetch} disabled={dashboardQuery.isFetching}>
             <RefreshCw className={cn('h-4 w-4', dashboardQuery.isFetching && 'animate-spin')} aria-hidden="true" />
             Refrescar
           </Button>

@@ -3,6 +3,7 @@ import { Dialog, Button, FormField, Input } from '@/components/ui';
 import { parseLimaDateTimeInput } from '@/utils/dates';
 import type { CreateRoutePayload } from '../types';
 import { validateCreateRoute } from '../validations';
+import { LimaDateTimeField } from './LimaDateTimeField';
 
 type CreateRouteDialogProps = {
   open: boolean;
@@ -47,14 +48,8 @@ function OpenCreateRouteDialog({ isSubmitting, onClose, onSubmit, initialWindow 
         <FormField label="Título de la ruta" required className="sm:col-span-2">
           {(field) => <Input {...field} name="title" required minLength={2} maxLength={50} disabled={isSubmitting} />}
         </FormField>
-        <FormField label="Inicio programado" required>
-          {(field) => <Input {...field} name="start" type="datetime-local" required
-            defaultValue={initialWindow?.from} disabled={isSubmitting} />}
-        </FormField>
-        <FormField label="Fin estimado" required>
-          {(field) => <Input {...field} name="end" type="datetime-local" required
-            defaultValue={initialWindow?.to} disabled={isSubmitting} />}
-        </FormField>
+        <LimaDateTimeField label="Inicio programado" name="start" defaultValue={initialWindow?.from} disabled={isSubmitting} />
+        <LimaDateTimeField label="Fin estimado" name="end" defaultValue={initialWindow?.to} disabled={isSubmitting} />
         {error ? <p role="alert" className="text-sm text-status-critical-fg sm:col-span-2">{error}</p> : null}
       </form>
     </Dialog>

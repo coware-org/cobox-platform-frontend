@@ -6,17 +6,16 @@ import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
 /**
- * Menú de 16 rem y contenido en `minmax(0,1fr)`: el contenido puede encogerse en vez de empujar la
- * página hacia la derecha, de 1024 a 1920 px (ux-foundations R12.4, U08). El scroll vertical es
- * de `main`; el horizontal, si hace falta, lo lleva cada tabla dentro de su caja.
+ * La navegación pasa arriba a alto zoom. En escritorio angosto ocupa 12 rem, y en ancho 16 rem.
+ * El desplazamiento vertical de la página vive en main. Las tablas pueden desplazarse dentro de su caja.
  */
 export function DashboardShell({ sidebar, header, children }: { sidebar: ReactNode; header: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid h-screen grid-cols-[16rem_minmax(0,1fr)] overflow-hidden bg-canvas">
+    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-canvas md:grid-cols-[12rem_minmax(0,1fr)] md:grid-rows-1 xl:grid-cols-[16rem_minmax(0,1fr)]">
       {sidebar}
       <div className="flex min-h-0 min-w-0 flex-col">
         {header}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6 lg:p-8">{children}</main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 lg:p-6 xl:p-8">{children}</main>
       </div>
     </div>
   );

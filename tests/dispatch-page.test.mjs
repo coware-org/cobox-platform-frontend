@@ -54,14 +54,19 @@ test('despacho muestra disponibilidad, el aviso de activación y la falta de ped
   for (const text of ['Ruta Centro', 'Ana Pérez', 'Activa su cuenta', 'Reservado por la ruta 31', 'Delivery no respondió', 'Siguiente']) {
     assert.ok(html.includes(text), text);
   }
+  assert.match(html, /1 ene 2030/);
+  assert.match(html, /Restricción\. <\/span>Reservado por la ruta 31\./);
   assert.doesNotMatch(html, /Añadir a la ruta|Asignar conductor|Asignar vehículo/);
   assert.deepEqual(await axeBlockingViolations(html), []);
 });
 
 test('crear ruta requiere una ventana ordenada y usa la hora de Lima con independencia del navegador', async () => {
-  const html = render(createElement(CreateRouteDialog, { open: true, onClose: noop, onSubmit: noop }));
+  const html = render(createElement(CreateRouteDialog, {
+    open: true, onClose: noop, onSubmit: noop, initialWindow: { from: '2030-01-01T08:00', to: '2030-01-01T18:00' },
+  }));
   assert.equal((html.match(/type="datetime-local"/g) ?? []).length, 2);
   assert.match(html, /Hora de Lima/i);
+  assert.match(html, /1 ene 2030/);
   assert.deepEqual(await axeBlockingViolations(html), []);
   assert.equal(parseLimaDateTimeInput('2030-01-01T08:00')?.toISOString(), window.from);
   assert.equal(parseLimaDateTimeInput('2030-02-31T08:00'), null);

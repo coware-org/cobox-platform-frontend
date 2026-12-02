@@ -2,13 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, DataBoundary, EmptyState, Skeleton } from '@/components/ui';
 import { mapView, queryView } from '@/lib/queryView';
+import { cn } from '@/utils';
 import {
   dispatchAvailabilityKey, loadDispatchAvailability, type DispatchAvailability,
   type DispatchPageData, type DispatchRequest, type DispatchSection,
 } from './availability';
 
 export function DispatchSectionPanel<T extends { id: number }>({
-  title, section, firstPage, request, getPage, renderItem,
+  title, section, firstPage, request, getPage, renderItem, selectedId,
 }: {
   title: string;
   section: DispatchSection;
@@ -16,6 +17,7 @@ export function DispatchSectionPanel<T extends { id: number }>({
   request: DispatchRequest;
   getPage: (availability: DispatchAvailability) => DispatchPageData<T> | null;
   renderItem: (item: T) => ReactNode;
+  selectedId?: number;
 }) {
   const [cursors, setCursors] = useState<string[]>([]);
   const cursor = cursors.at(-1);
@@ -31,13 +33,14 @@ export function DispatchSectionPanel<T extends { id: number }>({
     if (!data) return <EmptyState variant="unavailable" title="Sección no disponible" />;
     if (data.items.length === 0) return <EmptyState variant="no-data" title="Sin resultados en esta consulta" />;
     return <ul className="divide-y divide-border">{data.items.map((item) => (
-      <li key={item.id} className="space-y-2 px-4 py-3">{renderItem(item)}</li>
+      <li key={item.id} className={cn('space-y-2 border-l-4 border-l-transparent py-3 pr-4 pl-3',
+        item.id === selectedId && 'border-l-brand bg-brand-subtle')}>{renderItem(item)}</li>
     ))}</ul>;
   };
 
   return (
     <Card className="min-w-0 overflow-hidden">
-      <h2 className="border-b border-border px-4 py-3 font-semibold text-text">{title}</h2>
+      <h2 className="border-b border-border bg-surface-muted px-4 py-3 text-base font-semibold text-text">{title}</h2>
       {view ? (
         <DataBoundary view={view} what={title.toLowerCase()} skeleton={<Skeleton className="m-4 h-20" />}
           empty={list(null)} onRetry={() => void next.refetch()}>
